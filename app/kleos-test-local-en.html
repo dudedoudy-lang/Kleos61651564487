@@ -1,53 +1,54 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
+<meta name="theme-color" content="#0e0f12">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kleos — local test</title>
 <style>
-:root{--ink:#1a1410;--bg:#f2ead8;--bg2:#e8dfc5;--blood:#8b1a1a;--gold:#8a6a2e;--line:#c4aa7a}
-@media(prefers-color-scheme:dark){:root{--ink:#f2ead8;--bg:#241d16;--bg2:#322a20;--blood:#d4605a;--gold:#c49a3c;--line:#5a4c36}}
+:root{color-scheme:dark;--ink:#ece6d4;--bg:#0e0f12;--bg2:#17181d;--blood:#d9614b;--gold:#d3ab52;--gold2:#a8833a;--line:#3a3526}
+.keyb{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2728%27%20height%3D%2714%27%20viewBox%3D%270%200%2028%2014%27%3E%3Cpath%20d%3D%27M0%2013%20H4%20V2%20H20%20V10%20H10%20V6%20H15%20M20%2010%20V13%20H28%27%20fill%3D%27none%27%20stroke%3D%27%23a8833a%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27square%27%2F%3E%3C%2Fsvg%3E") repeat-x left bottom}
 *{box-sizing:border-box;margin:0}
-body{font-family:Georgia,serif;background:var(--bg);color:var(--ink);padding-bottom:70px;font-size:16px}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid var(--blood);position:sticky;top:0;background:var(--bg);z-index:5}
-h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--blood)}
-h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--blood);margin:16px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+body{font-family:Georgia,"Palatino Linotype",serif;background:radial-gradient(900px 520px at 50% -120px,#22232c 0%,var(--bg) 72%) fixed;background-color:var(--bg);color:var(--ink);padding-bottom:78px;font-size:16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 12px;position:sticky;top:0;background:#0e0f12;z-index:5;margin-bottom:6px}header::before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--gold2);opacity:.5}
+h1{font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:10px}
+h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:20px 0 10px;display:flex;align-items:center;gap:10px}h2::before{content:"";flex:none;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold2),transparent)}
 main{padding:12px 14px;max-width:760px;margin:auto}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--blood);background:var(--blood);color:#fff;border-radius:6px;cursor:pointer}
-button.alt{background:transparent;color:var(--blood)}button:disabled{opacity:.4}
-input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.card{background:linear-gradient(var(--gold),var(--gold)) top left/14px 1px no-repeat,linear-gradient(var(--gold),var(--gold)) top left/1px 14px no-repeat,linear-gradient(var(--gold),var(--gold)) bottom right/14px 1px no-repeat,linear-gradient(var(--gold),var(--gold)) bottom right/1px 14px no-repeat,var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--gold2);background:linear-gradient(#dcb85f,#b98f38);color:#1b1409;font-weight:600;border-radius:8px;cursor:pointer}
+button.alt{background:transparent;color:var(--gold);font-weight:400}button:disabled{opacity:.4}
+input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0b0c0f;color:var(--ink);width:100%}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
-.big{font-size:44px;font-weight:700;color:var(--blood);line-height:1}
-.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blood)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:2px solid var(--blood)}
+.big{font-size:44px;font-weight:700;color:var(--gold);line-height:1}
+.bar{height:10px;background:#0b0c0f;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#a63d2d,var(--blood))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0e0f12;border-top:1px solid var(--gold2)}
 nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:56px;font-size:13px}
-nav button.on{color:var(--blood);font-weight:700}
+nav button.on{color:var(--gold);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
 .sk{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dotted var(--line);gap:8px}
 .sk.sr{display:grid;grid-template-columns:minmax(0,1fr) 48px auto;column-gap:10px}.sk.sr>span:nth-child(2){text-align:center}.sk.sr>span:nth-child(2) b{display:block;min-width:0}.sk.sr>button[data-sp],.sk.sr>span.sm{min-width:124px;text-align:center}
 .sk b{font-size:22px;min-width:30px;text-align:center}.sm{font-size:12px;opacity:.8}
-.tag{font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.tag{font-size:11px;border:1px solid var(--gold2);color:var(--gold);border-radius:10px;padding:1px 8px;white-space:nowrap}
 .tag.m{border-color:var(--blood);color:var(--blood)}
-.skc{padding:0;overflow:hidden;margin-top:14px}.skh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--bg2);border-bottom:2px solid var(--blood)}.skt{font-size:22px;font-weight:700;color:var(--blood);display:flex;align-items:center;gap:8px}
-.dice{display:flex;flex-direction:column;align-items:center;min-width:68px;background:var(--blood);color:var(--bg);border-radius:12px;padding:6px 12px}.dice b{font-size:38px;line-height:1}.dice span{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.skc{padding:0;overflow:hidden;margin-top:14px}.skh{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 28px;background:linear-gradient(180deg,#22232c,#17181d)}.skh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2717%27%20height%3D%2716%27%20viewBox%3D%270%200%2017%2016%27%3E%3Cpath%20d%3D%27M0%20.9%20H17%20M0%2015.1%20H17%27%20stroke%3D%27%23a8833a%27%20stroke-width%3D%271.8%27%20fill%3D%27none%27%2F%3E%3Cpath%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%23a8833a%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27butt%27%2F%3E%3C%2Fsvg%3E") repeat-x left bottom}.skt{font-size:22px;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:8px}
+.dice{display:flex;flex-direction:column;align-items:center;min-width:68px;background:linear-gradient(#e2be66,#b98f38);color:#1b1409;border-radius:12px;padding:6px 12px;box-shadow:0 2px 8px rgba(0,0,0,.5)}.dice b{font-size:38px;line-height:1}.dice span{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .sd{padding:12px 14px;border-top:1px dotted var(--line)}.skh+.sd{border-top:0}.sdn{display:flex;align-items:center;justify-content:space-between;gap:10px}.sdl{display:flex;align-items:center;gap:10px;min-width:0}.sdt{font-size:17px;font-weight:600;margin-bottom:2px}
-.dn{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--blood);color:var(--blood);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.dn{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--gold);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
 .sdn button{white-space:nowrap}.skh .sm{margin-top:6px}
 .sdm{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-left:44px}.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:18px;padding:2px 4px 2px 12px;font-size:14px}.pill b{font-size:16px}.pill button{min-height:30px;padding:0 12px}
 .chip.pu{cursor:pointer;user-select:none}.chip.used{opacity:.45;text-decoration:line-through}
 .chip{display:inline-block;margin:2px 4px 2px 0;font-size:13px;border:1px solid var(--gold);border-radius:12px;padding:2px 10px}
-.chk{width:30px;height:30px;border:2px solid var(--blood);border-radius:5px;background:none;min-height:30px;padding:0;color:var(--blood)}.chk.on{background:var(--blood);color:#fff}
+.chk{width:30px;height:30px;border:2px solid var(--gold);border-radius:5px;background:none;min-height:30px;padding:0;color:var(--gold)}.chk.on{background:var(--gold);color:#1b1409}
 @media(min-width:800px){nav{left:50%;right:auto;width:760px;transform:translateX(-50%)}}
 nav button{font-size:12px}
-.tok{display:inline-block;width:28px;height:28px;border-radius:50%;margin:2px;border:2px solid var(--gold)}.tok.l{background:#f5e9c8}.tok.d{background:#2b2118}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#modal .card{max-width:520px;max-height:80vh;overflow:auto;margin:0}
-.own{background:rgba(46,125,50,.16);border-left:5px solid #2e7d32;padding-left:8px}.own summary{font-weight:700!important}
-.ownmark{min-width:30px;height:30px;border-radius:50%;background:#2e7d32;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:none}
+.tok{display:inline-block;width:28px;height:28px;border-radius:50%;margin:2px;border:2px solid var(--gold)}.tok.l{background:#efe3bf}.tok.d{background:#050506}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#modal .card{max-width:520px;max-height:80vh;overflow:auto;margin:0}
+.own{background:rgba(70,150,85,.14);border-left:5px solid #4f9a5c;padding-left:8px}.own summary{font-weight:700!important}
+.ownmark{min-width:30px;height:30px;border-radius:50%;background:#4f9a5c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:none}
 .pip{display:inline-block;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);margin:3px}.pip.f{background:var(--gold)}
-.ag{margin-bottom:14px}.ag:last-child{margin-bottom:0}.ag h4{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blood);opacity:.9}.ac{padding:8px 0;border-top:1px solid rgba(128,128,128,.22)}.ag h4+.ac{border-top:0}.an{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ad{font-size:13px;opacity:.82;margin-top:2px;line-height:1.4}
-details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--blood);padding:6px 0}
+.ag{margin-bottom:14px}.ag:last-child{margin-bottom:0}.ag h4{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);opacity:.9}.ac{padding:8px 0;border-top:1px solid rgba(128,128,128,.22)}.ag h4+.ac{border-top:0}.an{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ad{font-size:13px;opacity:.82;margin-top:2px;line-height:1.4}
+details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gold);padding:6px 0}
 .toast{position:fixed;bottom:76px;left:12px;right:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;z-index:9}
 .toast button{min-height:34px;background:var(--gold);border:0}
 </style></head><body>
-<header><h1>Kleos · local test</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<header><h1><span id="logo"></span>Kleos · local test</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
 "use strict";
@@ -161,6 +162,8 @@ async function hp(id,d,bonus){const c=S.ch[id];pre();
  const m=`Endurance ${d>0?"+":""}${d}${bonus?" (bonus action)":""}${ex}`;await save(m,S.role==="mj"?"GM":c.name);pre();toast(m);draw()}
 const hpCtl=id=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
  <button data-hc="${id}|1">+ Restore</button><button data-hc="${id}|-1">− Lose</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Bonus action −2 SP</button></div>`;
+const emblem=(z,small)=>{let L="";if(!small)for(const sd of[-1,1])for(let i=0;i<8;i++){const t=(100+i*20)*Math.PI/180,x=50+sd*27*Math.cos(t),y=50+27*Math.sin(t),r=sd*(t*180/Math.PI+90+(i%2?30:-30))*1;L+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="2.1" transform="rotate(${(sd<0?(100+i*20)+90+(i%2?30:-30):-((100+i*20)+90+(i%2?30:-30))).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#a8833a"/>`}
+ return `<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0c0f" stroke="#d3ab52" stroke-width="2"/><circle cx="50" cy="50" r="41" fill="none" stroke="#a8833a" stroke-width="5" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="36" fill="none" stroke="#d3ab52" stroke-width="1"/>${L}<text x="50" y="${small?66:61}" text-anchor="middle" font-family="Georgia,serif" font-size="${small?58:34}" fill="#d3ab52">Κ</text></svg>`};
 const ACC={u:{}};
 const saveAcc=()=>store.set("kacc",ACC.u);
 async function hashPw(u,p){const t=u+"|kleos|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const ch of t)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return "f"+h.toString(16)}}
@@ -173,12 +176,12 @@ function bindPw(forced){$("#pwgo").onclick=async()=>{const u=S.user,a=ACC.u[u],p
  if(!okPw(p1))return m.textContent="8 characters minimum.";if(p1!==p2)return m.textContent="The two passwords differ.";
  const h=await hashPw(u,p1);if(h===a.h)return m.textContent="Choose a password different from the current one.";
  a.h=h;a.must=0;await saveAcc();if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
-function setupGM(){$("#app").innerHTML=`<h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
+function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(120)}<div style="letter-spacing:.3em;color:var(--gold);margin-top:6px">ΚΛΕΟΣ</div></div><h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
  $("#ggo").onclick=async()=>{const u=$("#gu").value.trim().toLowerCase(),p=$("#g1").value,m=$("#gmsg");
   if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(!okPw(p))return m.textContent="8 characters minimum.";if(p!==$("#g2").value)return m.textContent="The two passwords differ.";
   ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();draw()}}
 function login(){$("#nav").innerHTML="";$("#who").textContent="";if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
- $("#app").innerHTML=`<h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
+ $("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(132)}<div style="letter-spacing:.35em;color:var(--gold);margin-top:6px;font-size:18px">ΚΛΕΟΣ</div></div><h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
  const go=async()=>{const u=$("#lu").value.trim().toLowerCase(),a=ACC.u[u];
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
   if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
@@ -342,5 +345,6 @@ function bind(){
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
   if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
   await save({combat:"end of combat",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"GM");draw()})}
+$("#logo").innerHTML=emblem(30,1);
 load().then(draw);
 </script></body></html>
