@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kleos — local test</title>
+<style>
+:root{--ink:#1a1410;--bg:#f2ead8;--bg2:#e8dfc5;--blood:#8b1a1a;--gold:#8a6a2e;--line:#c4aa7a}
+@media(prefers-color-scheme:dark){:root{--ink:#f2ead8;--bg:#241d16;--bg2:#322a20;--blood:#d4605a;--gold:#c49a3c;--line:#5a4c36}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Georgia,serif;background:var(--bg);color:var(--ink);padding-bottom:70px;font-size:16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid var(--blood);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--blood)}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--blood);margin:16px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+main{padding:12px 14px;max-width:760px;margin:auto}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--blood);background:var(--blood);color:#fff;border-radius:6px;cursor:pointer}
+button.alt{background:transparent;color:var(--blood)}button:disabled{opacity:.4}
+input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
+.big{font-size:44px;font-weight:700;color:var(--blood);line-height:1}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blood)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:2px solid var(--blood)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:56px;font-size:13px}
+nav button.on{color:var(--blood);font-weight:700}
+.sk{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dotted var(--line);gap:8px}
+.sk b{font-size:22px;min-width:30px;text-align:center}.sm{font-size:12px;opacity:.8}
+.tag{font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.tag.m{border-color:var(--blood);color:var(--blood)}
+.chip{display:inline-block;margin:2px 4px 2px 0;font-size:13px;border:1px solid var(--gold);border-radius:12px;padding:2px 10px}
+.chk{width:30px;height:30px;border:2px solid var(--blood);border-radius:5px;background:none;min-height:30px;padding:0;color:var(--blood)}.chk.on{background:var(--blood);color:#fff}
+@media(min-width:800px){nav{left:50%;right:auto;width:760px;transform:translateX(-50%)}}
+nav button{font-size:12px}
+.tok{display:inline-block;width:28px;height:28px;border-radius:50%;margin:2px;border:2px solid var(--gold)}.tok.l{background:#f5e9c8}.tok.d{background:#2b2118}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#modal .card{max-width:520px;max-height:80vh;overflow:auto;margin:0}
+.own{background:rgba(46,125,50,.16);border-left:5px solid #2e7d32;padding-left:8px}.own summary{font-weight:700!important}
+.ownmark{min-width:30px;height:30px;border-radius:50%;background:#2e7d32;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:none}
+.pip{display:inline-block;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);margin:3px}.pip.f{background:var(--gold)}
+details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--blood);padding:6px 0}
+.toast{position:fixed;bottom:76px;left:12px;right:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;z-index:9}
+.toast button{min-height:34px;background:var(--gold);border:0}
+</style></head><body>
+<header><h1>Kleos · local test</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
+<script>
+"use strict";
+/* Data layer: will be replaced by Supabase at deployment */
+const store={async get(k){try{return JSON.parse((await window.storage.get(k,true)).value)}catch(e){return null}},
+ async set(k,v){try{await window.storage.set(k,JSON.stringify(v),true)}catch(e){console.error(e)}}};
+/* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
+const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["messager","Messenger's Step",1,2,"1×/day"],
+["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"1×/adventure"],["butin","Loot Sense",1,2,"1×/adventure"],
+["souffle","Long Breath",1,2],["chasseurh","Manhunter",1,2,"1×/day"],["chasseurm","Monster Hunter",1,2,"1×/day"],
+["bagarreur","Brawler",2,4],["vigilance","Vigilance",2,4],["empoisonneur","Poisoner",2,4],["zizanie","Sow Discord",2,4],["dernier","Last Words",2,4],["hospitalite","Gift of Hospitality",2,4],
+["dresseur","Animal Tamer",2,4],["armint","Medium Armor",2,4],["gardien","Camp Guardian",2,4],["epices","Merchant's Spices (Cook 2)",2,4,"","","popote"],
+["enclume","Veteran's Anvil (Smith 2)",2,4,"","","marteau"],["sol","Ground Fighter",2,4],["interprete","Interpreter",2,4],
+["lutteur","Wrestler",3,6],["maitre","Weapons Master",3,6],["souffle2","Winded",3,6,"1×/combat"],["ombre","Shadow Negotiator",3,6,"1×/day"],["grace","Killing Blow",3,6,"1×/combat"],
+["festin","Ambrosia Feast (Cook 3)",3,6,"","","epices"],["boucliers","Shield Mastery",3,6],["armlourde","Heavy Armor",3,6,"","","armint"],
+["forge","Hephaestus' Forge (Smith 3)",3,6,"","","enclume"],["cri","War Cry",3,6,"1×/combat"],["fantome","Ghost Strike",3,6,"1×/combat"],
+["rugissement","Roar",3,6,"1×/combat"],["treve","Sacred Truce",3,6,"1×/adventure"],["chant","War Chant",3,6,"1×/combat"]];
+const skl=c=>SK.concat(c.xs.map((_,i)=>"Style "+(i+2)));
+const SK=["Strength","Constitution","Agility","Aura","Knowledge","Instinct","Style","Talent"];
+const STY={"Sword":"Slashing · melee","Discus":"Slashing · ranged","Spear":"Piercing · melee","Bow":"Piercing · ranged","Club":"Blunt · melee","Sling":"Blunt · ranged"};
+const WN=["Hindered","Serious","Critical"];
+const FREQ={combat:"per combat",day:"per day",adventure:"per adventure",none:"unlimited"};
+const ARM={0:["None",0,[]],1:["Light",8,[[6,2],[3,1],[0,0]]],2:["Medium",14,[[10,3],[5,2],[1,1]]],3:["Heavy",20,[[14,4],[7,2],[1,1]]]};
+const absorb=c=>{const a=ARM[c.arm];if(!a[1]||c.dur<=0)return 0;const t=a[2].find(x=>c.dur>=x[0]);return t?t[1]:0};
+const SUB={Strength:["Carrying","Striking","Stamina"],Constitution:["Poison/disease resistance","Pain resilience","Environmental adaptation"],Agility:["Acrobatics","Stealth","Sleight of hand"],Aura:["Persuasion","Deception","Intimidation"],Knowledge:["Medicine","History/Lore","Identification"],Instinct:["Survival","Perception","Intuition"]};
+const PC={2:4,3:6,4:8,5:10};
+const I=id=>`<button class="alt" data-rule="${id}" style="min-height:26px;padding:0 8px;font-size:13px" title="Rule">ⓘ</button>`;
+const RULES={
+hp:["Endurance","Starts at 10 HP, cap 30. The extra action costs 2 HP. At 0 Endurance: tick the next Wound and recover half of the effective pool (rounded down). Short rest: roll X dice (X = Knowledge), each 6 = 6 HP shared with allies. Long rest in a safe zone: full recovery. Disrupted long rest: half of long-rest resources, rounded down."],
+temp:["Temporary HP","From the Cook perk at long rest. Absorbed before Endurance, last until the next long rest, do not stack (keep the highest) and cannot pay for bonus actions."],
+wounds:["Wounds","Getting back up from a Critical Wound in combat gives a permanent −3 dice on the skill hit, and the next Wound means instant death. 3 boxes, triggered at 0 Endurance. While a box is free you cannot die in one blow. Each Wound: roll a die with as many faces as you have skills; that skill loses 1 / 2 / 3 Blood dice (Hindered / Serious / Critical). Critical = out of combat, death roll d12 each round (natural 12 wakes you, 3 rounds = death). Healing: Divine Heal removes 1 step; rest heals Hindered in a night, Serious in 2-3 days, Critical in a week."],
+armor:["Armor","Durability and Absorption. Each hit removes its raw damage from Durability; Absorption is subtracted from the damage reaching Endurance. Light 8, Medium 14 (Perk), Heavy 20 (Perk). At 0 Durability the armor is destroyed until repaired (blacksmith, or Field Smith: one object per long rest)."],
+style:["Combat Styles","6 generic styles. Damage = weapon dice + Style ÷ 2 (rounded down). The first Style is free and starts at 3 dice; an extra Style costs 4 Shards plus a narrative investment. No sub-domains or Mastery on Styles. Each weapon has its own bonus and penalty, shown below."],
+move:["Movement and initiative","Standard movement is 8 m per round, free. Dash adds your Agility score in meters; Push/Pull adds your Strength score. Initiative: roll your Instinct pool and add your Instinct score, once per combat; the order is fixed for the whole fight."],
+actions:["Combat actions","One main action, one extra action for 2 HP, and 8 m of movement per round. See the list for universal actions."],
+balance:["The Balance","4 tokens at the table, reset each adventure. Start: 2 light (players) + 2 dark (GM). The Balance only converts a failed die into a success on the roll in question, and on an opposed roll it must be spent before the result is known: players spend a light token (it becomes dark), the GM spends a dark token (it becomes light). Counter: spend 2 tokens of the opposite type to cancel a spend before it applies. It never creates successes beyond the dice rolled, and once used on a roll no other bonus or reroll applies to it."],
+sub:["Mastery and Expertise","Each skill has 3 sub-domains. Failures are counted from the start. 3 failures give the right to buy Mastery (1 Shard, 4 rerolls per day). 5 varied uses since Mastery give the right to buy Expertise (2 Shards, 7 rerolls per day). Rerolls reset at long rest (once per day) and you always keep the new result. They never apply to saving throws, and in opposed rolls only out of combat."],
+frag:["Fragments","A Fragment is the world recognizing a story in you. Granted by the GM, 4 equipped at most (artifact Fragments excepted), swapped only at long rest, working only in their narrative context. Activation costs the Fragment's stage from the pool (starts at 2, refilled once per adventure), with no roll. You can activate beyond the pool: each point of overrun permanently removes 1 max Endurance (2 Shards per point to recover it)."],
+shards:["Shards","The GM awards up to 2 per player per session and 8 per adventure. Each die costs the amount of its line. Skills: 1 (1→2), 2 (2→4), 4 (4→6), 6 (6→8), 8 (8→10). Styles: 2 (3→5), 4 (5→7), 6 (7→9), 8 (9→10). an extra Style 4 + narrative investment, Divine Heal 2 per step, Mastery 1, Expertise 2, Perks 2 / 4 / 6, +1 max Endurance 2, activation pool 4 / 6 / 8 / 10."],
+inv:["Inventory","Backpack of 10 slots: small 0.5, standard 1, bulky 2, heavy 3. Rations: 1 slot = 3 days of food and water. Worn equipment does not count. Bow: quiver of 2 slots. Discus: 2 free, then 0.5 each. Sling: no slot."],
+sponsor:["Sponsor","One secret sponsor per player, never a living mortal. Requests arrive as private visions. The sponsor conditions access to Fragments; losing it is permanent."],
+perks:["Perks","Bought with Shards (2 / 4 / 6 by category). 1×/combat = once per combat, 1×/day = once per long rest, 1×/adventure = once per main quest. A perk that mentions a roll unlocks that action."],
+sk_Strength:["Strength","Passive: +X m on Push/Pull. Active: Push/Pull (Strength roll). X is your score."],
+sk_Constitution:["Constitution","Passive: +X HP recovered after each Wound. Entirely passive: no roll at your initiative. Also used to block with a shield."],
+sk_Agility:["Agility","Passive: +X m on Dash. Active: Restrain."],
+sk_Aura:["Aura","No passive. Active Liberator: X times per long rest, roll your own Aura in place of an ally to break a control effect on them."],
+sk_Knowledge:["Knowledge","Short rest healing: roll X dice, each 6 = 6 HP shared between you and allies, all dice consumed. In combat it is only used to stabilize a fallen ally (Medicine roll)."],
+sk_Instinct:["Instinct","Passive: +X to initiative. Active: route roll when traveling."],
+sk_Style:["Style","Your combat skill. Attack with it; damage = weapon dice + Style ÷ 2."],
+sk_Talent:["Talent","8th skill from your Origin. Starts at 3, cap 10, no sub-domains. Roll it instead of the base skill when the GM agrees it fits the action."]};
+const PD={soin:"Reduces the severity of a Wound by 1 step. Can be bought several times.",xstyle:"A new Combat Style (starts at 3 dice, with its own weapon). Costs 4 Shards plus a narrative investment agreed with the GM. Can be bought several times.",voix:"Aura roll (GM's discretion): be heard clearly over distance, noise or crowds.",comedien:"Deception roll: imitate the voice or behavior of an observed person.",linguiste:"Knowledge roll to decipher a written text in an unknown language.",messager:"1×/day: cover a day's march in 3-4 hours of intense effort, no roll or fatigue.",popote:"Cook tier 1. Simple ingredients: +2 temp HP per ally at long rest on a successful Intuition roll.",marteau:"Field Smith tier 1. Repairs light armor or sharpens the Sword at long rest. Smith's kit and a successful Strength roll.",voyageur:"1×/adventure, Instinct roll: at a crossroads, reveals the most dangerous path.",butin:"1×/adventure, Instinct roll: reveals the general direction of hidden treasure.",souffle:"Constitution roll (GM's discretion): hold your breath far longer.",chasseurh:"1×/day, Instinct roll: know where a human target you met or fought once is, for the day.",chasseurm:"1×/day, Instinct roll: the same for a non-human creature.",bagarreur:"Bare hands deal 1d6 instead of 1d3.",vigilance:"Never completely surprised: act at least once before the end of the first ambush round.",empoisonneur:"Coat your weapon in poison: one dose per attack adds +1d6 on your next successful blow; consumed even on a miss.",zizanie:"Aura (Deception) roll vs a GM threshold: the target NPC turns hostile toward another NPC for the scene.",dernier:"Intuition roll vs a GM threshold when an enemy dies in range: they blurt out a true piece of information.",hospitalite:"After a host's welcome rites, you are protected as that host's guest within the limits of that status.",dresseur:"Intuition roll: tame a non-dangerous animal (1 active bond, never in combat).",armint:"Unlocks medium armor (Durability 14).",gardien:"Full reroll of the Survival roll to secure a camp.",epices:"Cook tier 2 (needs tier 1). Quality ingredients: +4 temp HP per ally.",enclume:"Field Smith tier 2 (needs tier 1). Also repairs medium armor.",sol:"Attack without penalty while prone and stand up for free.",interprete:"Knowledge roll: understand and be understood orally in an unknown language.",lutteur:"After a successful Restrain: automatic 1d6 + Strength ÷ 2 damage, no roll or action.",maitre:"On a successful attack, split the total damage freely among several opponents in range.",souffle2:"1×/combat: a successful blow on a human stops them from shouting or raising the alarm this round.",ombre:"1×/day, if 50%+ of enemies are down: one Deception roll makes the remaining weak enemies surrender or flee.",grace:"1×/combat: a target below 30% max Endurance dies on a successful roll, or takes a Wound if applicable.",festin:"Cook tier 3 (needs tier 2). Mythic ingredient: +6 temp HP per ally.",boucliers:"Unlocks blocking: Constitution roll, absorbs damage up to the shield's Durability.",armlourde:"Unlocks heavy armor (Durability 20). Requires Medium Armor.",forge:"Field Smith tier 3 (needs tier 2). Also repairs heavy armor.",cri:"1×/combat, Aura (Intimidation) roll: the enemy's attack dice pool is halved for its next attack.",fantome:"1×/combat, Agility roll: your attack ignores the target's armor Absorption.",rugissement:"1×/combat, Strength roll: push back every enemy in contact, like Push/Pull.",treve:"1×/adventure, Aura roll: a truce recognized by all parties for the scene.",chant:"1×/combat, Aura roll: allies within 8 m gain a reroll on their next attack roll."};
+const W={Sword:["Opening: the attack opens the target's guard; the next attack against it (anyone's) is critical if it hits, with weapon dice at maximum.","Dulling: after each combat where it was used, coin flip; heads = dulling +1 (max 2), each level removes 1 damage per weapon die. Only a Field Smith can sharpen it."],
+Discus:["No disadvantage against a target in melee.","Range 10 m. 2 discuses free, then 0.5 slot each ."],
+Spear:["Ignores half of the target's armor Absorption (rounded down).","+1 required success in enclosed or narrow spaces."],
+Bow:["Range 40 m, the longest of the ranged weapons.","Needs both hands (no shield) and a quiver of 2 inventory slots."],
+Club:["Damage to armor Durability is doubled.","Dash costs both actions of the round."],
+Sling:["Range 20 m. Free, unlimited ammunition, no slot.","Alerts every enemy within earshot: no ambush or stealthy first attack."]};
+const ORI={athens:["Athens","Law","Procedural","Invoke a law, procedure, contract or precedent; spot a legal loophole.","The legal route is slow and formal: a day lost or one extra notch of danger."],
+sparta:["Sparta","Strategy","Inflexible","Read a troop or terrain, anticipate a plan, prepare an ambush or a trap.","No retreat, negotiation or surrender during the scene."],
+corinth:["Corinth","Secrets","Venal","Know what is whispered about an NPC or faction, build a file, find leverage.","The group is suspected of being for sale and offers are rigged."],
+rhodes:["Rhodes","Astronomy","Scorned by the Nobles","Navigate at night, predict an eclipse, tide or weather, date an event, read an omen.","Continental nobles refuse to receive the group."],
+macedon:["Macedonian","Engineering","Envied","Improvise a lever or mechanism, understand a machine.","A rival pursues the group or puts obstacles in its way."],
+egypt:["Egypt","Mathematics","Marked by Death","Estimate distances, weights and numbers; number riddles; inconsistencies in accounts.","Omens and apparitions trouble the group; the dead take an interest in it."],
+celtic:["Celtic","Animal Sensitivity","Boastful","Read an animal's mood, calm it, anticipate its behavior.","The enemy is warned: no more surprise."],
+thrace:["Thracian","Music","Bacchic","Charm, distract, soothe, mark a scene with a song.","The character gives in to a temptation that delays or exposes the group."]};
+const used=c=>c.inv.reduce((a,x)=>a+x.s,0);
+const balHtml=()=>`<div>${"<span class='tok l'></span>".repeat(S.bal.l)}${"<span class='tok d'></span>".repeat(S.bal.d)}</div><div class="sm">${S.bal.l} light (players) · ${S.bal.d} dark (GM)</div><div class="sm" style="margin-top:4px">Only converts a failed die into a success. Spend it before seeing the result of an opposed roll.</div>`;
+const balGM=()=>`<h2>The Balance ${I("balance")}</h2><div class="card">${balHtml()}<div class="row" style="margin-top:8px"><button class="alt" data-bal="ls">Light spent (players)</button><button class="alt" data-bal="ds">Dark spent (GM)</button></div><div class="row" style="margin-top:8px"><button class="alt" data-bal="cp">Counter (players)</button><button class="alt" data-bal="cg">Counter (GM)</button></div>
+ <div class="row" style="margin-top:8px"><input id="bn" placeholder="End-of-session note (optional)"><button class="fix" data-bal="note">Record end of session</button></div>${S.bal.h.slice(0,8).map(x=>`<div class="sm" style="margin-top:4px">${esc(x.t)} — ${x.l} light / ${x.d} dark${x.n?" — "+esc(x.n):""}</div>`).join("")}</div>`;
+const saveBal=()=>store.set("kbal",S.bal);
+const owned=n=>n?`<span class="ownmark">${n>1?n:"✔"}</span>`:"";
+const repRows=c=>`<div class="sk ${c.rep.endurance?"own":""}"><span style="display:flex;align-items:center;gap:8px">${owned(c.rep.endurance)}<span>Max Endurance +1 <span class="sm">(now ${c.max}, cap 30)</span></span></span><button class="fix" data-b="endurance" ${bal(c)>=2&&c.max<30?"":"disabled"}>2 S</button></div>
+ <div class="sk ${c.rep.pool?"own":""}"><span style="display:flex;align-items:center;gap:8px">${owned(c.rep.pool)}<span>Activation pool +1 <span class="sm">(now ${c.pool.lvl})</span></span></span><button class="fix" data-pp ${PC[c.pool.lvl]&&bal(c)>=PC[c.pool.lvl]?"":"disabled"}>${PC[c.pool.lvl]||"max"} S</button></div>`;
+const originCard=c=>{const o=c.origin,t=ORI[o.o];
+ return `<h2>Origin and Talent ${I("origin")}</h2><div class="card"><select data-og="1" ${o.l?"disabled":""}><option value="">Choose your Origin…</option>${Object.keys(ORI).map(k=>`<option value="${k}" ${o.o===k?"selected":""}>${ORI[k][0]} — ${ORI[k][1]}</option>`).join("")}</select>
+ ${t?`<p style="margin-top:8px">Talent: <b>${t[1]}</b> · Mark: <b>${t[2]}</b> ${o.l?'<span class="tag">locked</span>':""}</p><p class="sm">${t[3]}</p><p class="sm">Mark: ${t[4]}</p>
+ <textarea data-f="origin.d" rows="3" style="margin-top:8px" placeholder="How your character practices this Talent (your own touch)" ${o.l?"disabled":""}>${esc(o.d)}</textarea>`:'<p class="sm" style="margin-top:8px">Chosen once, at the start of the campaign.</p>'}
+ ${o.l?'<p class="sm">Locked. Only the GM can unlock it.</p>':(t?'<button style="width:100%;margin-top:8px" data-ol="1">Confirm — cannot be changed afterwards</button>':"")}</div>`};
+function confirmBox(title,html,yes,fn){const m=$("#modal");m.innerHTML=`<div class="card"><b>${title}</b><p style="margin-top:8px">${html}</p><div class="row" style="margin-top:10px"><button class="alt" id="cn">Cancel</button><button id="cy">${yes}</button></div></div>`;m.style.display="flex";
+ m.onclick=e=>{if(e.target===m||e.target.id==="cn")m.style.display="none";if(e.target.id==="cy"){m.style.display="none";fn()}}}
+function msg(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast" style="background:var(--blood);color:#fff"><span>${esc(t)}</span></div>`;tt=setTimeout(()=>$("#toast").innerHTML="",4500)}
+const newChar=n=>({name:n,hp:10,max:10,temp:0,arm:1,dur:8,w:[0,0,0],wsk:["Strength","Strength","Strength"],
+ sk:{Strength:1,Constitution:1,Agility:1,Aura:1,Knowledge:1,Instinct:1,Style:3,Talent:3},bon:{},sp:"",fr:[],inv:[],eq:{r:"",l:"",a:""},pool:{lvl:2,cur:2},sub:{},
+ st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:4},()=>({l:"",v:""})),tot:0,spent:0,av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[]});
+function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];c.av=c.av.filter(id=>AV.some(a=>a[0]===id));c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>Object.assign({o:"recognition",t:""},f));return c}
+const mal=(c,k)=>c.w.reduce((a,x,i)=>a+(x&&c.wsk[i]===k?i+1:0),0);
+const eff=(c,k)=>Math.max(0,c.sk[k]-mal(c,k)-(c.pm[k]||0)+(c.bon[k]||0));
+const bal=c=>c.tot-c.spent;
+const STEP=(c,k)=>{const v=c.sk[k];if(v>=10)return null;
+ const x=k.startsWith("Style")?(v<5?2:v<7?4:v<9?6:8):(v<2?1:v<4?2:v<6?4:v<8?6:8);return[v+1,x]};
+const stepBtn=(c,k)=>{const s=STEP(c,k);return s?`<button class="alt" data-sp="${k}" ${bal(c)>=s[1]?"":"disabled"}>→${s[0]} · ${s[1]} S</button>`:`<span class="sm">max</span>`};
+const sb=(c,k,i)=>c.sub[k+"."+i]||(c.sub[k+"."+i]={f:0,u:0,l:0});
+let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]}};
+const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){const ch=(await store.get("kch"))||{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")};
+ for(const i in ch)norm(ch[i]);S.ch=ch;S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]}}
+async function save(msg,who){if(msg)S.log.unshift(new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · "+(who||S.ch[S.me]?.name||"GM")+" · "+msg);
+ S.log=S.log.slice(0,80);await store.set("kch",S.ch);await store.set("klog",S.log)}
+let snap=null,tt=null;
+const pre=()=>{snap=JSON.stringify(S.ch)};
+function toast(l){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;
+ $("#un").onclick=async()=>{S.ch=JSON.parse(snap);$("#toast").innerHTML="";await save("undo");draw()};tt=setTimeout(()=>$("#toast").innerHTML="",5000)}
+async function hp(id,d,bonus){const c=S.ch[id];pre();
+ if(d<0){let x=-d;if(!bonus){const t=Math.min(c.temp,x);c.temp-=t;x-=t}c.hp=Math.max(0,c.hp-x)}else c.hp=Math.min(c.max,c.hp+d);
+ let ex="";if(c.hp===0){const n=c.w.filter(Boolean).length;
+  if(n<3){c.w[c.w.indexOf(0)]=1;c.hp=Math.floor(c.max/2);ex=` → Wound ${n+1} (${WN[n]}), back up to ${c.hp}`}else ex=" → already 3 Wounds: stays at 0"}
+ const m=`Endurance ${d>0?"+":""}${d}${bonus?" (bonus action)":""}${ex}`;await save(m,S.role==="mj"?"GM":c.name);pre();toast(m);draw()}
+const hpCtl=id=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
+ <button data-hc="${id}|1">+ Restore</button><button data-hc="${id}|-1">− Lose</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Bonus action −2 SP</button></div>`;
+function login(){$("#nav").innerHTML="";$("#who").textContent="";$("#app").innerHTML=`<h2>Login (simulated)</h2><p class="sm" style="margin-bottom:10px">Real version: username + password. Here, pick an account.</p>`+
+ Object.keys(S.ch).map(i=>`<button class="alt" style="width:100%;margin-bottom:8px" data-l="${i}">${esc(S.ch[i].name)}</button>`).join("")+`<button style="width:100%" data-l="mj">Game Master</button>`;
+ on("[data-l]",b=>b.onclick=()=>{const v=b.dataset.l;S.me=v;S.role=v==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";draw()})}
+function nav(){const t=S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["log","Log"]]:[["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Shards"],["sheet","Sheet"]];
+ $("#nav").innerHTML=t.map(x=>`<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}</button>`).join("")
+ on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="out"){S.me=null;S.role=null;return draw()}S.tab=b.dataset.t;draw()})}
+function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#exit").onclick=()=>{S.me=null;S.role=null;draw()};if(!S.me)return login();nav();$("#who").textContent=S.role==="mj"?"GM":S.ch[S.me].name;
+ ({combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,log:vLog})[S.tab]();bind()}
+const avChips=c=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id));return u.map(id=>{const a=AV.find(x=>x[0]===id),n=c.av.filter(x=>x===id).length;return `<span class="chip">${esc(a[1])}${n>1?" ×"+n:""}${a[4]?" · "+a[4]:""}</span>`}).join("")||`<span class="sm">No perks purchased.</span>`};
+const skRows=(c,mj,i)=>skl(c).map(k=>{const b=c.bon[k]||0,tags=c.w.map((x,j)=>x&&c.wsk[j]===k?`<span class="tag m">−${j+1} ${WN[j]}</span>`:"").join(" ");
+ return `<div class="sk"><span>${k} ${I(k.startsWith("Style")?"sk_Style":"sk_"+k)}${k==="Instinct"?` <span class="sm">· initiative +${eff(c,k)}</span>`:""} ${tags} ${b?`<span class="tag">${b>0?"+":""}${b} GM bonus</span>`:""} ${c.pm[k]?`<span class="tag m">−${c.pm[k]} permanent</span>`:""}${k==="Talent"&&c.origin.o?" <span class='sm'>· "+ORI[c.origin.o][1]+"</span>":""}<br><span class="sm">base ${c.sk[k]}</span></span>
+ <span><b>${eff(c,k)}</b></span>${mj?`<span style="text-align:right"><span class="sm">bonus</span> <button class="alt" data-bn="${i}|${k}|-1">−</button><button class="alt" data-bn="${i}|${k}|1">+</button><br><span class="sm">perm. malus</span> <button class="alt" data-pm="${i}|${k}|-1">−</button><button class="alt" data-pm="${i}|${k}|1">+</button></span>`:stepBtn(c,k)}</div>`}).join("");
+const stylesOf=c=>[["Style",c.st]].concat(c.xs.map((x,i)=>["Style "+(i+2),x]));
+const dmg=(c,k,o)=>`${o.n}d${o.d} + ${Math.floor(eff(c,k)/2)}`;
+const styleCards=c=>stylesOf(c).map(([k,o],x)=>`<div class="card"><div class="sm" style="margin-bottom:6px"><b>${k}</b> · ${eff(c,k)} dice</div><div class="row"><select data-st="t:${x}">${Object.keys(STY).map(w=>`<option value="${w}" ${o.t===w?"selected":""}>${w} — ${STY[w]}</option>`).join("")}</select></div>
+ <div class="row" style="margin-top:8px"><select data-st="n:${x}">${[1,2,3,4].map(n=>`<option ${o.n===n?"selected":""}>${n}</option>`).join("")}</select><select data-st="d:${x}">${[6,8,10,12].map(n=>`<option ${o.d===n?"selected":""}>${n}</option>`).join("")}</select></div>
+ <p style="margin-top:8px">Damage: <b>${dmg(c,k,o)}</b> <span class="sm">(weapon dice + Style ÷ 2)</span></p><div class="sm" style="margin-top:6px"><b>Bonus</b>: ${W[o.t][0]}<br><b>Penalty</b>: ${W[o.t][1]}${["Bow","Sling"].includes(o.t)?"<br>Ranged attack on a target in melee: +1 required success.":""}</div></div>`).join("");
+function vCombat(){const c=S.ch[S.me],ab=absorb(c);
+ $("#app").innerHTML=`<div class="card"><div class="sm" style="margin-bottom:4px">Endurance ${I("hp")}</div><div class="row"><div class="fix"><div class="big">${c.hp}</div><div class="sm">/ ${c.max}${c.temp?` +${c.temp} temp.`:""}</div></div><div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div></div>
+ <div style="margin-top:10px">${hpCtl(S.me)}</div><div class="row" style="margin-top:10px"><span>Temp HP <b>${c.temp}</b> ${I("temp")}</span><button class="alt fix" data-th="-1">−</button><button class="alt fix" data-th="1">+</button></div>
+ <p class="sm" style="margin-top:6px">At 0: a Wound is ticked and Endurance goes back up to half (unless all 3 are already ticked).</p></div>
+ <h2>Movement ${I("move")}</h2><div class="card"><b>8 m</b> per round · Dash <b>+${eff(c,"Agility")} m</b>${c.st.t==="Club"?" (Club: Dash costs both actions)":""} · Push/Pull <b>+${eff(c,"Strength")} m</b> · Initiative <b>+${eff(c,"Instinct")}</b></div>
+ <h2>The Balance ${I("balance")}</h2><div class="card">${balHtml()}</div>
+ <details><summary>Combat actions</summary><div class="card sm">
+ <b>Main action</b>: attack with your Style, a skill active, or a universal action<br><b>Extra action</b>: 2 HP (temp HP cannot pay it) · <b>Move</b>: 8 m, free<br>
+ <b>Push / Pull</b>: Strength roll<br><b>Help</b>: no roll, +1 Blood die on an ally's next roll<br><b>Fall back</b>: no roll, leave melee without an opportunity attack<br>
+ <b>Restrain</b>: Agility roll; target speed 0, attacks against it need 1 fewer success, its attacks need 1 more (except vs the one holding it)<br>
+ <b>Stabilize a fallen ally</b>: Knowledge (Medicine) roll, physical contact<br><b>Ready an action</b>: no roll, lost if the trigger never happens<br>
+ <b>Dash</b>: + Agility in meters (both actions with a Club)<br><b>Change weapon / equipment</b>: free as main action, 2 HP as extra (drawing a weapon already in hand is always free)<br>
+ <b>Narrative attack</b>: try to inflict a particular state or effect, accepting either a handicap (2+ successes required) or a backlash on failure (the same effect turns against you)<br>
+ <b>Indirect attack</b>: use a plausible terrain element with a skill other than your Style; the GM sets a threshold, never an opposed roll; it bypasses resistances and immunities<br>
+ <b>Getting back up from a Critical Wound</b>: you recover half your max Endurance, the skill hit takes a permanent −3 dice, and your next Wound means instant death</div></details>
+ <h2>Perks ${I("perks")}</h2><div class="card">${avChips(c)}</div>
+ <h2>Combat Style ${I("style")}</h2>${styleCards(c)}
+ <h2>Armor ${I("armor")}</h2><div class="card"><div class="row"><select data-a="arm">${Object.keys(ARM).map(k=>`<option value="${k}" ${+k===c.arm?"selected":""}>${ARM[k][0]}${ARM[k][1]?" ("+ARM[k][1]+")":""}</option>`).join("")}</select>
+ <div class="fix"><button class="alt" data-d="-1">−</button> <b>${c.dur}</b> <button class="alt" data-d="1">+</button></div></div><p class="sm">Durability left · Absorption: <b>${ab}</b></p></div>
+ <h2>Wounds ${I("wounds")}</h2><div class="card">${[0,1,2].map(i=>`<div class="row" style="margin-bottom:6px"><button class="chk fix ${c.w[i]?"on":""}" data-w="${i}">${c.w[i]?"✕":""}</button><span class="fix" style="width:84px">${WN[i]} <span class="sm">−${i+1}</span></span>
+ <select data-wsk="${i}">${skl(c).map(k=>`<option ${c.wsk[i]===k?"selected":""}>${k}</option>`).join("")}</select></div>`).join("")}<p class="sm">Affected skill = result of your physical roll. Getting back up from a Critical Wound in combat: the skill hit takes a permanent −3 dice and your next Wound means instant death.</p></div>
+ <h2>Skills</h2><div class="card">${skRows(c,false)}<p class="sm">Displayed number = base − Wound penalty + GM bonus. Raising a skill costs Shards.</p></div>`}
+function vShards(){if(S.role==="mj")return vShardsGM();const c=S.ch[S.me];
+ $("#app").innerHTML=`<div class="card"><div class="big">${bal(c)}</div><div class="sm">Shards available ${I("shards")}</div></div>
+ <h2>Perks</h2>`+[0,1,2,3].map(cat=>`<h2 style="color:var(--gold)">${cat?"Category "+cat:"Repeatable"}</h2>`+(cat===0?repRows(c):"")+AV.filter(a=>a[2]===cat).map(a=>{
+  const has=c.av.filter(x=>x===a[0]).length,ok=bal(c)>=a[3]&&(a[5]==="multi"||!has)&&(!a[6]||c.av.includes(a[6]));
+  return `<div class="sk ${has?"own":""}"><span style="display:flex;align-items:center;gap:8px">${owned(has)}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${a[1]} ${a[4]?`<span class="tag">${a[4]}</span>`:""}</summary><span class="sm">${PD[a[0]]||""}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")).join("")+
+ `<h2>History</h2><div class="card sm">${c.hist.slice(0,15).map(esc).join("<br>")||"—"}</div>`}
+const evHtml=(c,all)=>(all?c.ev:c.ev.filter(e=>e.v!=="hidden")).map(e=>{const j=c.ev.indexOf(e);return `<div class="card"><b>${esc(e.n)}</b> <span class="tag">${FREQ[e.f]}</span> ${e.v!=="private"?`<span class="tag">${e.v}</span>`:""}<p class="sm">${esc(e.d)}</p>
+ <div class="row" style="justify-content:flex-start">${Array.from({length:e.m},(_,k)=>`<button class="chk fix ${k<e.u?"on":""}" data-u="${j}|${k}">${k<e.u?"✕":""}</button>`).join("")}</div></div>`}).join("");
+function vPowers(){const c=S.ch[S.me],eq=c.fr.filter(f=>f.e&&f.o!=="artifact").length;
+ $("#app").innerHTML=`<h2>Sponsor ${I("sponsor")}</h2><input data-f="sp" placeholder="Sponsor (name / nature)" value="${esc(c.sp)}">${c.spf.map((x,i)=>`<div class="card" style="margin-top:8px"><input data-f="spf.${i}.l" placeholder="Label (e.g. Requests, Visions, Register…)" value="${esc(x.l)}"><textarea data-f="spf.${i}.v" rows="3" style="margin-top:8px" placeholder="Free field">${esc(x.v)}</textarea></div>`).join("")}<p class="sm">Visible to you and the GM only.</p>
+ <h2>Fragments ${I("frag")}</h2><div class="card" style="text-align:center"><div class="sm">Activation pool</div><div class="big" style="font-size:64px">${c.pool.cur}<span class="sm" style="font-size:22px"> / ${c.pool.lvl}</span></div><div>${Array.from({length:c.pool.lvl},(_,k)=>`<span class="pip ${k<c.pool.cur?"f":""}"></span>`).join("")}</div></div><p class="sm">Granted by the GM · 4 equipped max (${eq}/4, artifact Fragments excluded) · activation cost = stage · pool refilled each new adventure</p>`+
+ (c.fr.map((f,i)=>`<div class="card"><b>${esc(f.n)}</b> <span class="tag">Stage ${f.s}</span> <span class="tag">${f.o}</span><p class="sm">${esc(f.t)}</p><div class="row" style="margin-top:8px">
+ <label class="fix"><input type="checkbox" style="width:auto" data-fe="${i}" ${f.e?"checked":""}> equipped</label><button class="fix" data-fa="${i}" ${f.e?"":"disabled"}>${c.pool.cur>=f.s?"Activate −"+f.s:"Force −"+f.s}</button></div></div>`).join("")||`<p class="sm">No Fragments yet.</p>`)+
+ `<h2>Powers and abilities</h2>`+(evHtml(c)||`<p class="sm">No powers yet. The GM can add some.</p>`)}
+const SZ={"0.5":"Small 0.5","1":"Standard 1","2":"Bulky 2","3":"Heavy 3"};
+function vInv(){const c=S.ch[S.me],u=used(c);
+ $("#app").innerHTML=`<div class="card"><div class="big">${u}<span class="sm"> / 10 slots</span> ${I("inv")}</div><div class="sm">${u>10?"Over capacity! ":""}Rations: 1 slot = 3 days of food and water · Bow: quiver = 2 slots · Discus: 2 free, then 0.5 each · Sling: no slot</div></div>
+ <h2>Backpack</h2>`+(c.inv.map((x,i)=>`<div class="sk"><span>${esc(x.n)} <span class="tag">${x.s}</span>${x.g?' <span class="tag">GM</span>':""}<br><span class="sm">${esc(x.d)}</span></span><button class="alt" data-ir="${i}">✕</button></div>`).join("")||'<p class="sm">Empty.</p>')+
+ `<h2>Add an item</h2><div class="card"><input id="in" placeholder="Item name"><textarea id="id" rows="2" placeholder="Description (what it is, what it does)" style="margin-top:8px"></textarea><select id="is" style="margin-top:8px">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><button style="width:100%;margin-top:8px" id="iok">Add item</button></div>
+ <h2>Worn equipment (not counted)</h2><div class="card"><input data-f="eq.r" placeholder="Right hand" value="${esc(c.eq.r)}"><input data-f="eq.l" placeholder="Left hand" value="${esc(c.eq.l)}" style="margin-top:8px"><input data-f="eq.a" placeholder="Artifact" value="${esc(c.eq.a)}" style="margin-top:8px"></div>`}
+function vSkills(){const c=S.ch[S.me];
+ $("#app").innerHTML=`<div class="card"><div class="row"><span>Shards available</span><span class="fix big" style="font-size:28px">${bal(c)}</span></div></div>`+originCard(c)+Object.keys(SUB).map(k=>`<h2>${k} ${I("sub")} <span class="sm">· ${eff(c,k)} dice</span></h2>`+SUB[k].map((n,i)=>{const d=sb(c,k,i),ok=bal(c)>=(d.l?2:1)&&(d.l?d.u>=5:d.f>=3);
+  return `<div class="sk"><span>${n} <span class="tag">${["—","Mastery","Expertise"][d.l]}</span><br><span class="sm">failures ${d.f} <button class="alt" style="min-height:28px;padding:0 8px" data-sf="${k}|${i}|f">+</button> · uses ${d.u} <button class="alt" style="min-height:28px;padding:0 8px" data-sf="${k}|${i}|u">+</button></span></span>${d.l<2?`<button class="fix" ${ok?"":"disabled"} data-sy="${k}|${i}">${d.l?"Expertise 2 S":"Mastery 1 S"}</button>`:""}</div>`}).join("")).join("")+`<p class="sm">Mastery: 3 failures required · Expertise: 5 varied uses since Mastery.</p>`}
+function vSheet(){const c=S.ch[S.me],f=(k,l,r)=>`<h2>${l}</h2><textarea data-f="bg.${k}" rows="${r}">${esc(c.bg[k])}</textarea>`;
+ $("#app").innerHTML=`<h2>Name</h2><input data-f="name" value="${esc(c.name)}">`+f("story","Story",6)+f("goals","Goals",3)+f("bonds","Friendships and bonds",3)+f("looks","Appearance",3)+f("notes","Notes",5)+`<p class="sm" style="margin-top:8px">Visible to you and the GM only.</p>`}
+function full(i){const c=S.ch[i];return `<div class="sm" style="margin-bottom:6px">Wounds: ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"none"} · Armor ${ARM[c.arm][0]} ${c.dur}, absorption ${absorb(c)} · ${stylesOf(c).map(([k,o])=>k+": "+o.t+" "+dmg(c,k,o)).join(" · ")}</div>
+ <div class="sm">Sponsor: ${esc(c.sp)||"—"} · pool ${c.pool.cur}/${c.pool.lvl}</div><h2>Origin</h2><div class="sm">${c.origin.o?ORI[c.origin.o][0]+" · Talent "+ORI[c.origin.o][1]+" · Mark "+ORI[c.origin.o][2]+" · "+(c.origin.l?"locked":"open"):"not chosen"} <button class="alt" style="min-height:28px;padding:0 8px" data-ou="${i}">${c.origin.l?"Unlock":"Lock"}</button><br>${esc(c.origin.d)}</div><h2>Fragments (GM)</h2>${c.fr.map((f,j)=>`<div class="sk"><span>${esc(f.n)} <span class="tag">${f.o}</span>${f.e?' <span class="tag">equipped</span>':""}</span><span><select data-gfs="${i}|${j}" style="width:92px">${[1,2,3,4].map(n=>`<option value="${n}" ${f.s===n?"selected":""}>Stage ${n}</option>`).join("")}</select> <button class="alt" data-gfd="${i}|${j}">✕</button></span></div>`).join("")||'<span class="sm">none</span>'}
+ <h2>Skills · manual bonuses</h2>${skRows(c,true,i)}<h2>Perks</h2>${avChips(c)}<h2>Powers (hidden included)</h2>${evHtml(c,true)||'<span class="sm">—</span>'}
+ <h2>Inventory ${used(c)}/10</h2>${c.inv.map(x=>`<div class="sm"><b>${esc(x.n)}</b> (${x.s})${x.g?" [GM]":""} ${esc(x.d)}</div>`).join("")||'<span class="sm">empty</span>'}<h2>Background</h2><div class="sm">${Object.entries({Story:c.bg.story,Goals:c.bg.goals,Bonds:c.bg.bonds,Appearance:c.bg.looks,Notes:c.bg.notes}).map(([k,v])=>`<b>${k}</b>: ${esc(v)||"—"}`).join("<br>")}</div>
+ <h2>Shards</h2><div class="sm">${c.hist.slice(0,10).map(esc).join("<br>")||"—"}</div>`}
+function vTable(){$("#app").innerHTML=balGM()+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><details><summary>${esc(c.name)} — full sheet ▾</summary>${full(i)}</details>
+ <div class="row"><b>${esc(c.name)}</b><span class="fix big" style="font-size:26px">${c.hp}<span class="sm">/${c.max}</span></span></div><div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
+ <p class="sm" style="margin:6px 0">Armor ${ARM[c.arm][0]} ${c.dur} (abs. ${absorb(c)}) · Wounds: ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"none"} · Shards ${bal(c)} · ${c.av.length} perks</p>
+ ${hpCtl(i)}<div class="row" style="margin-top:8px">${[0,1,2].map(k=>`<button class="chk fix ${c.w[k]?"on":""}" data-mw="${i}|${k}">${k+1}</button>`).join("")}<span class="sm">Wound boxes</span></div></div>`}).join("")+
+ `<h2>Rests (GM only)</h2><div class="card"><select id="rt"><option value="all">Whole table</option>${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select>
+ <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="long">Long rest</button></div>
+ <div class="row" style="margin-top:8px"><button class="alt" data-r="inter">Interrupted long rest</button><button class="alt" data-r="adventure">New adventure</button></div></div>`}
+function vShardsGM(){$("#app").innerHTML=`<h2>Award Shards</h2>`+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><b>${esc(c.name)}</b>
+ <p class="sm">Balance ${bal(c)} · spent ${c.spent} · <b>total awarded ${c.tot}</b> (GM only)</p><div class="row"><input type="number" id="g_${i}" placeholder="+ Shards"><button class="fix" data-g="${i}">Award</button></div></div>`}).join("")}
+function vCreate(){$("#app").innerHTML=`<h2>Create a power or ability</h2><div class="card"><input id="cn" placeholder="Name"><textarea id="cd" rows="3" placeholder="Description" style="margin-top:8px"></textarea>
+ <div class="row" style="margin-top:8px"><select id="cf">${Object.keys(FREQ).map(k=>`<option value="${k}">${FREQ[k]}</option>`).join("")}</select><input id="cm" type="number" min="1" max="10" value="1"></div>
+ <div class="row" style="margin-top:8px"><select id="cv"><option value="private">Private (player only)</option><option value="hidden">Hidden (GM only)</option><option value="public">Public (whole table)</option></select>
+ <select id="cp">${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select></div>
+ <button style="width:100%;margin-top:10px" id="cok">Add</button><p class="sm" style="margin-top:6px">Free for the player. Frequency + charges = tick boxes reset by the rest buttons.</p></div>
+ <h2>Create a Fragment</h2><div class="card"><input id="fn" placeholder="Fragment name"><div class="row" style="margin-top:8px"><select id="fs">${[1,2,3,4].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select>
+ <select id="fo"><option value="recognition">Recognition</option><option value="sponsor">Sponsor-transmitted</option><option value="artifact">Artifact</option><option value="imposed">Imposed</option></select></div>
+ <textarea id="ft" rows="2" placeholder="Narrative context (when it works)" style="margin-top:8px"></textarea><select id="fp" style="margin-top:8px">${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select>
+ <button style="width:100%;margin-top:10px" id="fok">Create</button><p class="sm" style="margin-top:6px">Only the GM creates and advances Fragments. Stage progression is free. Artifact Fragments take no equipped slot.</p></div>
+ <h2>Create an item</h2><div class="card"><input id="gn" placeholder="Item name"><textarea id="gd" rows="2" placeholder="Description" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><select id="gs">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="gp">${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select></div>
+ <button style="width:100%;margin-top:10px" id="gok">Give item</button><p class="sm" style="margin-top:6px">The GM can go over capacity (a warning is shown); players cannot.</p></div>`}
+function vLog(){$("#app").innerHTML=`<h2>Global log</h2><div class="card sm">${S.log.map(esc).join("<br>")||"—"}</div>`}
+function bind(){
+ on("[data-hc]",b=>b.onclick=()=>{const[i,s]=b.dataset.hc.split("|");if(s==="b")return hp(i,-2,true);hp(i,+s*+$("#n_"+i).value,false)});
+ on("[data-st]",b=>b.onchange=async()=>{const[k,x]=b.dataset.st.split(":"),c=S.ch[S.me],o=+x?c.xs[+x-1]:c.st;o[k]=k==="t"?b.value:+b.value;await save();draw()});
+ on("[data-a]",b=>b.onchange=async()=>{const c=S.ch[S.me];c.arm=+b.value;c.dur=ARM[c.arm][1];await save("armor "+ARM[c.arm][0]);draw()});
+ on("[data-d]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.dur=Math.max(0,Math.min(ARM[c.arm][1],c.dur+ +b.dataset.d));await save();draw()});
+ on("[data-w]",b=>b.onclick=async()=>{const c=S.ch[S.me],i=+b.dataset.w;c.w[i]=c.w[i]?0:1;await save("Wound "+WN[i]+(c.w[i]?" ticked":" removed"));draw()});
+ on("[data-mw]",b=>b.onclick=async()=>{const[i,k]=b.dataset.mw.split("|"),c=S.ch[i];c.w[+k]=c.w[+k]?0:1;await save("Wound "+WN[+k]+" ("+c.name+")","GM");draw()});
+ on("[data-wsk]",b=>b.onchange=async()=>{S.ch[S.me].wsk[+b.dataset.wsk]=b.value;await save();draw()});
+ on("[data-sp]",b=>b.onclick=async()=>{const c=S.ch[S.me],k=b.dataset.sp,s=STEP(c,k);if(!s||bal(c)<s[1])return;c.spent+=s[1];c.sk[k]=s[0];c.hist.unshift(`−${s[1]} · ${k} → ${s[0]}`);await save(`spent ${s[1]} Shards: ${k} → ${s[0]}`,c.name);draw()});
+ on("[data-th]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.temp=Math.max(0,c.temp+ +b.dataset.th);await save();draw()});
+ on("[data-ir]",b=>b.onclick=async()=>{S.ch[S.me].inv.splice(+b.dataset.ir,1);await save();draw()});
+ const iok=$("#iok");if(iok)iok.onclick=async()=>{const c=S.ch[S.me],n=$("#in").value.trim(),sz=+$("#is").value;if(!n)return msg("Give the item a name.");const u=used(c);
+  if(u+sz>10)return msg(`Not enough room: "${n}" takes ${sz} slot(s), only ${10-u} free.`);c.inv.push({n,s:sz,d:$("#id").value.trim()});await save("item added: "+n,c.name);draw()};
+ const gok=$("#gok");if(gok)gok.onclick=async()=>{const n=$("#gn").value.trim(),p=$("#gp").value,sz=+$("#gs").value;if(!n)return msg("Give the item a name.");const c=S.ch[p];c.inv.push({n,s:sz,d:$("#gd").value.trim(),g:1});
+  await save("item given: “"+n+"” → "+c.name,"GM");if(used(c)>10)msg(c.name+" is now over capacity ("+used(c)+"/10).");$("#gn").value="";$("#gd").value=""};
+ on("[data-rule]",b=>b.onclick=()=>{const r=RULES[b.dataset.rule];if(!r)return;const m=$("#modal");m.innerHTML=`<div class="card"><b>${r[0]}</b><p style="margin-top:8px">${r[1]}</p><button style="width:100%;margin-top:10px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}});
+ on("[data-bal]",b=>b.onclick=async()=>{const k=b.dataset.bal,B=S.bal;
+  if(k==="ls"){if(B.l<1)return msg("No light token left.");B.l--;B.d++}
+  else if(k==="ds"){if(B.d<1)return msg("No dark token left.");B.d--;B.l++}
+  else if(k==="cp"){if(B.l<2)return msg("Players need 2 light tokens to counter.");B.l-=2;B.d+=2}
+  else if(k==="cg"){if(B.d<2)return msg("The GM needs 2 dark tokens to counter.");B.d-=2;B.l+=2}
+  else if(k==="note"){B.h.unshift({t:new Date().toLocaleDateString("en-GB"),l:B.l,d:B.d,n:$("#bn").value.trim()})}
+  await saveBal();await save("Balance "+k+" → "+B.l+" light / "+B.d+" dark","GM");draw()});
+ on("[data-gfs]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfs.split("|");S.ch[i].fr[+j].s=+b.value;await save("Fragment stage "+b.value+": "+S.ch[i].fr[+j].n+" ("+S.ch[i].name+")","GM");draw()});
+ on("[data-gfd]",b=>b.onclick=async()=>{const[i,j]=b.dataset.gfd.split("|"),f=S.ch[i].fr.splice(+j,1)[0];await save("Fragment removed: "+f.n+" ("+S.ch[i].name+")","GM");draw()});
+ const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;S.ch[p].fr.push({n,s:+$("#fs").value,o:$("#fo").value,t:$("#ft").value,e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
+ on("[data-fs]",b=>b.onchange=async()=>{S.ch[S.me].fr[+b.dataset.fs].s=+b.value;await save();draw()});
+ on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],i=+b.dataset.fe;if(b.checked&&c.fr[i].o!=="artifact"&&c.fr.filter(f=>f.e&&f.o!=="artifact").length>=4){b.checked=false;return}c.fr[i].e=b.checked?1:0;await save();draw()});
+ on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const over=Math.max(0,f.s-c.pool.cur);
+  const go=async()=>{c.pool.cur=Math.max(0,c.pool.cur-f.s);if(over){c.max=Math.max(1,c.max-over);c.hp=Math.min(c.hp,c.max)}await save("Fragment "+(over?"FORCED":"activated")+": "+(f.n||"?")+" (−"+f.s+(over?", −"+over+" max Endurance":"")+")",c.name);draw()};
+  if(!over)return go();
+  confirmBox("Force the Fragment?",`Your pool only has ${c.pool.cur} point(s) left and “${esc(f.n)}” costs ${f.s}. Forcing it <b>permanently removes ${over} max Endurance</b> (${c.max} → ${Math.max(1,c.max-over)}). Recovering each point later costs 2 Shards.`,"Force it (−"+over+" max Endurance)",go)});
+ on("[data-pp]",b=>b.onclick=async()=>{const c=S.ch[S.me],x=PC[c.pool.lvl];if(!x||bal(c)<x)return;c.spent+=x;c.pool.lvl++;c.pool.cur++;c.rep.pool++;c.hist.unshift(`−${x} · activation pool ${c.pool.lvl}`);await save("spent "+x+" Shards: activation pool "+c.pool.lvl,c.name);draw()});
+ on("[data-sf]",b=>b.onclick=async()=>{const[k,i,w]=b.dataset.sf.split("|"),d=sb(S.ch[S.me],k,i);d[w]++;await save();draw()});
+ on("[data-sy]",b=>b.onclick=async()=>{const[k,i]=b.dataset.sy.split("|"),c=S.ch[S.me],d=sb(c,k,i),x=d.l?2:1;if(bal(c)<x||(d.l?d.u<5:d.f<3))return;c.spent+=x;d.l++;d.u=0;const n=(d.l===1?"Mastery ":"Expertise ")+SUB[k][i];c.hist.unshift(`−${x} · ${n}`);await save("spent "+x+" Shards: "+n,c.name);draw()});
+ on("[data-pm]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.pm.split("|"),c=S.ch[i];c.pm[k]=Math.max(0,Math.min(10,(c.pm[k]||0)+ +d));await save("permanent malus "+k+" −"+c.pm[k]+" → "+c.name,"GM");draw()});
+ on("[data-og]",b=>b.onchange=async()=>{const c=S.ch[S.me];if(c.origin.l)return;c.origin.o=b.value;await save("Origin chosen: "+(b.value?ORI[b.value][0]:"none"));draw()});
+ on("[data-ol]",b=>b.onclick=()=>{const c=S.ch[S.me],t=ORI[c.origin.o];confirmBox("Lock your Origin?","<b>"+t[0]+"</b> · Talent <b>"+t[1]+"</b> · Mark <b>"+t[2]+"</b>.<br>Once confirmed you cannot change them. Only the GM can unlock them.","Confirm",async()=>{c.origin.l=1;await save("Origin locked: "+t[0],c.name);draw()})});
+ on("[data-ou]",b=>b.onclick=async()=>{const c=S.ch[b.dataset.ou];c.origin.l=c.origin.l?0:1;await save("Origin "+(c.origin.l?"locked":"unlocked")+" → "+c.name,"GM");draw()});
+ on("[data-bn]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.bn.split("|"),c=S.ch[i];c.bon[k]=Math.max(-5,Math.min(5,(c.bon[k]||0)+ +d));await save("GM bonus "+k+" "+(c.bon[k]>0?"+":"")+c.bon[k]+" → "+c.name,"GM");draw()});
+ on("[data-f]",b=>b.oninput=()=>{const p=b.dataset.f.split("."),c=S.ch[S.me];let o=c;for(let j=0;j<p.length-1;j++)o=o[p[j]];o[p[p.length-1]]=b.value;clearTimeout(window._t);window._t=setTimeout(()=>save(),600)});
+ on("[data-b]",b=>b.onclick=async()=>{const c=S.ch[S.me],id=b.dataset.b;
+  if(id==="endurance"){if(bal(c)<2||c.max>=30)return;c.spent+=2;c.max+=1;c.rep.endurance++;c.hist.unshift("−2 · Max Endurance +1");await save("spent 2 Shards: Max Endurance +1",c.name);return draw()}
+  const a=AV.find(x=>x[0]===id);if(bal(c)<a[3])return;c.spent+=a[3];c.av.push(id);if(id==="xstyle"){c.xs.push({t:"Sword",n:1,d:6});c.sk["Style "+(c.xs.length+1)]=3;msg("New Combat Style added. Agree the narrative investment with your GM.")}c.hist.unshift(`−${a[3]} · ${a[1]}`);await save("spent "+a[3]+" Shards: "+a[1],c.name);draw()});
+ on("[data-u]",b=>b.onclick=async()=>{const[j,k]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];e.u=(+k<e.u)?+k:+k+1;await save();draw()});
+ on("[data-g]",b=>b.onclick=async()=>{const i=b.dataset.g,n=+$("#g_"+i).value;if(!n)return;S.ch[i].tot+=n;S.ch[i].hist.unshift("+"+n+" awarded");await save("+"+n+" Shards to "+S.ch[i].name,"GM");draw()});
+ const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("created “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
+ on("[data-r]",b=>b.onclick=async()=>{const t=$("#rt").value,ids=t==="all"?Object.keys(S.ch):[t],k=b.dataset.r;
+  ids.forEach(i=>{const c=S.ch[i];c.ev.forEach(e=>{if(k==="combat"&&e.f==="combat")e.u=0;if(k==="long"&&(e.f==="combat"||e.f==="day"))e.u=0;if(k==="adventure"&&e.f!=="none")e.u=0;
+   if(k==="inter"){if(e.f==="combat")e.u=0;if(e.f==="day")e.u=Math.max(0,e.u-Math.floor(e.m/2))}});
+   if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
+  if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
+  await save({combat:"end of combat",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"GM");draw()})}
+load().then(draw);
+</script></body></html>

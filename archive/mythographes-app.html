@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mythographes — Table de Jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --parchment: #f2ead8;
+    --parchment-dark: #e8dfc5;
+    --parchment-darker: #ddd0ac;
+    --blood: #8b1a1a;
+    --blood-bright: #b3241f;
+    --gold: #8a6a2e;
+    --gold-light: #c49a3c;
+    --stone: #6b5f4e;
+    --stone-light: #a89880;
+    --rule: #c4aa7a;
+    --ok: #3d6b3d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Crimson Text', Georgia, serif;
+    background: radial-gradient(ellipse at top, #4a4030 0%, #2a241c 70%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+  ::selection { background: var(--gold-light); color: var(--ink); }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: 'Crimson Text', serif; }
+
+  /* ===== TOPBAR ===== */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 22px;
+    background: linear-gradient(180deg, #241d16, #1a1510);
+    border-bottom: 2px solid var(--blood);
+    position: sticky; top: 0; z-index: 50;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand-title {
+    font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: .14em;
+    color: var(--gold-light); font-size: 19px; text-transform: uppercase;
+  }
+  .brand-sub {
+    font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: .22em;
+    color: var(--stone-light); text-transform: uppercase;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .who-chip {
+    font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: .1em;
+    color: var(--parchment-dark); background: rgba(139,26,26,.35);
+    border: 1px solid var(--blood); border-radius: 3px; padding: 5px 10px;
+    text-transform: uppercase;
+  }
+  .btn-ghost {
+    background: transparent; border: 1px solid var(--stone-light); color: var(--parchment-dark);
+    font-size: 12px; padding: 6px 12px; border-radius: 3px; letter-spacing: .04em;
+  }
+  .btn-ghost:hover { border-color: var(--gold-light); color: var(--gold-light); }
+  .save-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--stone-light);
+    display: inline-block; transition: background .3s;
+  }
+  .save-dot.saving { background: var(--gold-light); }
+  .save-dot.saved { background: var(--ok); }
+  .save-wrap { display:flex; align-items:center; gap:6px; font-size:10px; color:var(--stone-light); font-family:'Cinzel',serif; letter-spacing:.08em; text-transform:uppercase; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 26px 18px 60px; }
+
+  /* ===== ROLE SELECT ===== */
+  .role-stage {
+    min-height: 78vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 34px;
+  }
+  .role-hero-title {
+    font-family: 'Cinzel', serif; font-weight: 900; letter-spacing: .16em;
+    color: var(--gold-light); font-size: clamp(30px, 6vw, 52px); text-transform: uppercase;
+    text-shadow: 0 2px 18px rgba(0,0,0,.6);
+  }
+  .role-hero-sub { color: var(--stone-light); font-style: italic; font-size: 16px; max-width: 560px; }
+  .role-cards { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+  .role-card {
+    width: 240px; background: var(--parchment); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 26px 20px; box-shadow: 0 8px 30px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .role-card:hover { transform: translateY(-4px); box-shadow: 0 14px 36px rgba(0,0,0,.5); }
+  .role-icon { font-size: 34px; color: var(--blood); }
+  .role-card-title { font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: .08em; color: var(--blood); font-size: 15px; text-transform: uppercase; }
+  .role-card-desc { font-size: 13px; color: var(--stone); font-style: italic; line-height: 1.4; }
+  .role-card button {
+    margin-top: 6px; background: var(--blood); color: var(--parchment); border: none;
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 10px 18px; border-radius: 3px; width: 100%;
+  }
+  .role-card button:hover { background: var(--blood-bright); }
+
+  /* ===== CHAR PICKER ===== */
+  .picker-title { font-family:'Cinzel',serif; color: var(--gold-light); letter-spacing:.12em; text-transform:uppercase; font-size:13px; text-align:center; margin-bottom:18px; }
+  .picker-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap:14px; max-width: 760px; margin: 0 auto; }
+  .picker-card {
+    background: var(--parchment); border:1px solid var(--rule); border-radius:4px; padding:18px 14px;
+    text-align:center; display:flex; flex-direction:column; gap:8px; cursor:pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,.3); transition: transform .12s;
+  }
+  .picker-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+  .picker-num { font-family:'Cinzel',serif; font-size:10px; color: var(--stone-light); letter-spacing:.15em; }
+  .picker-name { font-family:'Cinzel',serif; font-weight:600; color:var(--blood); font-size:16px; min-height:20px; }
+  .picker-name.empty { color: var(--stone-light); font-style: italic; font-weight:400; font-size:13px; }
+  .picker-meta { font-size:11px; color:var(--stone); }
+
+  /* ===== SHEET LAYOUT ===== */
+  .sheet-wrap { display:flex; gap:18px; align-items:flex-start; }
+  .tabs-col { display:flex; flex-direction:column; gap:6px; min-width:168px; position:sticky; top:70px; }
+  .tab-btn {
+    text-align:left; background: rgba(242,234,216,.06); border:1px solid transparent; color: var(--parchment-dark);
+    font-family:'Cinzel',serif; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    padding:11px 12px; border-radius:3px; border-left: 3px solid transparent;
+  }
+  .tab-btn:hover { background: rgba(242,234,216,.12); }
+  .tab-btn.active { background: var(--parchment); color: var(--blood); border-left-color: var(--blood); }
+  .sheet-panel { flex:1; background: var(--parchment); border:1px solid var(--rule); border-radius:5px; padding: 22px 26px 30px; box-shadow: 0 10px 40px rgba(0,0,0,.35); min-width:0; }
+
+  .page-header-row { display:flex; align-items:baseline; justify-content:space-between; border-bottom:2px solid var(--blood); padding-bottom:8px; margin-bottom:16px; flex-wrap:wrap; gap:6px;}
+  .page-header-row .game-title { font-family:'Cinzel',serif; font-size:19px; letter-spacing:.1em; color: var(--blood); font-weight:700; text-transform:uppercase; }
+  .page-header-row .page-subtitle { font-family:'Cinzel',serif; font-size:9pt; letter-spacing:.2em; color: var(--stone); text-transform:uppercase; }
+
+  .section-title { font-family:'Cinzel',serif; font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--blood); border-bottom:1px solid var(--rule); margin: 20px 0 10px; padding-bottom:5px; }
+  .section-title:first-of-type { margin-top:0; }
+  .section-note { font-size:11px; font-style:italic; color: var(--stone); text-transform:none; letter-spacing:0; font-family:'Crimson Text',serif; }
+
+  .field-label { font-family:'Cinzel',serif; font-size:8.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--stone); display:block; margin-bottom:3px; }
+  .field-line { width:100%; border:none; border-bottom:1px solid var(--stone-light); background:transparent; font-size:14px; color:var(--ink); padding:4px 2px; }
+  .field-line:focus { outline:none; border-bottom-color: var(--blood); }
+  textarea.field-line { resize: vertical; min-height: 38px; font-family:'Crimson Text',serif; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .id-row { display:flex; gap:14px; margin-bottom:12px; flex-wrap:wrap; }
+  .id-field { flex:1; min-width:120px; }
+  .id-field.wide { flex:2; min-width:220px; }
+  .id-field.narrow { flex:.5; min-width:70px; }
+  .id-bloc, .card-bloc { background: var(--parchment-dark); border:1px solid var(--rule); border-radius:4px; padding:14px; margin-bottom:16px; }
+
+  /* HP block */
+  .pv-row { display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; background: var(--parchment-dark); border:1px solid var(--rule); border-radius:4px; padding:14px 16px; margin-bottom:14px; }
+  .pv-unit { text-align:center; }
+  .pv-val { font-family:'Cinzel',serif; font-size:26px; font-weight:700; color:var(--blood); border:none; border-bottom:2px solid var(--blood); width:56px; text-align:center; background:transparent; outline:none; }
+  .pv-lbl { font-family:'Cinzel',serif; font-size:8px; letter-spacing:.12em; text-transform:uppercase; color:var(--stone); display:block; margin-top:3px; }
+  .pv-sep { color: var(--stone-light); font-size:22px; padding-bottom:10px; }
+  .armor-radios { display:flex; gap:10px; font-size:12px; color:var(--stone); flex-wrap:wrap; }
+  .armor-radios label { display:flex; align-items:center; gap:4px; }
+
+  /* Wounds */
+  .blessure-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed var(--rule); flex-wrap:wrap; }
+  .blessure-row:last-child { border-bottom:none; }
+  .blessure-case { width:20px; height:20px; border:2px solid var(--blood); border-radius:3px; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; background:transparent; }
+  .blessure-case.active { background: var(--blood); }
+  .blessure-case.active::after { content:'✕'; color: var(--parchment); font-size:12px; font-weight:bold; }
+  .blessure-name { font-family:'Cinzel',serif; font-size:11px; font-weight:600; color:var(--blood); width:120px; flex-shrink:0; }
+  .blessure-info { font-size:11px; color:var(--stone); font-style:italic; width:150px; flex-shrink:0; }
+  .blessure-comp { flex:1; min-width:120px; border:none; border-bottom:1px solid var(--stone-light); background:transparent; font-size:13px; padding:2px; }
+
+  /* Skill block */
+  .comp-bloc { border:1px solid var(--rule); border-radius:4px; padding:12px 14px; margin-bottom:10px; background: var(--parchment-dark); }
+  .comp-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; flex-wrap:wrap; gap:4px; }
+  .comp-name { font-family:'Cinzel',serif; font-size:14px; font-weight:600; color:var(--blood); }
+  .comp-passif { font-size:10.5px; color:var(--stone); font-style:italic; }
+  .comp-active { font-size:10.5px; color:var(--gold); font-style:italic; margin-bottom:6px; display:block; }
+  .pool-row { display:flex; align-items:center; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+  .pool-lbl { font-family:'Cinzel',serif; font-size:8px; letter-spacing:.1em; text-transform:uppercase; color:var(--stone); width:34px; flex-shrink:0; }
+  .die-box { width:20px; height:20px; border:1.3px solid var(--stone-light); border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:9px; color:var(--stone-light); cursor:pointer; background: var(--parchment); flex-shrink:0; }
+  .die-box.filled { border-color: var(--blood); background: rgba(139,26,26,.15); color: var(--blood); font-weight:700; }
+  .sd-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .sd-item { display:flex; flex-direction:column; gap:4px; }
+  .sd-name { font-size:11px; color:var(--ink); }
+  .sd-cases { display:flex; gap:3px; }
+  .sd-case { width:14px; height:14px; border:1.3px solid var(--stone-light); border-radius:2px; cursor:pointer; background:var(--parchment); }
+  .sd-case.filled { background: var(--gold); border-color: var(--gold); }
+
+  /* Style block */
+  .style-bloc { border:1px solid var(--rule); border-left:3px solid var(--blood); border-radius:4px; padding:12px 14px; margin-bottom:12px; background: var(--parchment-dark); }
+  .style-bloc.magic { border-left-color: var(--gold); }
+  .style-name-input { border:none; border-bottom:1.5px solid var(--blood); background:transparent; font-family:'Cinzel',serif; font-size:14px; color:var(--blood); width:220px; max-width:100%; }
+  .style-row2 { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; font-size:12px; color:var(--stone); }
+  .style-row2 select, .style-row2 input[type=text] { border:1px solid var(--stone-light); background: var(--parchment); border-radius:3px; padding:4px 6px; font-size:12px; }
+  .style-check-group label { margin-right:8px; font-size:11.5px; color:var(--stone); }
+
+  /* Éclats / XP */
+  .eclats-bar-wrap { background: var(--parchment-dark); border:1px solid var(--rule); border-radius:4px; padding:14px 16px; margin-bottom:16px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .eclats-num { font-family:'Cinzel',serif; font-size:30px; color: var(--gold); font-weight:700; }
+  .eclats-lbl { font-family:'Cinzel',serif; font-size:9px; letter-spacing:.1em; color:var(--stone); text-transform:uppercase; }
+  .eclats-sub { font-size:11.5px; color:var(--stone); }
+  .eclats-grid { display:grid; grid-template-columns: repeat(15, 1fr); gap:3px; margin-top:8px; }
+  .eclat-box { aspect-ratio:1; border:1px solid var(--gold-light); border-radius:2px; background:var(--parchment); }
+  .eclat-box.filled { background: var(--gold); }
+
+  /* Perks */
+  .perk-cat { font-family:'Cinzel',serif; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--blood); background:var(--parchment); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:6px 4px; margin:14px 0 8px; text-align:center; }
+  .perk-row { display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px dotted var(--stone-light); flex-wrap:wrap; }
+  .perk-check { width:15px; height:15px; border:1.3px solid var(--stone); border-radius:3px; flex-shrink:0; }
+  .perk-check.on { background: var(--ok); border-color: var(--ok); }
+  .perk-main { flex:1; min-width:200px; }
+  .perk-name { font-family:'Cinzel',serif; font-weight:600; font-size:12px; color:var(--ink); }
+  .perk-cost-tag { font-family:'Cinzel',serif; font-size:9px; color:var(--gold); margin-left:6px; }
+  .perk-desc { font-size:11px; color:var(--stone); font-style:italic; display:block; margin-top:1px; }
+  .perk-btn { font-family:'Cinzel',serif; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; padding:6px 11px; border-radius:3px; border:1px solid var(--blood); background: var(--blood); color:var(--parchment); flex-shrink:0; }
+  .perk-btn:disabled { background: transparent; color: var(--stone-light); border-color: var(--stone-light); cursor:not-allowed; }
+  .perk-btn.unlocked { background: var(--ok); border-color: var(--ok); cursor:default; }
+
+  .upgrade-card { display:flex; align-items:center; justify-content:space-between; gap:12px; background: var(--parchment-dark); border:1px solid var(--rule); border-radius:4px; padding:10px 14px; margin-bottom:8px; flex-wrap:wrap; }
+  .upgrade-label { font-size:12.5px; color:var(--ink); }
+  .upgrade-label b { color: var(--blood); }
+
+  /* Fragments */
+  .frag-bloc { border:1px solid var(--rule); border-radius:4px; padding:10px 12px; margin-bottom:10px; background: var(--parchment-dark); }
+  .frag-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap; }
+  .frag-num { font-family:'Cinzel',serif; font-size:10.5px; color:var(--stone); }
+  .frag-equip-toggle { font-size:10.5px; color:var(--stone); display:flex; align-items:center; gap:4px; }
+  .stade-boxes { display:flex; gap:3px; }
+  .stade-box { width:18px; height:18px; border:1.2px solid var(--stone-light); border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:9px; color:var(--stone-light); cursor:pointer; background: var(--parchment); }
+  .stade-box.filled { background: var(--blood); color: var(--parchment); border-color: var(--blood); }
+  .frag-name { width:100%; border:none; border-bottom:1.5px solid var(--blood); background:transparent; font-family:'Cinzel',serif; font-size:13px; color:var(--blood); padding:3px 0; margin-bottom:6px; }
+  .frag-stade-row { display:flex; gap:6px; align-items:flex-start; margin-bottom:4px; font-size:11.5px; }
+  .frag-stade-num { font-family:'Cinzel',serif; font-size:9px; color:var(--gold); width:36px; flex-shrink:0; padding-top:3px; }
+  .frag-stade-input { flex:1; border:none; border-bottom:1px dotted var(--stone-light); background:transparent; font-size:11.5px; padding:3px 2px; }
+
+  /* Equipment / Inventory */
+  .equip-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-bottom:16px; }
+  .equip-case { border:1.5px solid var(--blood); border-radius:4px; padding:10px; background: var(--parchment-dark); display:flex; flex-direction:column; gap:6px; }
+  .equip-lbl { font-family:'Cinzel',serif; font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--blood); }
+  .inv-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:8px; }
+  .inv-case { border:1px solid var(--rule); border-radius:4px; padding:8px 10px; background: var(--parchment-dark); }
+  .inv-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .inv-num { font-family:'Cinzel',serif; font-size:9px; color:var(--stone-light); }
+  .inv-size-input { width:50px; text-align:right; border:none; border-bottom:1px dotted var(--rule); background:transparent; font-size:11px; color:var(--stone); }
+  .inv-input { width:100%; border:none; border-bottom:1px dotted var(--stone-light); background:transparent; font-size:13px; margin-top:3px; padding:2px 0; }
+  .inv-input.small { font-size:11px; color:var(--stone); }
+
+  .save-note { font-size: 10.5px; color: var(--stone); text-align:right; margin-top: 14px; font-style: italic; }
+
+  /* ===== DM DASHBOARD ===== */
+  .dm-title-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .dm-title { font-family:'Cinzel',serif; color: var(--gold-light); letter-spacing:.1em; text-transform:uppercase; font-size:17px; }
+  .dm-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .dm-card { background: var(--parchment); border:1px solid var(--rule); border-radius:5px; padding:16px 18px; box-shadow:0 8px 26px rgba(0,0,0,.32); }
+  .dm-card-head { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid var(--blood); padding-bottom:6px; margin-bottom:10px; }
+  .dm-char-name { font-family:'Cinzel',serif; font-size:16px; color:var(--blood); font-weight:700; }
+  .dm-char-name.empty { color: var(--stone-light); font-style:italic; font-weight:400; font-size:13px; }
+  .dm-hp-row { display:flex; align-items:baseline; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .dm-hp-big { font-family:'Cinzel',serif; font-size:24px; color: var(--blood); font-weight:700; }
+  .dm-hp-max { font-size:13px; color: var(--stone); }
+  .hp-bar-track { height:8px; background: var(--parchment-darker); border-radius:4px; overflow:hidden; margin-bottom:10px; border:1px solid var(--rule); }
+  .hp-bar-fill { height:100%; background: linear-gradient(90deg, var(--blood), var(--blood-bright)); transition: width .3s; }
+  .dm-wounds-row { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .dm-wound-badge { font-size:10px; font-family:'Cinzel',serif; letter-spacing:.06em; padding:3px 8px; border-radius:10px; border:1px solid var(--stone-light); color: var(--stone); }
+  .dm-wound-badge.active { background: var(--blood); color: var(--parchment); border-color: var(--blood); }
+  .dm-mini-row { display:flex; justify-content:space-between; font-size:12px; color:var(--stone); margin-bottom:4px; }
+  .dm-mini-row b { color: var(--ink); }
+  .dm-eclats-ctrl { display:flex; align-items:center; gap:6px; margin-top:12px; padding-top:10px; border-top:1px solid var(--rule); flex-wrap:wrap; }
+  .dm-eclats-ctrl input { width:60px; border:1px solid var(--stone-light); border-radius:3px; padding:5px 6px; font-size:13px; background: var(--parchment-dark); }
+  .dm-btn-small { font-family:'Cinzel',serif; font-size:9.5px; letter-spacing:.05em; text-transform:uppercase; padding:6px 10px; border-radius:3px; border:1px solid var(--gold); background: var(--gold); color: var(--parchment); }
+  .dm-btn-small:hover { background: var(--gold-light); }
+  .dm-expand-btn { background:none; border:none; color:var(--stone); font-size:11px; text-decoration:underline; margin-top:10px; padding:0; }
+  .dm-detail { margin-top:10px; border-top:1px dashed var(--rule); padding-top:10px; font-size:12px; color:var(--stone); }
+  .dm-perk-chip { display:inline-block; font-size:10px; background: var(--parchment-dark); border:1px solid var(--rule); border-radius:10px; padding:2px 8px; margin:2px 3px 0 0; color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .sheet-wrap { flex-direction: column; }
+    .tabs-col { flex-direction:row; overflow-x:auto; width:100%; position:static; }
+    .tab-btn { white-space:nowrap; border-left:none; border-bottom:3px solid transparent; }
+    .tab-btn.active { border-left:none; border-bottom-color: var(--blood); }
+    .sheet-panel { padding: 16px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .equip-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-title">Mythographes</span>
+    <span class="brand-sub" id="topbarSub">Table de jeu</span>
+  </div>
+  <div class="topbar-right">
+    <span class="save-wrap" id="saveWrap" style="display:none;"><span class="save-dot" id="saveDot"></span><span id="saveLabel">à jour</span></span>
+    <span class="who-chip" id="whoChip" style="display:none;"></span>
+    <button class="btn-ghost" id="homeBtn" style="display:none;">← Changer de rôle</button>
+  </div>
+</div>
+
+<main id="app"></main>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================= DATA DEFINITIONS ============================= */
+
+const CHAR_IDS = ['p1','p2','p3','p4','p5','p6'];
+
+const SKILLS = [
+  { key:'force', name:'Force', passive:'Passif : +X mètres sur l\'action Pousser/Tirer (X = dés)', active:null,
+    sub:['Portage','Frappe','Endurance physique'] },
+  { key:'constitution', name:'Constitution', passive:'Passif : +X PV récupérés après chaque Blessure (X = dés)', active:null,
+    sub:['Résistance poisons/maladies','Résistance à la douleur','Adaptation environnementale'] },
+  { key:'agilite', name:'Agilité', passive:'Passif : +X mètres par action Se Précipiter (X = dés)', active:null,
+    sub:['Acrobaties','Discrétion','Escamotage'] },
+  { key:'aura', name:'Aura', passive:'Passif : aucun', active:'Libérateur — X fois/repos long (X = dés d\'Aura) : tente le jet à la place d\'un allié pour briser un contrôle (charme, peur…). Pool d\'Aura personnelle. Jet requis, non automatique.',
+    sub:['Persuasion','Duperie','Intimidation'] },
+  { key:'connaissances', name:'Connaissances', passive:'Passif : aucun', active:'Soin — lance X dés (X = score) : chaque 6 = 6 PV à répartir librement entre soi et ses alliés. Tous les dés consommés, succès ou non.',
+    sub:['Médecine','Histoire / Savoirs','Identification'] },
+  { key:'instinct', name:'Instinct', passive:'Passif : +X mètres de portée effective (X = dés)', active:'Initiative — jet d\'Instinct, le plus de succès agit en premier dans le round.',
+    sub:['Survie','Perception','Intuition'] },
+];
+
+const PERKS = [
+  // Catégorie 1 — 2 Éclats
+  {id:'voix_portante', cat:1, cost:2, name:'Voix Portante', desc:'Jet d\'Aura : se faire entendre clairement malgré le bruit, la distance ou la foule.'},
+  {id:'acteur', cat:1, cost:2, name:'Acteur', desc:'Jet de Duperie : imiter une voix ou un comportement observé.'},
+  {id:'linguiste', cat:1, cost:2, name:'Linguiste', desc:'Jet de Connaissances : déchiffrer une langue inconnue.'},
+  {id:'ingenierie', cat:1, cost:2, name:'Ingénierie', desc:'Jet de Connaissances : solution mécanique improvisée en 10 min avec du matériel basique.'},
+  {id:'pas_messager', cat:1, cost:2, name:'Pas du Messager', desc:'1×/jour : parcourir une journée de marche en 3-4h d\'effort intense, sans jet ni fatigue.'},
+  {id:'souffle_long', cat:1, cost:2, name:'Souffle Long', desc:'Jet de Constitution : retenir son souffle bien plus longtemps que la normale.'},
+  {id:'instinct_voyageur', cat:1, cost:2, name:'Instinct du Voyageur', desc:'1×/aventure, jet d\'Instinct : révèle la route la plus dangereuse à un carrefour.'},
+  {id:'flair_butin', cat:1, cost:2, name:'Flair du Butin', desc:'1×/aventure, jet d\'Instinct : révèle la direction générale d\'un trésor caché proche.'},
+  {id:'oeil_forgeron', cat:1, cost:2, name:'Œil du Forgeron', desc:'Jet de Connaissances : évaluer la qualité et l\'origine d\'une arme ou d\'un objet forgé.'},
+  {id:'oeil_batisseur', cat:1, cost:2, name:'Œil du Bâtisseur', desc:'Jet de Connaissances : repérer une faiblesse structurelle (mur, pont, bâtiment).'},
+  {id:'oeil_marchand', cat:1, cost:2, name:'Œil du Marchand', desc:'Jet de Connaissances : estimer la valeur d\'un objet inhabituel.'},
+  {id:'oeil_faussaire', cat:1, cost:2, name:'Œil du Faussaire', desc:'Jet de Connaissances : détecter un document falsifié ou un objet contrefait.'},
+  {id:'chasseur_hommes', cat:1, cost:2, name:'Chasseur d\'Hommes', desc:'Jet d\'Instinct : localiser une cible humaine déjà rencontrée, n\'importe où dans la région.'},
+  {id:'chasseur_monstres', cat:1, cost:2, name:'Chasseur de Monstres', desc:'Jet d\'Instinct : localiser une créature non-humaine déjà rencontrée dans la région.'},
+  {id:'cuisine_1', cat:1, cost:2, name:'Cuisine de Camp', tag:'Cuisine 1', desc:'Jet d\'Intuition → +2 PV temp/allié au repos long. Ingrédients basiques requis.'},
+  {id:'forge_1', cat:1, cost:2, name:'Marteau de Fortune', tag:'Forge 1', desc:'Jet de Force : répare une armure légère au repos long. Kit de réparation basique requis.'},
+  // Catégorie 2 — 4 Éclats
+  {id:'bagarreur', cat:2, cost:4, name:'Bagarreur', desc:'Les attaques à mains nues infligent 1d6 au lieu de 1d3.'},
+  {id:'vigilance', cat:2, cost:4, name:'Vigilance', desc:'Jamais totalement surpris : agit au moins une fois avant la fin du 1er round d\'embuscade.'},
+  {id:'empoisonneur', cat:2, cost:4, name:'Empoisonneur', desc:'Débloque l\'enduction de poison. Une dose/attaque ajoute +1d6 dégâts au prochain coup réussi ; dose consommée touche ou non.'},
+  {id:'semer_discorde', cat:2, cost:4, name:'Semer la Discorde', desc:'Jet d\'Aura (Duperie) : le PNJ ciblé devient hostile envers un autre PNJ désigné.'},
+  {id:'derniers_mots', cat:2, cost:4, name:'Derniers Mots', desc:'Jet d\'Intuition à la mort d\'un ennemi proche : il révèle une information vraie avant de mourir.'},
+  {id:'cuirasse_renforcee', cat:2, cost:4, name:'Cuirasse Renforcée', desc:'Débloque l\'armure lourde (+6 PV).'},
+  {id:'armure_moyenne', cat:2, cost:4, name:'Armure Moyenne', desc:'Débloque l\'armure moyenne (+4 PV).'},
+  {id:'don_hospitalite', cat:2, cost:4, name:'Don de l\'Hospitalité', desc:'Protection narrative pour un invité formellement accueilli. Le blesser attire la colère divine.'},
+  {id:'dompteur', cat:2, cost:4, name:'Dompteur d\'Animaux', desc:'Jet d\'Intuition : apprivoiser un animal non-dangereux comme compagnon. 1 lien actif, jamais en combat.'},
+  {id:'gardien_camp', cat:2, cost:4, name:'Gardien du Camp', desc:'Relance complète du jet de Survie pour sécuriser un campement.'},
+  {id:'combattant_sol', cat:2, cost:4, name:'Combattant au Sol', desc:'Sans jet : attaque sans pénalité au sol, se relève gratuitement.'},
+  {id:'contorsionniste', cat:2, cost:4, name:'Contorsionniste', desc:'Jet d\'Agilité : se faufiler dans un espace normalement trop étroit pour un humain.'},
+  {id:'cuisine_2', cat:2, cost:4, name:'Épices du Marchand', tag:'Cuisine 2', requires:'cuisine_1', desc:'Requiert Cuisine 1. Ingrédients de qualité requis → +5 PV temp/allié.'},
+  {id:'forge_2', cat:2, cost:4, name:'Enclume du Vétéran', tag:'Forge 2', requires:'forge_1', desc:'Requiert Forge 1. Jet de Force, matériaux de qualité requis. Répare aussi l\'armure moyenne.'},
+  // Catégorie 3 — 6 Éclats
+  {id:'lutteur', cat:3, cost:6, name:'Lutteur', desc:'Après une Entrave réussie (jet d\'Agilité) : 1d6+(Force÷2) dégâts automatiques, sans jet supplémentaire.'},
+  {id:'maitre_armes', cat:3, cost:6, name:'Maître d\'Armes', desc:'Sur un jet de Style réussi : répartir librement les dégâts totaux entre plusieurs cibles à portée.'},
+  {id:'essoufflement', cat:3, cost:6, name:'Essoufflement', desc:'1×/combat : un jet de Style réussi sur un humain l\'empêche de crier ou d\'alerter ce round.'},
+  {id:'maitrise_boucliers', cat:3, cost:6, name:'Maîtrise des Boucliers', desc:'Sur un coup subi, jet de Constitution : succès = dégâts ÷ 2. 1-3 charges/combat selon la qualité du bouclier.'},
+  {id:'negociateur_ombre', cat:3, cost:6, name:'Négociateur de l\'Ombre', desc:'1×/jour, si 50%+ des ennemis sont à terre : jet d\'Aura (Duperie) → les ennemis faibles restants fuient ou se rendent.'},
+  {id:'coup_fatal', cat:3, cost:6, name:'Coup Fatal', desc:'1×/combat : cible sous 30% d\'Endurance max — un jet de Style réussi la tue net ou inflige une Blessure si applicable.'},
+  {id:'cri_guerre', cat:3, cost:6, name:'Cri de Guerre', desc:'1×/combat, jet d\'Aura (Intimidation) : pool d\'attaque ennemi ÷2 pour son prochain jet.'},
+  {id:'frappe_fantome', cat:3, cost:6, name:'Frappe Fantôme', desc:'1×/combat, jet d\'Agilité : ignore complètement la Défense de la cible.'},
+  {id:'rugissement', cat:3, cost:6, name:'Rugissement', desc:'1×/combat, jet de Force : repousse tous les ennemis adjacents simultanément.'},
+  {id:'treve_sacree', cat:3, cost:6, name:'Trêve Sacrée', desc:'1×/aventure, jet d\'Aura : impose une trêve reconnue par toutes les parties pour la durée de la scène.'},
+  {id:'chant_guerre', cat:3, cost:6, name:'Chant de Guerre', desc:'1×/combat, jet d\'Aura : tous les alliés à 8m gagnent une relance sur leur prochain jet d\'attaque.'},
+  {id:'cuisine_3', cat:3, cost:6, name:'Festin d\'Ambroisie', tag:'Cuisine 3', requires:'cuisine_2', desc:'Requiert Cuisine 2. Ingrédient mythique requis → +8 PV temp/allié.'},
+  {id:'forge_3', cat:3, cost:6, name:'Forge d\'Héphaïstos', tag:'Forge 3', requires:'forge_2', desc:'Requiert Forge 2. Jet de Force, matériaux de maître requis. Répare aussi l\'armure lourde.'},
+];
+
+const WOUND_TIERS = [
+  { key:0, name:'1 — Entravé', info:'-1d6 sur une compétence' },
+  { key:1, name:'2 — Sérieux', info:'-2d6 sur une compétence' },
+  { key:2, name:'3 — Critique', info:'-3d6 · hors combat' },
+];
+
+/* ============================= STORAGE ============================= */
+
+function defaultChar(id, idx){
+  return {
+    id, name:'',
+    identity:{origin:'', age:'', appearance:'', trait:'', ideal:'', bond:'', flaw:'', history:''},
+    sponsor:{name:'', level:'', register:'', notes:''},
+    hp:{current:10, max:10, armor:0, armorMax:0, temp:0, armorType:'none'},
+    wounds:[false,false,false],
+    woundSkills:['','',''],
+    skills: SKILLS.reduce((acc,s)=>{ acc[s.key] = {pool:1, sub:[0,0,0]}; return acc; }, {}),
+    magicPool: 2,
+    styles:[
+      {name:'', wtype:'', range:'', weapon:'', dice:'d6', mult:'1', pool:3},
+      {name:'', wtype:'', range:'', weapon:'', dice:'d6', mult:'1', pool:3},
+    ],
+    eclats:{total:0, spent:0},
+    perksUnlocked:[],
+    hpUpgrades:0,
+    activationPool:{level:2},
+    fragments: Array.from({length:7},(_,i)=>({name:'', equipped:false, stade:0, tiers:['','','','']})),
+    equipment:{
+      rightHand:{item:'', quality:'', dice:'d6', mult:'1'},
+      leftHand:{item:'', quality:'', dice:'d6', mult:'1'},
+      artifact:{name:'', type:'', charges:0}
+    },
+    inventory: Array.from({length:10},()=>({item:'', details:'', slots:''})),
+    notes:''
+  };
+}
+
+function getPath(obj, path){
+  return path.split('.').reduce((o,k)=> (o==null? o : o[k.match(/^\d+$/)? Number(k): k]), obj);
+}
+function setPath(obj, path, value){
+  const parts = path.split('.');
+  let cur = obj;
+  for(let i=0;i<parts.length-1;i++){
+    const k = parts[i].match(/^\d+$/)? Number(parts[i]) : parts[i];
+    cur = cur[k];
+  }
+  const lastKey = parts[parts.length-1];
+  cur[lastKey.match(/^\d+$/)? Number(lastKey): lastKey] = value;
+}
+
+async function loadChar(id){
+  try{
+    const res = await window.storage.get('char_'+id, true);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      return Object.assign(defaultChar(id), parsed);
+    }
+  }catch(e){ /* not found or error -> default */ }
+  return defaultChar(id);
+}
+
+async function saveChar(charObj){
+  try{
+    await window.storage.set('char_'+charObj.id, JSON.stringify(charObj), true);
+    return true;
+  }catch(e){ console.error('Erreur de sauvegarde', e); return false; }
+}
+
+let saveTimer = null;
+function scheduleSave(charObj){
+  markSaving();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    const ok = await saveChar(charObj);
+    markSaved(ok);
+  }, 550);
+}
+
+function markSaving(){
+  const dot = document.getElementById('saveDot'); const lbl = document.getElementById('saveLabel'); const wrap = document.getElementById('saveWrap');
+  if(!dot) return;
+  wrap.style.display='flex';
+  dot.className='save-dot saving'; lbl.textContent='enregistrement…';
+}
+function markSaved(ok){
+  const dot = document.getElementById('saveDot'); const lbl = document.getElementById('saveLabel');
+  if(!dot) return;
+  dot.className='save-dot ' + (ok!==false? 'saved':'');
+  lbl.textContent = ok!==false? 'à jour' : 'échec — nouvel essai';
+}
+
+/* ============================= APP STATE ============================= */
+
+const state = { role:null, charId:null, char:null, tab:'identite' };
+const app = document.getElementById('app');
+
+function setTopbar(sub, whoText){
+  document.getElementById('topbarSub').textContent = sub;
+  const chip = document.getElementById('whoChip');
+  const home = document.getElementById('homeBtn');
+  if(whoText){ chip.style.display='inline-block'; chip.textContent = whoText; home.style.display='inline-block'; }
+  else { chip.style.display='none'; home.style.display='none'; document.getElementById('saveWrap').style.display='none'; }
+}
+document.getElementById('homeBtn').addEventListener('click', ()=>{ state.role=null; state.charId=null; state.char=null; render(); });
+
+function render(){
+  if(state.role===null) return renderRoleSelect();
+  if(state.role==='player' && !state.charId) return renderCharPicker();
+  if(state.role==='player' && state.charId) return renderPlayerSheet();
+  if(state.role==='dm') return renderDM();
+}
+
+/* ---------- ROLE SELECT ---------- */
+function renderRoleSelect(){
+  setTopbar('Table de jeu', null);
+  app.innerHTML = `
+  <div class="role-stage">
+    <div>
+      <div class="role-hero-title">Mythographes</div>
+      <div class="role-hero-sub">Chaque héros porte ses Éclats, ses Blessures et son destin. Choisissez votre place à la table.</div>
+    </div>
+    <div class="role-cards">
+      <div class="role-card">
+        <div class="role-icon">⚔</div>
+        <div class="role-card-title">Joueur</div>
+        <div class="role-card-desc">Accédez à votre fiche complète, suivez vos PV et dépensez vos Éclats pour débloquer avantages et progression.</div>
+        <button id="pickPlayer">Entrer en jeu</button>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">☾</div>
+        <div class="role-card-title">Maître du Jeu</div>
+        <div class="role-card-desc">Vue d'ensemble en temps réel de tout le groupe : PV, blessures, avantages débloqués, et distribution des Éclats.</div>
+        <button id="pickDM">Ouvrir la table</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('pickPlayer').onclick = ()=>{ state.role='player'; render(); };
+  document.getElementById('pickDM').onclick = ()=>{ state.role='dm'; render(); };
+}
+
+/* ---------- CHAR PICKER ---------- */
+async function renderCharPicker(){
+  setTopbar('Sélection du personnage', null);
+  app.innerHTML = `<div class="picker-title">Quel héros incarnez-vous ce soir ?</div><div class="picker-grid" id="pickerGrid">Chargement…</div>`;
+  const grid = document.getElementById('pickerGrid');
+  const chars = await Promise.all(CHAR_IDS.map(loadChar));
+  grid.innerHTML = chars.map((c,i)=>`
+    <div class="picker-card" data-id="${c.id}">
+      <div class="picker-num">Personnage ${i+1}</div>
+      <div class="picker-name ${c.name? '':'empty'}">${c.name? escapeHtml(c.name) : '— vacant —'}</div>
+      <div class="picker-meta">${c.hp.current}/${c.hp.max} PV · ${(c.eclats.total-c.eclats.spent)} Éclats dispo.</div>
+    </div>`).join('');
+  grid.querySelectorAll('.picker-card').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      state.charId = el.getAttribute('data-id');
+      state.char = await loadChar(state.charId);
+      state.tab = 'identite';
+      render();
+    });
+  });
+}
+
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- PLAYER SHEET ---------- */
+const TABS = [
+  {key:'identite', label:'Identité & Sponsor'},
+  {key:'combat', label:'Compétences & Blessures'},
+  {key:'progression', label:'Éclats & Avantages'},
+  {key:'fragments', label:'Fragments & Style'},
+  {key:'equipement', label:'Équipement & Sac'},
+];
+
+function renderPlayerSheet(){
+  const c = state.char;
+  setTopbar('Fiche de personnage', (c.name || 'Personnage sans nom'));
+  app.innerHTML = `
+    <div class="sheet-wrap">
+      <div class="tabs-col" id="tabsCol"></div>
+      <div class="sheet-panel" id="sheetPanel"></div>
+    </div>`;
+  const tabsCol = document.getElementById('tabsCol');
+  tabsCol.innerHTML = TABS.map(t=>`<button class="tab-btn ${state.tab===t.key?'active':''}" data-tab="${t.key}">${t.label}</button>`).join('')
+    + `<button class="tab-btn" id="backToPicker" style="margin-top:14px;border-left:none;color:var(--stone-light)">↺ Autre personnage</button>`;
+  tabsCol.querySelectorAll('.tab-btn[data-tab]').forEach(b=>{
+    b.addEventListener('click', ()=>{ state.tab = b.getAttribute('data-tab'); renderPlayerSheet(); });
+  });
+  document.getElementById('backToPicker').addEventListener('click', ()=>{ state.charId=null; state.char=null; render(); });
+
+  const panel = document.getElementById('sheetPanel');
+  if(state.tab==='identite') renderTabIdentite(panel, c);
+  if(state.tab==='combat') renderTabCombat(panel, c);
+  if(state.tab==='progression') renderTabProgression(panel, c);
+  if(state.tab==='fragments') renderTabFragments(panel, c);
+  if(state.tab==='equipement') renderTabEquipement(panel, c);
+}
+
+function bindText(panel, sel, path, c, opts){
+  opts = opts||{};
+  panel.querySelectorAll(sel).forEach(el=>{
+    const p = el.getAttribute('data-path');
+    if(!p) return;
+    el.value = getPath(c, p) ?? '';
+    el.addEventListener('input', ()=>{
+      setPath(c, p, el.value);
+      if(opts.onName) document.getElementById('whoChip').textContent = c.name || 'Personnage sans nom';
+      scheduleSave(c);
+    });
+  });
+}
+
+function renderTabIdentite(panel, c){
+  panel.innerHTML = `
+    <div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Identité & Sponsor</span></div>
+
+    <div class="section-title">Nom du joueur (à la table)</div>
+    <input class="field-line" data-path="name" style="margin-bottom:14px;font-family:'Cinzel',serif;font-size:16px;color:var(--blood)">
+
+    <div class="section-title">Identité</div>
+    <div class="id-bloc">
+      <div class="id-row">
+        <div class="id-field wide"><span class="field-label">Nom du personnage</span><input class="field-line" data-path="identity.origin_dummy" style="display:none"></div>
+      </div>
+      <div class="id-row">
+        <div class="id-field"><span class="field-label">Origine / Cité</span><input class="field-line" data-path="identity.origin"></div>
+        <div class="id-field narrow"><span class="field-label">Âge</span><input class="field-line" data-path="identity.age"></div>
+      </div>
+      <div class="id-row">
+        <div class="id-field"><span class="field-label">Apparence</span><input class="field-line" data-path="identity.appearance"></div>
+        <div class="id-field"><span class="field-label">Trait de personnalité</span><input class="field-line" data-path="identity.trait"></div>
+      </div>
+      <div class="id-row">
+        <div class="id-field"><span class="field-label">Idéal</span><input class="field-line" data-path="identity.ideal"></div>
+        <div class="id-field"><span class="field-label">Attache</span><input class="field-line" data-path="identity.bond"></div>
+        <div class="id-field"><span class="field-label">Défaut</span><input class="field-line" data-path="identity.flaw"></div>
+      </div>
+      <div class="id-row" style="margin-bottom:0">
+        <div class="id-field wide"><span class="field-label">Histoire / Ce qui définit ce personnage</span><textarea class="field-line" data-path="identity.history" rows="3"></textarea></div>
+      </div>
+    </div>
+
+    <div class="section-title">Sponsor <span class="section-note">secret · un seul · visions privées</span></div>
+    <div class="card-bloc">
+      <div class="id-row">
+        <div class="id-field wide"><span class="field-label">Nom / Nature</span><input class="field-line" data-path="sponsor.name"></div>
+        <div class="id-field"><span class="field-label">Niveau</span><input class="field-line" data-path="sponsor.level" placeholder="Mineur / Majeur"></div>
+      </div>
+      <div class="id-row">
+        <div class="id-field"><span class="field-label">Registre</span><input class="field-line" data-path="sponsor.register"></div>
+      </div>
+      <div class="id-row" style="margin-bottom:0">
+        <div class="id-field wide"><span class="field-label">Notes de relation</span><textarea class="field-line" data-path="sponsor.notes" rows="2"></textarea></div>
+      </div>
+    </div>
+  `;
+  panel.querySelector('[data-path="identity.origin_dummy"]').closest('.id-row').remove();
+  bindText(panel, '.field-line[data-path]', null, c, {onName:true});
+}
+
+function renderTabCombat(panel, c){
+  let html = `<div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Compétences & Blessures</span></div>`;
+
+  html += `<div class="section-title">Endurance & Blessures</div>
+  <div class="pv-row">
+    <div class="pv-unit"><input class="pv-val" data-path="hp.current" type="number"><span class="pv-lbl">PV Actuels</span></div>
+    <div class="pv-sep">/</div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.max" type="number"><span class="pv-lbl">PV Max</span></div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.temp" type="number"><span class="pv-lbl">PV Temp.</span></div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.armor" type="number"><span class="pv-lbl">PV Armure</span></div>
+    <div>
+      <span class="pv-lbl" style="margin-bottom:4px;display:block">Armure</span>
+      <div class="armor-radios" id="armorRadios">
+        <label><input type="radio" name="armorType" value="none"> Aucune</label>
+        <label><input type="radio" name="armorType" value="light"> Légère +2</label>
+        <label><input type="radio" name="armorType" value="medium"> Moyenne +4</label>
+        <label><input type="radio" name="armorType" value="heavy"> Lourde +6</label>
+      </div>
+    </div>
+  </div>`;
+
+  html += `<div class="card-bloc" style="margin-bottom:18px">`;
+  WOUND_TIERS.forEach((w,i)=>{
+    html += `<div class="blessure-row">
+      <div class="blessure-case ${c.wounds[i]?'active':''}" data-wound="${i}"></div>
+      <div class="blessure-name">${w.name}</div>
+      <div class="blessure-info">${w.info}</div>
+      <input class="blessure-comp" data-path="woundSkills.${i}" placeholder="compétence affectée">
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="section-title">Compétences de base</div>`;
+  SKILLS.forEach(s=>{
+    const sk = c.skills[s.key];
+    html += `<div class="comp-bloc" data-skill="${s.key}">
+      <div class="comp-top"><span class="comp-name">${s.name}</span><span class="comp-passif">${s.passive}</span></div>
+      ${s.active? `<span class="comp-active">Actif — ${s.active}</span>` : ''}
+      <div class="pool-row"><span class="pool-lbl">Dés</span>${diceRow(sk.pool,10)}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+      <div class="sd-grid">
+        ${s.sub.map((name,si)=>`<div class="sd-item"><span class="sd-name">${name}</span><div class="sd-cases">${sdCases(sk.sub[si], si)}</div></div>`).join('')}
+      </div>
+    </div>`;
+  });
+
+  html += `<div class="section-title">Styles de combat</div>`;
+  html += `<div class="style-bloc magic">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
+      <span style="font-family:'Cinzel',serif;font-size:14px;font-weight:600;color:var(--gold)">Magie</span>
+      <span style="font-size:10.5px;color:var(--stone);font-style:italic">Débloquée au 1er Fragment · réduit le coût d'activation</span>
+    </div>
+    <div class="pool-row" style="margin-top:8px"><span class="pool-lbl">Dés</span>${diceRow(c.magicPool,10,2,'magicPool')}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+  </div>`;
+
+  c.styles.forEach((st,i)=>{
+    html += `<div class="style-bloc">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+        <input class="style-name-input" data-path="styles.${i}.name" placeholder="Style ${i+1}">
+      </div>
+      <div class="style-row2">
+        Type:
+        <select data-path="styles.${i}.wtype"><option value="">—</option><option value="Tranchant">Tranchant</option><option value="Perçant">Perçant</option><option value="Contondant">Contondant</option></select>
+        Portée:
+        <select data-path="styles.${i}.range"><option value="">—</option><option value="Mêlée">Mêlée</option><option value="Distance">Distance</option></select>
+      </div>
+      <div class="style-row2">
+        Arme: <input type="text" data-path="styles.${i}.weapon" style="width:140px">
+        Dé: <select data-path="styles.${i}.dice"><option>d6</option><option>d8</option><option>d10</option><option>d12</option></select>
+        ×: <select data-path="styles.${i}.mult"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+      <div style="font-size:11px;color:var(--stone);font-style:italic;margin-bottom:8px">Dégâts = dé(s) d'arme + (score de Style ÷ 2, arrondi au plus bas)</div>
+      <div class="pool-row"><span class="pool-lbl">Dés</span>${diceRow(st.pool,10,3,'styles.'+i+'.pool')}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+    </div>`;
+  });
+
+  panel.innerHTML = html;
+
+  // bind text/number/select fields
+  panel.querySelectorAll('input[data-path], select[data-path], textarea[data-path]').forEach(el=>{
+    const p = el.getAttribute('data-path');
+    const v = getPath(c,p);
+    if(el.type==='number'){ el.value = v ?? 0; }
+    else { el.value = v ?? ''; }
+    el.addEventListener('input', ()=>{
+      let val = el.value;
+      if(el.type==='number') val = val===''? 0 : Number(val);
+      setPath(c, p, val);
+      scheduleSave(c);
+    });
+  });
+
+  // armor radios
+  panel.querySelectorAll('input[name="armorType"]').forEach(r=>{
+    r.checked = (r.value === c.hp.armorType);
+    r.addEventListener('change', ()=>{ c.hp.armorType = r.value; scheduleSave(c); });
+  });
+
+  // wound cases
+  panel.querySelectorAll('.blessure-case').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const i = Number(el.getAttribute('data-wound'));
+      c.wounds[i] = !c.wounds[i];
+      el.classList.toggle('active', c.wounds[i]);
+      scheduleSave(c);
+    });
+  });
+
+  // dice rows (skills, magic, styles)
+  panel.querySelectorAll('.die-box').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const path = el.getAttribute('data-poolpath');
+      const val = Number(el.getAttribute('data-val'));
+      const cur = getPath(c, path);
+      const next = (cur === val) ? val-1 : val;
+      setPath(c, path, Math.max(0,next));
+      scheduleSave(c);
+      renderPlayerSheet();
+    });
+  });
+
+  // subdomain cases
+  panel.querySelectorAll('.sd-case').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const skillKey = el.closest('[data-skill]').getAttribute('data-skill');
+      const si = Number(el.getAttribute('data-si'));
+      const val = Number(el.getAttribute('data-val'));
+      const arr = c.skills[skillKey].sub;
+      arr[si] = (arr[si]===val)? val-1 : val;
+      scheduleSave(c);
+      renderPlayerSheet();
+    });
+  });
+
+  function diceRow(current, max, min, path){
+    min = min||1; path = path || null;
+    let out = '';
+    for(let n=min;n<=max;n++){
+      out += `<div class="die-box ${n<=current?'filled':''}" data-val="${n}" data-poolpath="${path || ('skills.'+ (panel.currentSkillKey||'') )}">${n}</div>`;
+    }
+    return out;
+  }
+  function sdCases(current, si){
+    let out='';
+    for(let n=1;n<=5;n++) out += `<div class="sd-case ${n<=current?'filled':''}" data-si="${si}" data-val="${n}"></div>`;
+    return out;
+  }
+}
+
+// patch: diceRow needs correct path per-skill; redefine renderTabCombat's skill loop with explicit paths
+(function patchDiceRow(){
+  // handled inline below by overriding function reference at build time
+})();
+
+function renderTabProgression(panel, c){
+  const avail = c.eclats.total - c.eclats.spent;
+  let html = `<div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Éclats & Avantages</span></div>`;
+
+  html += `<div class="eclats-bar-wrap">
+    <div><div class="eclats-num">${avail}</div><div class="eclats-lbl">Éclats disponibles</div></div>
+    <div class="eclats-sub">Total attribué par le MJ : <b>${c.eclats.total}</b> · Dépensés : <b>${c.eclats.spent}</b></div>
+  </div>`;
+
+  html += `<div class="section-title">Progression <span class="section-note">payée en Éclats</span></div>`;
+  const hpCost = 2;
+  html += `<div class="upgrade-card">
+    <div class="upgrade-label">+1 PV Max (actuel : <b>${c.hp.max}</b>${c.hp.max>=30?', plafond 30 atteint':''})</div>
+    <button class="dm-btn-small" id="btnHpUp" ${(avail<hpCost || c.hp.max>=30)?'disabled style="opacity:.4;cursor:not-allowed"':''}>Dépenser ${hpCost} Éclats</button>
+  </div>`;
+  const poolCosts = {2:4,3:6,4:8,5:10};
+  const curLevel = c.activationPool.level;
+  const nextCost = poolCosts[curLevel];
+  html += `<div class="upgrade-card">
+    <div class="upgrade-label">Pool d'Activation : <b>${curLevel}</b> pts${nextCost? ` → ${curLevel+1} pts` : ' (maximum atteint)'}</div>
+    ${nextCost? `<button class="dm-btn-small" id="btnPoolUp" ${avail<nextCost?'disabled style="opacity:.4;cursor:not-allowed"':''}>Dépenser ${nextCost} Éclats</button>` : ''}
+  </div>`;
+
+  [1,2,3].forEach(cat=>{
+    html += `<div class="perk-cat">Catégorie ${cat} — ${cat*2} Éclats</div>`;
+    PERKS.filter(p=>p.cat===cat).forEach(p=>{
+      const unlocked = c.perksUnlocked.includes(p.id);
+      const reqOk = !p.requires || c.perksUnlocked.includes(p.requires);
+      const canAfford = avail >= p.cost;
+      const enabled = !unlocked && reqOk && canAfford;
+      html += `<div class="perk-row">
+        <div class="perk-check ${unlocked?'on':''}"></div>
+        <div class="perk-main">
+          <span class="perk-name">${p.name}${p.tag? ` <span style="font-weight:400;color:var(--stone);font-size:10px">(${p.tag})</span>`:''}</span>
+          <span class="perk-cost-tag">${p.cost} Éclats</span>
+          <span class="perk-desc">${p.desc}${p.requires && !reqOk? ' <b style="color:var(--blood)">— prérequis manquant</b>' : ''}</span>
+        </div>
+        <button class="perk-btn ${unlocked?'unlocked':''}" data-perk="${p.id}" ${(!enabled)?'disabled':''}>${unlocked? '✓ Débloqué' : 'Débloquer'}</button>
+      </div>`;
+    });
+  });
+
+  panel.innerHTML = html;
+
+  const btnHpUp = document.getElementById('btnHpUp');
+  if(btnHpUp) btnHpUp.addEventListener('click', ()=>{
+    if((c.eclats.total-c.eclats.spent) < hpCost || c.hp.max>=30) return;
+    c.eclats.spent += hpCost; c.hp.max += 1;
+    scheduleSave(c); renderTabProgression(panel, c);
+  });
+  const btnPoolUp = document.getElementById('btnPoolUp');
+  if(btnPoolUp) btnPoolUp.addEventListener('click', ()=>{
+    const cost = poolCosts[c.activationPool.level];
+    if(!cost || (c.eclats.total-c.eclats.spent) < cost) return;
+    c.eclats.spent += cost; c.activationPool.level += 1;
+    scheduleSave(c); renderTabProgression(panel, c);
+  });
+  panel.querySelectorAll('.perk-btn[data-perk]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-perk');
+      const p = PERKS.find(x=>x.id===id);
+      const avail2 = c.eclats.total - c.eclats.spent;
+      if(c.perksUnlocked.includes(id) || avail2 < p.cost) return;
+      if(p.requires && !c.perksUnlocked.includes(p.requires)) return;
+      c.perksUnlocked.push(id);
+      c.eclats.spent += p.cost;
+      scheduleSave(c);
+      renderTabProgression(panel, c);
+    });
+  });
+}
+
+function renderTabFragments(panel, c){
+  const equippedCount = c.fragments.filter(f=>f.equipped).length;
+  let html = `<div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Fragments de Mythe</span></div>`;
+  html += `<div class="section-note" style="margin-bottom:12px">4 équipés maximum · échange au repos long · coût d'activation = palier en points · aucun jet joueur — actuellement équipés : <b>${equippedCount}/4</b></div>`;
+  html += `<div class="grid2">`;
+  c.fragments.forEach((f,i)=>{
+    html += `<div class="frag-bloc">
+      <div class="frag-header">
+        <span class="frag-num">Fragment ${i+1}${f.equipped?' (actif)':' (inactif)'}</span>
+        <div class="stade-boxes">${[1,2,3,4].map(n=>`<div class="stade-box ${n<=f.stade?'filled':''}" data-frag="${i}" data-stade="${n}">${n}</div>`).join('')}</div>
+      </div>
+      <input class="frag-name" data-path="fragments.${i}.name" placeholder="Nom du Fragment">
+      <label class="frag-equip-toggle"><input type="checkbox" data-fragequip="${i}" ${f.equipped?'checked':''}> Équipé</label>
+      ${[0,1,2,3].map(t=>`<div class="frag-stade-row"><span class="frag-stade-num">Palier ${t+1}</span><input class="frag-stade-input" data-path="fragments.${i}.tiers.${t}" placeholder="Contexte d'utilisation possible"></div>`).join('')}
+    </div>`;
+  });
+  html += `</div>`;
+  panel.innerHTML = html;
+
+  panel.querySelectorAll('input[data-path]').forEach(el=>{
+    const p = el.getAttribute('data-path');
+    el.value = getPath(c,p) ?? '';
+    el.addEventListener('input', ()=>{ setPath(c,p,el.value); scheduleSave(c); });
+  });
+  panel.querySelectorAll('[data-fragequip]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const i = Number(el.getAttribute('data-fragequip'));
+      const willEquip = el.checked;
+      if(willEquip && equippedCountLive(c) >= 4){ el.checked = false; alert('4 Fragments équipés maximum. Désé quipez-en un avant d\'en activer un autre.'); return; }
+      c.fragments[i].equipped = willEquip;
+      scheduleSave(c);
+      renderTabFragments(panel, c);
+    });
+  });
+  panel.querySelectorAll('.stade-box').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const i = Number(el.getAttribute('data-frag'));
+      const n = Number(el.getAttribute('data-stade'));
+      c.fragments[i].stade = (c.fragments[i].stade===n)? n-1 : n;
+      scheduleSave(c);
+      renderTabFragments(panel, c);
+    });
+  });
+  function equippedCountLive(c){ return c.fragments.filter(f=>f.equipped).length; }
+}
+
+function renderTabEquipement(panel, c){
+  let html = `<div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Équipement & Inventaire</span></div>`;
+  html += `<div class="section-title">Équipement porté <span class="section-note">non compté dans les emplacements de sac</span></div>`;
+  html += `<div class="equip-grid">`;
+  ['rightHand','leftHand'].forEach((hand,hi)=>{
+    const lbl = hand==='rightHand'? 'Main Droite':'Main Gauche';
+    html += `<div class="equip-case">
+      <span class="equip-lbl">${lbl}</span>
+      <input class="field-line" data-path="equipment.${hand}.item" placeholder="Arme / objet">
+      <input class="field-line" data-path="equipment.${hand}.quality" placeholder="Qualité">
+      <div style="display:flex;gap:8px;font-size:11px;color:var(--stone)">
+        Dé: <select data-path="equipment.${hand}.dice"><option>d6</option><option>d8</option><option>d10</option><option>d12</option></select>
+        ×: <select data-path="equipment.${hand}.mult"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+    </div>`;
+  });
+  html += `<div class="equip-case">
+    <span class="equip-lbl">Artefact équipé</span>
+    <input class="field-line" data-path="equipment.artifact.name" placeholder="Nom de l'artefact">
+    <input class="field-line" data-path="equipment.artifact.type" placeholder="Type">
+    <div style="font-size:11px;color:var(--stone)">Charges : <input type="number" min="0" max="6" data-path="equipment.artifact.charges" style="width:44px;border:1px solid var(--stone-light);border-radius:3px;padding:2px 4px"></div>
+  </div>`;
+  html += `<div class="equip-case">
+    <span class="equip-lbl">Statut Armure (voir onglet Combat)</span>
+    <div style="font-size:12px;color:var(--stone)">Type : <b>${armorLabel(c.hp.armorType)}</b></div>
+    <div style="font-size:12px;color:var(--stone)">PV Armure : <b>${c.hp.armor}</b></div>
+  </div>`;
+  html += `</div>`;
+
+  html += `<div class="section-title">Sac à dos — 10 emplacements <span class="section-note">Léger 0.5 · Standard 1 · Encombrant 2 · Lourd 3 · Rations : 1 emplacement = 3 jours/personne</span></div>`;
+  html += `<div class="inv-grid">`;
+  c.inventory.forEach((it,i)=>{
+    html += `<div class="inv-case">
+      <div class="inv-top"><span class="inv-num">${i+1}</span><input class="inv-size-input" data-path="inventory.${i}.slots" placeholder="empl."></div>
+      <input class="inv-input" data-path="inventory.${i}.item" placeholder="Objet">
+      <input class="inv-input small" data-path="inventory.${i}.details" placeholder="Détails / quantité">
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="section-title" style="margin-top:16px">Notes</div>
+  <textarea class="field-line card-bloc" data-path="notes" rows="5" style="width:100%"></textarea>`;
+
+  panel.innerHTML = html;
+
+  panel.querySelectorAll('input[data-path], select[data-path], textarea[data-path]').forEach(el=>{
+    const p = el.getAttribute('data-path');
+    const v = getPath(c,p);
+    el.value = (el.type==='number')? (v??0) : (v??'');
+    el.addEventListener('input', ()=>{
+      let val = el.value;
+      if(el.type==='number') val = val===''? 0 : Number(val);
+      setPath(c,p,val);
+      scheduleSave(c);
+    });
+  });
+}
+
+function armorLabel(t){
+  return {none:'Aucune', light:'Légère (+2)', medium:'Moyenne (+4)', heavy:'Lourde (+6)'}[t] || 'Aucune';
+}
+
+/* ---------- fix dice rows: rebuild renderTabCombat's skill blocks with correct paths ---------- */
+const _origRenderTabCombat = renderTabCombat;
+renderTabCombat = function(panel, c){
+  let html = `<div class="page-header-row"><span class="game-title">Mythographes</span><span class="page-subtitle">Compétences & Blessures</span></div>`;
+
+  html += `<div class="section-title">Endurance & Blessures</div>
+  <div class="pv-row">
+    <div class="pv-unit"><input class="pv-val" data-path="hp.current" type="number"><span class="pv-lbl">PV Actuels</span></div>
+    <div class="pv-sep">/</div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.max" type="number"><span class="pv-lbl">PV Max</span></div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.temp" type="number"><span class="pv-lbl">PV Temp.</span></div>
+    <div class="pv-unit"><input class="pv-val" data-path="hp.armor" type="number"><span class="pv-lbl">PV Armure</span></div>
+    <div>
+      <span class="pv-lbl" style="margin-bottom:4px;display:block">Armure</span>
+      <div class="armor-radios" id="armorRadios">
+        <label><input type="radio" name="armorType" value="none"> Aucune</label>
+        <label><input type="radio" name="armorType" value="light"> Légère +2</label>
+        <label><input type="radio" name="armorType" value="medium"> Moyenne +4</label>
+        <label><input type="radio" name="armorType" value="heavy"> Lourde +6</label>
+      </div>
+    </div>
+  </div>`;
+
+  html += `<div class="card-bloc" style="margin-bottom:18px">`;
+  WOUND_TIERS.forEach((w,i)=>{
+    html += `<div class="blessure-row">
+      <div class="blessure-case ${c.wounds[i]?'active':''}" data-wound="${i}"></div>
+      <div class="blessure-name">${w.name}</div>
+      <div class="blessure-info">${w.info}</div>
+      <input class="blessure-comp" data-path="woundSkills.${i}" placeholder="compétence affectée">
+    </div>`;
+  });
+  html += `</div>`;
+
+  function diceRowHtml(current, max, min, path){
+    min = min||1; let out='';
+    for(let n=min;n<=max;n++) out += `<div class="die-box ${n<=current?'filled':''}" data-val="${n}" data-poolpath="${path}">${n}</div>`;
+    return out;
+  }
+  function sdCasesHtml(current, path){
+    let out='';
+    for(let n=1;n<=5;n++) out += `<div class="sd-case ${n<=current?'filled':''}" data-val="${n}" data-poolpath="${path}"></div>`;
+    return out;
+  }
+
+  html += `<div class="section-title">Compétences de base</div>`;
+  SKILLS.forEach(s=>{
+    const sk = c.skills[s.key];
+    html += `<div class="comp-bloc">
+      <div class="comp-top"><span class="comp-name">${s.name}</span><span class="comp-passif">${s.passive}</span></div>
+      ${s.active? `<span class="comp-active">Actif — ${s.active}</span>` : ''}
+      <div class="pool-row"><span class="pool-lbl">Dés</span>${diceRowHtml(sk.pool,10,1,'skills.'+s.key+'.pool')}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+      <div class="sd-grid">
+        ${s.sub.map((name,si)=>`<div class="sd-item"><span class="sd-name">${name}</span><div class="sd-cases">${sdCasesHtml(sk.sub[si],'skills.'+s.key+'.sub.'+si)}</div></div>`).join('')}
+      </div>
+    </div>`;
+  });
+
+  html += `<div class="section-title">Styles de combat</div>`;
+  html += `<div class="style-bloc magic">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
+      <span style="font-family:'Cinzel',serif;font-size:14px;font-weight:600;color:var(--gold)">Magie</span>
+      <span style="font-size:10.5px;color:var(--stone);font-style:italic">Débloquée au 1er Fragment · réduit le coût d'activation</span>
+    </div>
+    <div class="pool-row" style="margin-top:8px"><span class="pool-lbl">Dés</span>${diceRowHtml(c.magicPool,10,2,'magicPool')}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+  </div>`;
+
+  c.styles.forEach((st,i)=>{
+    html += `<div class="style-bloc">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+        <input class="style-name-input" data-path="styles.${i}.name" placeholder="Style ${i+1}">
+      </div>
+      <div class="style-row2">
+        Type:
+        <select data-path="styles.${i}.wtype"><option value="">—</option><option value="Tranchant">Tranchant</option><option value="Perçant">Perçant</option><option value="Contondant">Contondant</option></select>
+        Portée:
+        <select data-path="styles.${i}.range"><option value="">—</option><option value="Mêlée">Mêlée</option><option value="Distance">Distance</option></select>
+      </div>
+      <div class="style-row2">
+        Arme: <input type="text" data-path="styles.${i}.weapon" style="width:140px">
+        Dé: <select data-path="styles.${i}.dice"><option>d6</option><option>d8</option><option>d10</option><option>d12</option></select>
+        ×: <select data-path="styles.${i}.mult"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+      <div style="font-size:11px;color:var(--stone);font-style:italic;margin-bottom:8px">Dégâts = dé(s) d'arme + (score de Style ÷ 2, arrondi au plus bas)</div>
+      <div class="pool-row"><span class="pool-lbl">Dés</span>${diceRowHtml(st.pool,10,3,'styles.'+i+'.pool')}<span style="font-size:10px;color:var(--stone);margin-left:4px">d6</span></div>
+    </div>`;
+  });
+
+  panel.innerHTML = html;
+
+  panel.querySelectorAll('input[data-path], select[data-path]').forEach(el=>{
+    const p = el.getAttribute('data-path');
+    const v = getPath(c,p);
+    if(el.type==='number'){ el.value = v ?? 0; }
+    else { el.value = v ?? ''; }
+    el.addEventListener('input', ()=>{
+      let val = el.value;
+      if(el.type==='number') val = val===''? 0 : Number(val);
+      setPath(c, p, val);
+      scheduleSave(c);
+    });
+  });
+
+  panel.querySelectorAll('input[name="armorType"]').forEach(r=>{
+    r.checked = (r.value === c.hp.armorType);
+    r.addEventListener('change', ()=>{ c.hp.armorType = r.value; scheduleSave(c); });
+  });
+
+  panel.querySelectorAll('.blessure-case').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const i = Number(el.getAttribute('data-wound'));
+      c.wounds[i] = !c.wounds[i];
+      el.classList.toggle('active', c.wounds[i]);
+      scheduleSave(c);
+    });
+  });
+
+  panel.querySelectorAll('.die-box').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const path = el.getAttribute('data-poolpath');
+      const val = Number(el.getAttribute('data-val'));
+      const cur = getPath(c, path) || 0;
+      const next = (cur === val) ? val-1 : val;
+      setPath(c, path, Math.max(0,next));
+      scheduleSave(c);
+      renderTabCombat(panel, c);
+    });
+  });
+
+  panel.querySelectorAll('.sd-case').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const path = el.getAttribute('data-poolpath');
+      const val = Number(el.getAttribute('data-val'));
+      const cur = getPath(c, path) || 0;
+      const next = (cur === val) ? val-1 : val;
+      setPath(c, path, Math.max(0,next));
+      scheduleSave(c);
+      renderTabCombat(panel, c);
+    });
+  });
+};
+
+/* ============================= DM DASHBOARD ============================= */
+
+let dmPollTimer = null;
+let dmExpanded = {};
+
+async function renderDM(){
+  setTopbar('Vue du Maître du Jeu', 'MJ');
+  app.innerHTML = `
+    <div class="dm-title-row">
+      <div class="dm-title">Regard du Meneur</div>
+      <button class="btn-ghost" id="dmRefresh">↻ Actualiser</button>
+    </div>
+    <div class="dm-grid" id="dmGrid">Chargement…</div>`;
+  document.getElementById('dmRefresh').addEventListener('click', loadAndDrawDM);
+  await loadAndDrawDM();
+  clearInterval(dmPollTimer);
+  dmPollTimer = setInterval(loadAndDrawDM, 7000);
+}
+
+async function loadAndDrawDM(){
+  if(state.role!=='dm') { clearInterval(dmPollTimer); return; }
+  const chars = await Promise.all(CHAR_IDS.map(loadChar));
+  const grid = document.getElementById('dmGrid');
+  if(!grid) return;
+  grid.innerHTML = chars.map((c,i)=> dmCardHtml(c,i)).join('');
+  chars.forEach((c,i)=>{
+    const grantBtn = document.getElementById('grant_'+c.id);
+    if(grantBtn){
+      grantBtn.addEventListener('click', async ()=>{
+        const input = document.getElementById('grantval_'+c.id);
+        const n = Number(input.value)||0;
+        if(n===0) return;
+        c.eclats.total += n;
+        grantBtn.disabled = true; grantBtn.textContent='...';
+        await saveChar(c);
+        input.value='';
+        loadAndDrawDM();
+      });
+    }
+    const expBtn = document.getElementById('exp_'+c.id);
+    if(expBtn) expBtn.addEventListener('click', ()=>{ dmExpanded[c.id] = !dmExpanded[c.id]; loadAndDrawDM(); });
+  });
+}
+
+function dmCardHtml(c, idx){
+  const hpPct = c.hp.max>0? Math.max(0,Math.min(100,(c.hp.current/c.hp.max)*100)) : 0;
+  const avail = c.eclats.total - c.eclats.spent;
+  const woundsHtml = WOUND_TIERS.map((w,i)=>`<span class="dm-wound-badge ${c.wounds[i]?'active':''}">${w.name.split(' — ')[1]||w.name}</span>`).join('');
+  const perkNames = c.perksUnlocked.map(id=>{ const p=PERKS.find(x=>x.id===id); return p? p.name : id; });
+  const expanded = !!dmExpanded[c.id];
+  return `<div class="dm-card">
+    <div class="dm-card-head">
+      <span class="dm-char-name ${c.name?'':'empty'}">${c.name? escapeHtml(c.name) : 'Personnage '+(idx+1)+' — vacant'}</span>
+      <span style="font-size:10px;font-family:'Cinzel',serif;color:var(--stone-light)">P${idx+1}</span>
+    </div>
+    <div class="dm-hp-row"><span class="dm-hp-big">${c.hp.current}</span><span class="dm-hp-max">/ ${c.hp.max} PV${c.hp.temp? ` (+${c.hp.temp} temp.)`:''}${c.hp.armor? ` · ${c.hp.armor} PV armure`:''}</span></div>
+    <div class="hp-bar-track"><div class="hp-bar-fill" style="width:${hpPct}%"></div></div>
+    <div class="dm-wounds-row">${woundsHtml}</div>
+    <div class="dm-mini-row"><span>Armure</span><b>${armorLabel(c.hp.armorType)}</b></div>
+    <div class="dm-mini-row"><span>Avantages débloqués</span><b>${c.perksUnlocked.length}</b></div>
+    <div class="dm-mini-row"><span>Éclats</span><b>${avail} dispo. / ${c.eclats.total} attribués</b></div>
+    <div class="dm-eclats-ctrl">
+      <input type="number" id="grantval_${c.id}" placeholder="+ Éclats">
+      <button class="dm-btn-small" id="grant_${c.id}">Attribuer</button>
+    </div>
+    <button class="dm-expand-btn" id="exp_${c.id}">${expanded? 'Masquer les détails ▲' : 'Voir les détails ▼'}</button>
+    ${expanded? `<div class="dm-detail">
+      <div style="margin-bottom:6px"><b style="color:var(--ink)">Blessures — compétences visées :</b> ${c.woundSkills.filter(Boolean).join(', ') || '—'}</div>
+      <div style="margin-bottom:6px"><b style="color:var(--ink)">Avantages :</b><br>${perkNames.length? perkNames.map(n=>`<span class="dm-perk-chip">${escapeHtml(n)}</span>`).join('') : '—'}</div>
+      <div><b style="color:var(--ink)">Sponsor :</b> ${escapeHtml(c.sponsor.name)||'—'} ${c.sponsor.level? '('+escapeHtml(c.sponsor.level)+')':''}</div>
+    </div>` : ''}
+  </div>`;
+}
+
+/* init */
+render();
+
+})();
+</script>
+</body>
+</html>

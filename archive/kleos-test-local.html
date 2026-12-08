@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kleos — test local</title>
+<style>
+:root{--ink:#1a1410;--bg:#f2ead8;--bg2:#e8dfc5;--blood:#8b1a1a;--gold:#8a6a2e;--line:#c4aa7a}
+@media(prefers-color-scheme:dark){:root{--ink:#f2ead8;--bg:#241d16;--bg2:#322a20;--blood:#d4605a;--gold:#c49a3c;--line:#5a4c36}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Georgia,serif;background:var(--bg);color:var(--ink);padding-bottom:70px;font-size:16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid var(--blood);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--blood)}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--blood);margin:16px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+main{padding:12px 14px;max-width:760px;margin:auto}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--blood);background:var(--blood);color:#fff;border-radius:6px;cursor:pointer}
+button.alt{background:transparent;color:var(--blood)}button:disabled{opacity:.4}
+input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
+.big{font-size:44px;font-weight:700;color:var(--blood);line-height:1}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blood)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:2px solid var(--blood)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:56px;font-size:13px}
+nav button.on{color:var(--blood);font-weight:700}
+.sk{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dotted var(--line);gap:8px}
+.sk b{font-size:22px;min-width:30px;text-align:center}.sm{font-size:12px;opacity:.8}
+.tag{font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.tag.m{border-color:var(--blood);color:var(--blood)}
+.chip{display:inline-block;margin:2px 4px 2px 0;font-size:13px;border:1px solid var(--gold);border-radius:12px;padding:2px 10px}
+.chk{width:30px;height:30px;border:2px solid var(--blood);border-radius:5px;background:none;min-height:30px;padding:0;color:var(--blood)}.chk.on{background:var(--blood);color:#fff}
+details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--blood);padding:6px 0}
+.toast{position:fixed;bottom:76px;left:12px;right:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;z-index:9}
+.toast button{min-height:34px;background:var(--gold);border:0}
+</style></head><body>
+<header><h1>Kleos · test local</h1><span id="who" class="sm"></span></header>
+<main id="app"></main><nav id="nav"></nav><div id="toast"></div>
+<script>
+"use strict";
+/* Couche de données : sera remplacée par Supabase au déploiement */
+const store={async get(k){try{return JSON.parse((await window.storage.get(k,true)).value)}catch(e){return null}},
+ async set(k,v){try{await window.storage.set(k,JSON.stringify(v),true)}catch(e){console.error(e)}}};
+/* Catalogue (extrait fichier 14) : [id,nom,catégorie,coût,fréquence,option,prérequis] */
+const AV=[["soin","Soin rapide",1,2,"","multi"],["voix","Voix qui porte",1,2],["comedien","Comédien",1,2],["linguiste","Linguiste",1,2],["messager","Pas du messager",1,2,"1×/jour"],
+["popote","Popote de camp (Cuisinier 1)",1,2],["marteau","Marteau de fortune (Forgeron 1)",1,2],["voyageur","Instinct du voyageur",1,2,"1×/aventure"],["butin","Flair du butin",1,2,"1×/aventure"],
+["souffle","Souffle long",1,2],["chasseurh","Chasseur d'hommes",1,2,"1×/jour"],["chasseurm","Chasseur de monstres",1,2,"1×/jour"],
+["bagarreur","Bagarreur",2,4],["vigilance","Vigilance",2,4],["empoisonneur","Empoisonneur",2,4],["zizanie","Zizanie",2,4],["dernier","Dernier mot",2,4],["hospitalite","Don de l'hospitalité",2,4],
+["dresseur","Dresseur",2,4],["armint","Armure intermédiaire",2,4],["gardien","Gardien du camp",2,4],["epices","Épices du marchand (Cuisinier 2)",2,4,"","","popote"],
+["enclume","Enclume du vétéran (Forgeron 2)",2,4,"","","marteau"],["sol","Combattant au sol",2,4],["interprete","Interprète",2,4],
+["lutteur","Lutteur",3,6],["maitre","Maître d'armes",3,6],["souffle2","Souffle coupé",3,6,"1×/combat"],["ombre","Négociateur de l'ombre",3,6,"1×/jour"],["grace","Coup de grâce",3,6,"1×/combat"],
+["festin","Festin d'ambroisie (Cuisinier 3)",3,6,"","","epices"],["boucliers","Maîtrise des boucliers",3,6],["armlourde","Armure lourde",3,6,"","","armint"],
+["forge","Forge d'Héphaïstos (Forgeron 3)",3,6,"","","enclume"],["cri","Cri de guerre",3,6,"1×/combat"],["fantome","Frappe fantôme",3,6,"1×/combat"],
+["rugissement","Rugissement",3,6,"1×/combat"],["treve","Trêve sacrée",3,6,"1×/aventure"],["chant","Chant de guerre",3,6,"1×/combat"]];
+const SK=["Force","Constitution","Agilité","Aura","Connaissances","Instinct","Style","Talent"];
+const STY={"Épée":"Tranchant · mêlée","Disque":"Tranchant · distance","Lance":"Perçant · mêlée","Arc":"Perçant · distance","Massue":"Contondant · mêlée","Fronde":"Contondant · distance"};
+const WN=["Gêné","Sérieux","Critique"];
+const FREQ={combat:"par combat",jour:"par jour",aventure:"par aventure",aucune:"illimité"};
+const ARM={0:["Aucune",0,[]],1:["Légère",8,[[6,2],[3,1],[0,0]]],2:["Intermédiaire",14,[[10,3],[5,2],[1,1]]],3:["Lourde",20,[[14,4],[7,2],[1,1]]]};
+const absorb=c=>{const a=ARM[c.arm];if(!a[1]||c.dur<=0)return 0;const t=a[2].find(x=>c.dur>=x[0]);return t?t[1]:0};
+const newChar=n=>({name:n,hp:10,max:10,temp:0,arm:1,dur:8,w:[0,0,0],wsk:["Force","Force","Force"],
+ sk:{Force:1,Constitution:1,Agilité:1,Aura:1,Connaissances:1,Instinct:1,Style:3,Talent:3},bon:{},sp:"",fr:Array.from({length:7},()=>({n:"",e:0,s:1})),pool:{lvl:2,cur:2},sub:{},st:{t:"Épée",n:1,d:6},
+ tot:0,spent:0,av:[],ev:[],bg:{histoire:"",objectif:"",amitie:"",apparence:"",notes:""},hist:[]});
+function norm(c){const d=newChar(c.name||"?"),hadBg=c.bg;for(const k in d)if(c[k]===undefined)c[k]=d[k];
+ c.sk=Object.assign({},d.sk,c.sk);if(c.style){c.sk.Style=c.style;delete c.style}if(c.talent){c.sk.Talent=c.talent;delete c.talent}
+ c.wsk=c.wsk.map(s=>SK.includes(s)?s:"Force");c.av=c.av.filter(id=>AV.some(a=>a[0]===id));if(!hadBg&&c.notes)c.bg.notes=c.notes;return c}
+const mal=(c,k)=>c.w.reduce((a,x,i)=>a+(x&&c.wsk[i]===k?i+1:0),0);
+const eff=(c,k)=>Math.max(0,c.sk[k]-mal(c,k)+(c.bon[k]||0));
+const bal=c=>c.tot-c.spent;
+const STEP=(c,k)=>{const v=c.sk[k];if(v>=10)return null;if(k==="Style"){const t=v<5?5:v<7?7:v<9?9:10;return[t,{5:2,7:4,9:6,10:8}[t]]}
+ if(v<2)return[2,1];const t=v<4?4:v<6?6:v<8?8:10;return[t,{4:2,6:4,8:6,10:8}[t]]};
+const stepBtn=(c,k)=>{const s=STEP(c,k);return s?`<button class="alt" data-sp="${k}" ${bal(c)>=s[1]?"":"disabled"}>→${s[0]} · ${s[1]} É</button>`:`<span class="sm">max</span>`};
+const SUB={Force:["Portage","Percussion","Endurance"],Constitution:["Résistance poisons/maladies","Résilience à la douleur","Adaptation environnementale"],Agilité:["Acrobatie","Discrétion","Escamotage"],Aura:["Persuasion","Tromperie","Intimidation"],Connaissances:["Médecine","Histoire/Lore","Identification"],Instinct:["Survie","Perception","Intuition"]};
+const sb=(c,k,i)=>c.sub[k+"."+i]||(c.sub[k+"."+i]={f:0,u:0,l:0});
+const PC={2:4,3:6,4:8,5:10};
+let S={me:null,role:null,tab:"combat",ch:{},log:[]};
+const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){const ch=(await store.get("ch"))||{p1:newChar("Joueur 1"),p2:newChar("Joueur 2"),p3:newChar("Joueur 3")};
+ for(const i in ch)norm(ch[i]);S.ch=ch;S.log=(await store.get("log"))||[]}
+async function save(msg,who){if(msg)S.log.unshift(new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · "+(who||S.ch[S.me]?.name||"MJ")+" · "+msg);
+ S.log=S.log.slice(0,80);await store.set("ch",S.ch);await store.set("log",S.log)}
+let snap=null,tt=null;
+const pre=()=>{snap=JSON.stringify(S.ch)};
+function toast(l){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Annuler</button></div>`;
+ $("#un").onclick=async()=>{S.ch=JSON.parse(snap);$("#toast").innerHTML="";await save("annulation");draw()};tt=setTimeout(()=>$("#toast").innerHTML="",5000)}
+async function hp(id,d,bonus){const c=S.ch[id];pre();
+ if(d<0){let x=-d;if(!bonus){const t=Math.min(c.temp,x);c.temp-=t;x-=t}c.hp=Math.max(0,c.hp-x)}else c.hp=Math.min(c.max,c.hp+d);
+ let ex="";if(c.hp===0){const n=c.w.filter(Boolean).length;
+  if(n<3){c.w[c.w.indexOf(0)]=1;c.hp=Math.floor(c.max/2);ex=` → Blessure ${n+1} (${WN[n]}), remonte à ${c.hp}`}else ex=" → 3 Blessures déjà : reste à 0"}
+ const m=`Endurance ${d>0?"+":""}${d}${bonus?" (action bonus)":""}${ex}`;await save(m,S.role==="mj"?"MJ":c.name);toast(m);draw()}
+const hpCtl=(id,b)=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
+ <button data-hc="${id}|1">+ Rendre</button><button data-hc="${id}|-1">− Perdre</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Action bonus −2 SP</button></div>`;
+/* Écrans */
+function login(){$("#nav").innerHTML="";$("#who").textContent="";$("#app").innerHTML=`<h2>Connexion (simulée)</h2><p class="sm" style="margin-bottom:10px">Version réelle : identifiant + mot de passe. Ici, choisis un compte.</p>`+
+ Object.keys(S.ch).map(i=>`<button class="alt" style="width:100%;margin-bottom:8px" data-l="${i}">${esc(S.ch[i].name)}</button>`).join("")+`<button style="width:100%" data-l="mj">Maître du jeu</button>`;
+ on("[data-l]",b=>b.onclick=()=>{const v=b.dataset.l;S.me=v;S.role=v==="mj"?"mj":"joueur";S.tab=S.role==="mj"?"table":"combat";draw()})}
+function nav(){const t=S.role==="mj"?[["table","Table"],["eclats","Éclats"],["creer","Créer"],["journal","Journal"]]:[["combat","Combat"],["eclats","Éclats"],["pouvoirs","Pouvoirs"],["fiche","Fiche"]];
+ $("#nav").innerHTML=t.map(x=>`<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}</button>`).join("")+`<button data-t="out">Sortir</button>`;
+ on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="out"){S.me=null;S.role=null;return draw()}S.tab=b.dataset.t;draw()})}
+function draw(){if(!S.me)return login();nav();$("#who").textContent=S.role==="mj"?"MJ":S.ch[S.me].name;
+ ({combat:vCombat,eclats:vEclats,pouvoirs:vPouvoirs,fiche:vFiche,table:vTable,creer:vCreer,journal:vJournal})[S.tab]();bind()}
+const avChips=c=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id));return u.map(id=>{const a=AV.find(x=>x[0]===id),n=c.av.filter(x=>x===id).length;return `<span class="chip">${esc(a[1])}${n>1?" ×"+n:""}${a[4]?" · "+a[4]:""}</span>`}).join("")||`<span class="sm">Aucun avantage acheté.</span>`};
+const skRows=(c,mj,i)=>SK.map(k=>{const m=mal(c,k),b=c.bon[k]||0,tags=c.w.map((x,j)=>x&&c.wsk[j]===k?`<span class="tag m">−${j+1} ${WN[j]}</span>`:"").join(" ");
+ return `<div class="sk"><span>${k}${k==="Instinct"?` <span class="sm">· initiative +${eff(c,k)}</span>`:""} ${tags} ${b?`<span class="tag">${b>0?"+":""}${b} bonus MJ</span>`:""}<br><span class="sm">base ${c.sk[k]}</span></span>
+ <span><b>${eff(c,k)}</b></span>${mj?`<span><button class="alt" data-bn="${i}|${k}|-1">−</button> <button class="alt" data-bn="${i}|${k}|1">+</button></span>`:stepBtn(c,k)}</div>`}).join("");
+const dmg=c=>`${c.st.n}d${c.st.d} + ${Math.floor(eff(c,"Style")/2)}`;
+function vCombat(){const c=S.ch[S.me],ab=absorb(c);
+ $("#app").innerHTML=`<div class="card"><div class="row"><div class="fix"><div class="big">${c.hp}</div><div class="sm">/ ${c.max}${c.temp?` +${c.temp} temp.`:""}</div></div><div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div></div>
+ <div style="margin-top:10px">${hpCtl(S.me)}</div><p class="sm" style="margin-top:6px">À 0 : une Blessure est cochée et l'Endurance remonte à la moitié (sauf si les 3 sont déjà cochées).</p></div>
+ <h2>Avantages</h2><div class="card">${avChips(c)}</div>
+ <h2>Style de combat</h2><div class="card"><div class="row"><select data-st="t">${Object.keys(STY).map(k=>`<option value="${k}" ${c.st.t===k?"selected":""}>${k} — ${STY[k]}</option>`).join("")}</select></div>
+ <div class="row" style="margin-top:8px"><select data-st="n">${[1,2,3,4].map(n=>`<option ${c.st.n===n?"selected":""}>${n}</option>`).join("")}</select><select data-st="d">${[6,8,10,12].map(n=>`<option ${c.st.d===n?"selected":""}>${n}</option>`).join("")}</select></div>
+ <p style="margin-top:8px">Dégâts : <b>${dmg(c)}</b> <span class="sm">(dés d'arme + Style ÷ 2)</span></p></div>
+ <h2>Armure</h2><div class="card"><div class="row"><select data-a="arm">${Object.keys(ARM).map(k=>`<option value="${k}" ${+k===c.arm?"selected":""}>${ARM[k][0]}${ARM[k][1]?" ("+ARM[k][1]+")":""}</option>`).join("")}</select>
+ <div class="fix"><button class="alt" data-d="-1">−</button> <b>${c.dur}</b> <button class="alt" data-d="1">+</button></div></div><p class="sm">Durabilité restante · Absorption : <b>${ab}</b></p></div>
+ <h2>Blessures</h2><div class="card">${[0,1,2].map(i=>`<div class="row" style="margin-bottom:6px"><button class="chk fix ${c.w[i]?"on":""}" data-w="${i}">${c.w[i]?"✕":""}</button><span class="fix" style="width:78px">${WN[i]} <span class="sm">−${i+1}</span></span>
+ <select data-wsk="${i}">${SK.map(k=>`<option ${c.wsk[i]===k?"selected":""}>${k}</option>`).join("")}</select></div>`).join("")}<p class="sm">Compétence touchée = résultat de ton jet physique.</p></div>
+ <h2>Compétences</h2><div class="card">${skRows(c,false)}<p class="sm">Chiffre affiché = base − malus de Blessure + bonus du MJ. La hausse se paie en Éclats.</p></div>`}
+function vEclats(){if(S.role==="mj")return vEclatsMJ();const c=S.ch[S.me];
+ $("#app").innerHTML=`<div class="card"><div class="big">${bal(c)}</div><div class="sm">Éclats disponibles</div></div>
+ <div class="card"><div class="row"><span>Endurance max +1 <span class="sm">(actuel ${c.max}, plafond 30)</span></span><button class="fix" data-b="endurance" ${bal(c)>=2&&c.max<30?"":"disabled"}>2 É</button></div></div>
+ <div class="card"><div class="row"><span>Pool d'activation ${c.pool.lvl} → ${c.pool.lvl+1}</span><button class="fix" data-pp ${PC[c.pool.lvl]&&bal(c)>=PC[c.pool.lvl]?"":"disabled"}>${PC[c.pool.lvl]||"max"} É</button></div></div>
+ <details><summary>Sous-domaines (Maîtrise 1 É · Expertise 2 É)</summary>${Object.keys(SUB).map(k=>`<h2>${k}</h2>`+SUB[k].map((n,i)=>{const d=sb(c,k,i),ok=bal(c)>=(d.l?2:1)&&(d.l?d.u>=5:d.f>=3);
+  return `<div class="sk"><span>${n} <span class="tag">${["—","Maîtrise","Expertise"][d.l]}</span><br><span class="sm">échecs ${d.f} <button class="alt" style="min-height:28px;padding:0 8px" data-sf="${k}|${i}|f">+</button> · usages ${d.u} <button class="alt" style="min-height:28px;padding:0 8px" data-sf="${k}|${i}|u">+</button></span></span>${d.l<2?`<button class="fix" ${ok?"":"disabled"} data-sy="${k}|${i}">${d.l?"Expertise 2 É":"Maîtrise 1 É"}</button>`:""}</div>`}).join("")).join("")}<p class="sm">Maîtrise : 3 échecs requis · Expertise : 5 usages variés depuis la Maîtrise.</p></details>
+ <h2>Avantages</h2>`+[1,2,3].map(cat=>`<h2 style="color:var(--gold)">Catégorie ${cat}</h2>`+AV.filter(a=>a[2]===cat).map(a=>{
+  const has=c.av.filter(x=>x===a[0]).length,ok=bal(c)>=a[3]&&(a[5]==="multi"||!has)&&(!a[6]||c.av.includes(a[6]));
+  return `<div class="sk"><span>${a[1]} ${a[4]?`<span class="tag">${a[4]}</span>`:""}${has?` <span class="tag">✓${a[5]==="multi"?" ×"+has:""}</span>`:""}</span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} É</button></div>`}).join("")).join("")+
+ `<h2>Historique</h2><div class="card sm">${c.hist.slice(0,15).map(esc).join("<br>")||"—"}</div>`}
+const evHtml=(c,all)=>(all?c.ev:c.ev.filter(e=>e.v!=="masque")).map(e=>{const j=c.ev.indexOf(e);return `<div class="card"><b>${esc(e.n)}</b> <span class="tag">${FREQ[e.f]}</span> ${e.v!=="prive"?`<span class="tag">${e.v}</span>`:""}<p class="sm">${esc(e.d)}</p>
+ <div class="row" style="justify-content:flex-start">${Array.from({length:e.m},(_,k)=>`<button class="chk fix ${k<e.u?"on":""}" data-u="${j}|${k}">${k<e.u?"✕":""}</button>`).join("")}</div></div>`}).join("");
+function vPouvoirs(){const c=S.ch[S.me],eq=c.fr.filter(f=>f.e).length;
+ $("#app").innerHTML=`<h2>Sponsor</h2><input data-f="sp" placeholder="Sponsor (nom / nature)" value="${esc(c.sp)}">
+ <h2>Fragments · pool ${c.pool.cur}/${c.pool.lvl}</h2><p class="sm">4 équipés max (${eq}/4) · coût d'activation = stade · pool rempli à chaque nouvelle aventure</p>`+
+ c.fr.map((f,i)=>`<div class="card"><input data-f="fr.${i}.n" placeholder="Fragment ${i+1}" value="${esc(f.n)}"><div class="row" style="margin-top:8px"><select data-fs="${i}">${[1,2,3,4].map(n=>`<option value="${n}" ${f.s===n?"selected":""}>Stade ${n}</option>`).join("")}</select>
+ <label class="fix"><input type="checkbox" style="width:auto" data-fe="${i}" ${f.e?"checked":""}> équipé</label><button class="fix" data-fa="${i}" ${f.e&&c.pool.cur>=f.s?"":"disabled"}>Activer −${f.s}</button></div></div>`).join("")+
+ `<h2>Pouvoirs et capacités</h2>`+(evHtml(c)||`<p class="sm">Aucun pouvoir pour l'instant. Le MJ peut en ajouter.</p>`)}
+function vFiche(){const c=S.ch[S.me],f=(k,l,r)=>`<h2>${l}</h2><textarea data-f="bg.${k}" rows="${r}">${esc(c.bg[k])}</textarea>`;
+ $("#app").innerHTML=`<h2>Nom</h2><input data-f="name" value="${esc(c.name)}">`+f("histoire","Histoire",6)+f("objectif","Objectifs",3)+f("amitie","Amitiés et liens",3)+f("apparence","Apparence",3)+f("notes","Notes",5)+`<p class="sm" style="margin-top:8px">Visible de toi et du MJ uniquement.</p>`}
+function full(i){const c=S.ch[i];return `<div class="sm" style="margin-bottom:6px">Blessures : ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"aucune"} · Armure ${ARM[c.arm][0]} ${c.dur}, absorption ${absorb(c)} · Style ${c.st.t} ${dmg(c)}</div>
+ <div class="sm">Sponsor : ${esc(c.sp)||"—"} · Fragments : ${c.fr.filter(f=>f.n||f.e).map(f=>esc(f.n||"?")+" (stade "+f.s+(f.e?", équipé":"")+")").join(", ")||"—"} · pool ${c.pool.cur}/${c.pool.lvl}</div><h2>Compétences · bonus manuels</h2>${skRows(c,true,i)}<h2>Avantages</h2>${avChips(c)}<h2>Pouvoirs (y compris masqués)</h2>${evHtml(c,true)||'<span class="sm">—</span>'}
+ <h2>Background</h2><div class="sm">${Object.entries({Histoire:c.bg.histoire,Objectifs:c.bg.objectif,Amitiés:c.bg.amitie,Apparence:c.bg.apparence,Notes:c.bg.notes}).map(([k,v])=>`<b>${k}</b> : ${esc(v)||"—"}`).join("<br>")}</div>
+ <h2>Éclats</h2><div class="sm">${c.hist.slice(0,10).map(esc).join("<br>")||"—"}</div>`}
+function vTable(){$("#app").innerHTML=Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><details><summary>${esc(c.name)} — fiche complète ▾</summary>${full(i)}</details>
+ <div class="row"><b>${esc(c.name)}</b><span class="fix big" style="font-size:26px">${c.hp}<span class="sm">/${c.max}</span></span></div><div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
+ <p class="sm" style="margin:6px 0">Armure ${ARM[c.arm][0]} ${c.dur} (abs. ${absorb(c)}) · Blessures : ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"aucune"} · Éclats ${bal(c)} · ${c.av.length} avantages</p>
+ ${hpCtl(i)}<div class="row" style="margin-top:8px">${[0,1,2].map(k=>`<button class="chk fix ${c.w[k]?"on":""}" data-mw="${i}|${k}">${k+1}</button>`).join("")}<span class="sm">cases de Blessure</span></div></div>`}).join("")+
+ `<h2>Repos (MJ seul)</h2><div class="card"><select id="rt"><option value="all">Toute la table</option>${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select>
+ <div class="row" style="margin-top:8px"><button data-r="combat">Fin de combat</button><button data-r="long">Repos long</button></div>
+ <div class="row" style="margin-top:8px"><button class="alt" data-r="inter">Repos long interrompu</button><button class="alt" data-r="aventure">Nouvelle aventure</button></div></div>`}
+function vEclatsMJ(){$("#app").innerHTML=`<h2>Attribuer des Éclats</h2>`+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><b>${esc(c.name)}</b>
+ <p class="sm">Solde ${bal(c)} · dépensés ${c.spent} · <b>attribués au total ${c.tot}</b> (MJ seul)</p><div class="row"><input type="number" id="g_${i}" placeholder="+ Éclats"><button class="fix" data-g="${i}">Attribuer</button></div></div>`}).join("")}
+function vCreer(){$("#app").innerHTML=`<h2>Créer un pouvoir ou une capacité</h2><div class="card"><input id="cn" placeholder="Nom"><textarea id="cd" rows="3" placeholder="Description" style="margin-top:8px"></textarea>
+ <div class="row" style="margin-top:8px"><select id="cf">${Object.keys(FREQ).map(k=>`<option value="${k}">${FREQ[k]}</option>`).join("")}</select><input id="cm" type="number" min="1" max="10" value="1"></div>
+ <div class="row" style="margin-top:8px"><select id="cv"><option value="prive">Privé (au joueur)</option><option value="masque">Masqué (MJ seul)</option><option value="public">Public (toute la table)</option></select>
+ <select id="cp">${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select></div>
+ <button style="width:100%;margin-top:10px" id="cok">Ajouter</button><p class="sm" style="margin-top:6px">Gratuit pour le joueur. Fréquence + charges = cases à cocher remises à zéro par les repos.</p></div>`}
+function vJournal(){$("#app").innerHTML=`<h2>Journal global</h2><div class="card sm">${S.log.map(esc).join("<br>")||"—"}</div>`}
+/* Actions */
+function bind(){
+ on("[data-hc]",b=>b.onclick=()=>{const[i,s]=b.dataset.hc.split("|");if(s==="b")return hp(i,-2,true);hp(i,+s*+$("#n_"+i).value,false)});
+ on("[data-st]",b=>b.onchange=async()=>{const k=b.dataset.st;S.ch[S.me].st[k]=k==="t"?b.value:+b.value;await save();draw()});
+ on("[data-a]",b=>b.onchange=async()=>{const c=S.ch[S.me];c.arm=+b.value;c.dur=ARM[c.arm][1];await save("armure "+ARM[c.arm][0]);draw()});
+ on("[data-d]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.dur=Math.max(0,Math.min(ARM[c.arm][1],c.dur+ +b.dataset.d));await save();draw()});
+ on("[data-w]",b=>b.onclick=async()=>{const c=S.ch[S.me],i=+b.dataset.w;c.w[i]=c.w[i]?0:1;await save("Blessure "+WN[i]+(c.w[i]?" cochée":" retirée"));draw()});
+ on("[data-mw]",b=>b.onclick=async()=>{const[i,k]=b.dataset.mw.split("|"),c=S.ch[i];c.w[+k]=c.w[+k]?0:1;await save("Blessure "+WN[+k]+" ("+c.name+")","MJ");draw()});
+ on("[data-wsk]",b=>b.onchange=async()=>{S.ch[S.me].wsk[+b.dataset.wsk]=b.value;await save();draw()});
+ on("[data-sp]",b=>b.onclick=async()=>{const c=S.ch[S.me],k=b.dataset.sp,s=STEP(c,k);if(!s||bal(c)<s[1])return;c.spent+=s[1];c.sk[k]=s[0];c.hist.unshift(`−${s[1]} · ${k} → ${s[0]}`);await save(`dépense ${s[1]} Éclats : ${k} → ${s[0]}`,c.name);draw()});
+ on("[data-fs]",b=>b.onchange=async()=>{S.ch[S.me].fr[+b.dataset.fs].s=+b.value;await save();draw()});
+ on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],i=+b.dataset.fe;if(b.checked&&c.fr.filter(f=>f.e).length>=4){b.checked=false;return}c.fr[i].e=b.checked?1:0;await save();draw()});
+ on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e||c.pool.cur<f.s)return;c.pool.cur-=f.s;await save("Fragment activé : "+(f.n||"?")+" (−"+f.s+")",c.name);draw()});
+ on("[data-pp]",b=>b.onclick=async()=>{const c=S.ch[S.me],x=PC[c.pool.lvl];if(!x||bal(c)<x)return;c.spent+=x;c.pool.lvl++;c.pool.cur++;c.hist.unshift(`−${x} · pool d'activation ${c.pool.lvl}`);await save("dépense "+x+" Éclats : pool d'activation "+c.pool.lvl,c.name);draw()});
+ on("[data-sf]",b=>b.onclick=async()=>{const[k,i,w]=b.dataset.sf.split("|"),d=sb(S.ch[S.me],k,i);d[w]++;await save();draw()});
+ on("[data-sy]",b=>b.onclick=async()=>{const[k,i]=b.dataset.sy.split("|"),c=S.ch[S.me],d=sb(c,k,i),x=d.l?2:1;if(bal(c)<x||(d.l?d.u<5:d.f<3))return;c.spent+=x;d.l++;d.u=0;const n=(d.l===1?"Maîtrise ":"Expertise ")+SUB[k][i];c.hist.unshift(`−${x} · ${n}`);await save("dépense "+x+" Éclats : "+n,c.name);draw()});
+ on("[data-bn]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.bn.split("|"),c=S.ch[i];c.bon[k]=Math.max(-5,Math.min(5,(c.bon[k]||0)+ +d));await save("bonus MJ "+k+" "+(c.bon[k]>0?"+":"")+c.bon[k]+" → "+c.name,"MJ");draw()});
+ on("[data-f]",b=>b.oninput=()=>{const p=b.dataset.f.split("."),c=S.ch[S.me];let o=c;for(let j=0;j<p.length-1;j++)o=o[p[j]];o[p[p.length-1]]=b.value;clearTimeout(window._t);window._t=setTimeout(()=>save(),600)});
+ on("[data-b]",b=>b.onclick=async()=>{const c=S.ch[S.me],id=b.dataset.b;
+  if(id==="endurance"){if(bal(c)<2||c.max>=30)return;c.spent+=2;c.max+=1;c.hist.unshift("−2 · Endurance max +1");await save("dépense 2 Éclats : Endurance max +1",c.name);return draw()}
+  const a=AV.find(x=>x[0]===id);if(bal(c)<a[3])return;c.spent+=a[3];c.av.push(id);c.hist.unshift(`−${a[3]} · ${a[1]}`);await save("dépense "+a[3]+" Éclats : "+a[1],c.name);draw()});
+ on("[data-u]",b=>b.onclick=async()=>{const[j,k]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];e.u=(+k<e.u)?+k:+k+1;await save();draw()});
+ on("[data-g]",b=>b.onclick=async()=>{const i=b.dataset.g,n=+$("#g_"+i).value;if(!n)return;S.ch[i].tot+=n;S.ch[i].hist.unshift("+"+n+" attribués");await save("+"+n+" Éclats à "+S.ch[i].name,"MJ");draw()});
+ const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("création « "+n+" » → "+S.ch[p].name,"MJ");S.tab="table";draw()};
+ on("[data-r]",b=>b.onclick=async()=>{const t=$("#rt").value,ids=t==="all"?Object.keys(S.ch):[t],k=b.dataset.r;
+  ids.forEach(i=>{const c=S.ch[i];c.ev.forEach(e=>{if(k==="combat"&&e.f==="combat")e.u=0;if(k==="long"&&(e.f==="combat"||e.f==="jour"))e.u=0;if(k==="aventure"&&e.f!=="aucune")e.u=0;
+   if(k==="inter"){if(e.f==="combat")e.u=0;if(e.f==="jour")e.u=Math.max(0,e.u-Math.floor(e.m/2))}});
+   if(k==="long")c.hp=c.max;if(k==="aventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
+  await save({combat:"fin de combat",long:"repos long",inter:"repos long interrompu",aventure:"nouvelle aventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"MJ");draw()})}
+load().then(draw);
+</script></body></html>
