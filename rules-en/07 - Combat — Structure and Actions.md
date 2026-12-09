@@ -27,7 +27,7 @@ Each position in this order belongs to the **side** of the participant who earne
 | ------ | ----- | ------ |
 | **Push / Pull** | Yes — Strength | Push back an adjacent enemy or move an object/ally |
 | **Help** | No | +1 Blood die on an ally's next roll |
-| **Fall back** | No | Leave melee without an opportunity attack |
+| **Fall back** | No | Disengage from melee (see [[#Melee Contact]]) |
 | **Restrain (Agility)** | Yes — Agility | On success: target's speed reduced to 0; attacks against it benefit from an advantage (-1 required success, with no further effect if the threshold is already at the minimum of 1 — see [[02 - Resolution System — The Blood]]); its own attacks suffer a disadvantage (+1 required success), except against the creature holding it (no penalty in that case). The target can spend an action to try to break free (Strength or Agility roll, their choice) |
 | Stabilize a fallen ally (Knowledge) | Yes — at least 1 success required (the GM may adjust this threshold) | In physical contact, on an ally with a Critical Wound — stabilizes/revives, see [[19 - Death, Critical Wound and Stabilization]] |
 | Ready an action | No | Prepare an action with a specific trigger; if it doesn't trigger, the action is lost at the start of the turn |
@@ -35,6 +35,15 @@ Each position in this order belongs to the **side** of the participant who earne
 | **Change weapon/equipment** | No | Change main weapon or equipment (weapon, shield) during combat — an action like any other: free if it is the turn's main action, **2 HP** if it is the extra action (same rule as any other action, see table above), except drawing a weapon already in hand (always free) — see [[13 - Combat Styles]] for the associated universal rules |
 
 The sub-domains used by these actions (Intimidation, Restrain, Medicine) fall under the [[11 - Sub-domains, Mastery and Expertise]] system.
+
+## Melee Contact
+
+In melee, a fighter adjacent to an enemy may move, provided they stay adjacent to each of the enemies they are in contact with.
+
+- **Disengaging** (**Fall back**, as an action or extra action) allows them to leave.
+- A single disengagement applies to **all** enemies, and the fighter can no longer be blocked until the end of the turn.
+- **Forced movement** disengages.
+- A **prone or neutralized** enemy holds no one back.
 
 ## Attack
 
