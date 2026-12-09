@@ -58,6 +58,7 @@ nav button{font-size:13px;flex:1 0 auto;min-width:0;padding:0 20px;white-space:n
 .pip{display:inline-block;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);margin:3px}.pip.f{background:var(--gold)}
 .ag{margin-bottom:14px}.ag:last-child{margin-bottom:0}.ag h4{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);opacity:.9}.ac{padding:8px 0;border-top:1px solid rgba(128,128,128,.22)}.ag h4+.ac{border-top:0}.an{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ad{font-size:13px;opacity:.82;margin-top:2px;line-height:1.4}
 details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gold);padding:6px 0}
+#rf svg{display:block;margin:0 auto}#rf.spin svg{animation:rfspin .7s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 .toast{position:fixed;bottom:76px;left:12px;right:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;z-index:9}
 .toast button{min-height:34px;background:var(--gold);border:0}
 
@@ -86,7 +87,7 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gol
 .wic{color:#7b7e88;opacity:.6}.wic.on{opacity:1}.wic.on.w0{color:#5fb36e}.wic.on.w1{color:#e8933b}.wic.on.w2{color:#e0584c}
 .wmi{display:inline-block;vertical-align:-5px;width:26px;height:26px;margin-right:9px}.wmi svg{width:26px;height:26px;display:block}.gtag{margin-left:2px}
 </style></head><body>
-<header><h1><span id="logo"></span>Kleos</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<header><h1><span id="logo"></span>Kleos</h1><span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
 "use strict";
@@ -214,6 +215,7 @@ const originCard=c=>{const o=c.origin,t=ORI[o.o];
 function confirmBox(title,html,yes,fn){const m=$("#modal");m.innerHTML=`<div class="card"><b>${title}</b><p style="margin-top:8px">${html}</p><div class="row" style="margin-top:10px"><button class="alt" id="cn">Cancel</button><button id="cy">${yes}</button></div></div>`;m.style.display="flex";
  m.onclick=e=>{if(e.target===m||e.target.id==="cn")m.style.display="none";if(e.target.id==="cy"){m.style.display="none";fn()}}}
 function msg(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast" style="background:var(--blood);color:#fff"><span>${esc(t)}</span></div>`;tt=setTimeout(()=>$("#toast").innerHTML="",4500)}
+function info(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(t)}</span></div>`;tt=setTimeout(()=>$("#toast").innerHTML="",2200)}
 const CASH_MAX=1e12;
 const cashTx=n=>{n=Math.max(0,Math.floor(+n)||0);const t=Math.floor(n/1e4),m=Math.floor(n%1e4/100),d=n%100,p=[];if(t)p.push(t+" talent"+(t>1?"s":""));if(m)p.push(m+" mina"+(m>1?"s":""));if(d||!p.length)p.push(d+" drachma"+(d===1?"":"s"));return p.join(" · ")};
 const newChar=n=>({name:n,hp:10,max:10,temp:0,arm:0,dur:0,w:[0,0,0],wsk:["Strength","Strength","Strength"],
@@ -346,7 +348,7 @@ function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ 
  const k=S.role+"|"+(S.spy||"")+"|"+S.tab,a=e0.querySelector(".on");
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
-function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
+function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#rf").style.display=S.me&&!S.force?"inline-block":"none";$("#rf").onclick=refreshNow;$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
  ({combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb"><span>Live sheet · <b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const perkCard=c=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id)),g=gpFor(S.me).filter(x=>!hasF(x));
@@ -638,10 +640,8 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;g.to=b.value;await saveGP("GM perk “"+g.n+"” → "+gpWho(g.to));draw()});
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this perk?",`“${esc(g.n)}” will disappear from the Perks list of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
- on("[data-fpull]",b=>b.onclick=async()=>{if(saving||window._pend)return msg("A save is in progress. Try again in a moment.");
-  saving++;let ok=false;try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
-   if(ch){for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;ok=true}}catch(e){console.error(e)}finally{saving--}
-  fpMsg=ok?"Reloaded from the server at "+tnow()+".":"Could not reach the server. Your screen was not changed.";const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-fpull]",b=>b.onclick=async()=>{const r=await pull();if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();
+  fpMsg=r?"Reloaded from the server at "+tnow()+".":"Could not reach the server. Your screen was not changed.";const y=scrollY;draw();scrollTo(0,y)});
  on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];f.u=Math.min(f.s,+n);await save();draw()});
  on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fe];if(b.checked&&f.o!=="artifact"&&c.fr.filter(x=>x.e&&x.o!=="artifact").length>=c.fs){b.checked=false;return msg("No free Fragment slot. Ask your GM to unlock one.")}f.e=b.checked?1:0;await save();draw()});
  on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);if(over&&c.max-over<1)return msg("Not enough max Endurance to force this Fragment: it can never drop below 1.");
@@ -685,6 +685,16 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
   if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
   await save({combat:"end of combat",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"GM");draw()})}
 $("#logo").innerHTML=emblem(30,1);
+/* Refresh now: take the server version of everything (also used by the Server card) */
+async function pull(){if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;
+ try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
+  if(!ch)return false;for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;
+  if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off)){kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");return"kick"}
+  if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null;return"kick"}
+  return true}catch(e){console.error(e);return false}finally{saving--;S.pulling=0}}
+async function refreshNow(){const b=$("#rf");if(!b||b.classList.contains("spin"))return;b.classList.add("spin");let r;try{r=await pull()}finally{b.classList.remove("spin")}
+ if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();if(!r)return msg("Could not reach the server. Your screen was not changed.");
+ const open=[...document.querySelectorAll("details")].map(d=>d.open),y=scrollY;draw();document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});scrollTo(0,y);if(!$("#un"))info("Up to date · "+tnow())}
 async function poll(){if(!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
