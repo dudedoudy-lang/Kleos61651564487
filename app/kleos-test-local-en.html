@@ -16,6 +16,7 @@ main{padding:12px 14px;max-width:760px;margin:auto}
 .card{background:linear-gradient(var(--gold),var(--gold)) top left/14px 1px no-repeat,linear-gradient(var(--gold),var(--gold)) top left/1px 14px no-repeat,linear-gradient(var(--gold),var(--gold)) bottom right/14px 1px no-repeat,linear-gradient(var(--gold),var(--gold)) bottom right/1px 14px no-repeat,var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--gold2);background:linear-gradient(#dcb85f,#b98f38);color:#1b1409;font-weight:600;border-radius:8px;cursor:pointer}
 button.alt{background:transparent;color:var(--gold);font-weight:400}button:disabled{opacity:.4}
+.scr{max-height:260px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:4px}
 input,select,textarea{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0b0c0f;color:var(--ink);width:100%}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
 .big{font-size:44px;font-weight:700;color:var(--gold);line-height:1}
@@ -113,8 +114,11 @@ const store=(()=>{
   api:true,
   adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
-  async set(k,v){try{let body,nl;
-   if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true;body={changed,removed}}
+  async set(k,v,full){try{let body,nl;
+   if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];
+    if(full){snapP=null;snapT=0;await snap();for(const i in v)changed[i]=v[i];if(raw.kch)for(const i in JSON.parse(raw.kch))if(!(i in nl))removed.push(i)}
+    else{for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true}
+    body={changed,removed}}
    else body={value:v};
    if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
    if(k==="kch")last.kch=nl;snapP=null;snapT=0;return true}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.");return false}}}})();
@@ -234,7 +238,7 @@ let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
 async function save(msg,who){S.rev=(S.rev||0)+1;saving++;try{await save0(msg,who)}finally{saving--}}
-async function save0(msg,who){if(msg)S.log.unshift([Date.now(),S.spy?"GM":(who||S.ch[S.me]?.name||"GM"),S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg]);
+async function save0(msg,who){if(S.dead||!(await alive(true)))return;if(msg)S.log.unshift([Date.now(),S.spy?"GM":(who||S.ch[S.me]?.name||"GM"),S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg]);
  S.log=S.log.slice(0,250);await store.set("kch",S.ch);await store.set("klog",S.log)}
 let snap=null,tt=null;
 const tnow=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
@@ -288,13 +292,22 @@ const saveAcc=()=>{S.rev=(S.rev||0)+1;return store.set("kacc",ACC.u)};
 async function hashPw(u,p){const t=u+"|kleos|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const ch of t)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return "f"+h.toString(16)}}
 const genPw=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let r="";for(const x of crypto.getRandomValues(new Uint32Array(8)))r+=a[x%a.length];return r};
 const okUser=u=>/^[a-z0-9_.-]{3,20}$/.test(u),okPw=p=>p.length>=8;
-let loginMsg="",accMsg="";
+let loginMsg="",accMsg="",fpMsg="";
+const SES="kleos_session";
+const remember=(u,a,keep)=>{try{let t=Date.now();if(keep){const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&o.u===u&&o.t)t=o.t}localStorage.setItem(SES,JSON.stringify({u,h:a.h,t}))}catch(e){}};
+const forget=()=>{try{localStorage.removeItem(SES)}catch(e){}};
+function resume(){let o=null;try{o=JSON.parse(localStorage.getItem(SES)||"null")}catch(e){}if(!o)return;const a=ACC.u[o.u];
+ if(!a||a.h!==o.h||a.off||!(Date.now()-o.t<864e5)||(a.id!=="mj"&&!S.ch[a.id])){forget();return}
+ S.user=o.u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must}
+function kick(m){S.dead=true;forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;loginMsg=m;$("#modal").style.display="none";$("#toast").innerHTML="";draw()}
+async function alive(fresh){if(S.role!=="player"||!S.user)return true;let ac=null;try{if(fresh)store.fresh();ac=await store.get("kacc")}catch(e){return true}
+ if(!ac)return true;ACC.u=ac;const a=ac[S.user];if(a&&!a.off)return true;kick(a?"Your account was disabled by the GM.":"Your account no longer exists.");return false}
 const pwForm=forced=>`<div class="card">${forced?`<p class="sm" style="margin-bottom:8px">Your password was set by the GM. Choose your own to continue.</p>`:`<input id="pw0" type="password" placeholder="Current password" autocomplete="current-password" style="margin-bottom:8px">`}<input id="pw1" type="password" placeholder="New password (8 characters minimum)" autocomplete="new-password"><input id="pw2" type="password" placeholder="Repeat new password" autocomplete="new-password" style="margin-top:8px"><button id="pwgo" style="width:100%;margin-top:10px">Save password</button><p class="sm" id="pwmsg" style="margin-top:8px"></p></div>`;
-function bindPw(forced){$("#pwgo").onclick=async()=>{const u=S.user,a=ACC.u[u],p1=$("#pw1").value,p2=$("#pw2").value,m=$("#pwmsg");
+function bindPw(forced){$("#pwgo").onclick=async()=>{if(!(await alive(true)))return;const u=S.user,a=ACC.u[u],p1=$("#pw1").value,p2=$("#pw2").value,m=$("#pwmsg");
  if(!forced&&a.h!==await hashPw(u,$("#pw0").value))return m.textContent="Current password is wrong.";
  if(!okPw(p1))return m.textContent="8 characters minimum.";if(p1!==p2)return m.textContent="The two passwords differ.";
  const h=await hashPw(u,p1);if(h===a.h)return m.textContent="Choose a password different from the current one.";
- a.h=h;a.must=0;await saveAcc();if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
+ a.h=h;a.must=0;await saveAcc();remember(u,a,!forced);if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
 function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(120)}<div style="letter-spacing:.3em;color:var(--gold);margin-top:6px">ΚΛΕΟΣ</div></div><h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
  $("#ggo").onclick=async()=>{const u=$("#gu").value.trim().toLowerCase(),p=$("#g1").value,m=$("#gmsg");
   if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(!okPw(p))return m.textContent="8 characters minimum.";if(p!==$("#g2").value)return m.textContent="The two passwords differ.";
@@ -307,10 +320,10 @@ function login(){$("#nav").innerHTML="";$("#who").textContent="";if(!Object.valu
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
   if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
   if(a.id!=="mj"&&!S.ch[a.id]){loginMsg="No character sheet is linked to this account. Ask the GM.";return login()}
-  loginMsg="";S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;draw()};
+  loginMsg="";S.dead=false;S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;if(!a.must)remember(u,a);draw()};
  $("#lgo").onclick=go;["lu","lp"].forEach(i=>$("#"+i).onkeydown=e=>{if(e.key==="Enter")go()})}
 function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),free=Object.keys(S.ch).filter(i=>!Object.values(ACC.u).some(a=>a.id===i));
- $("#app").innerHTML=(accMsg?`<div class="card own">${accMsg}</div>`:"")+fh("ac_pl","Player accounts",rows.length,1)+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+"</details>"+
+ $("#app").innerHTML=(accMsg?`<div class="card own">${accMsg}</div>`:"")+fh("ac_pl","Player accounts",rows.length,1)+'<p class="sm" style="margin-bottom:6px">Disable logs the player out within a few seconds. Nothing more from them is saved, so your version stays.</p>'+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+"</details>"+
  (free.length?fh("ac_fr","Sheets without an account",free.length,1)+free.map(i=>`<div class="card"><b>${esc(S.ch[i].name)}</b><div class="sm">No account linked</div><div class="row" style="margin-top:8px"><button class="alt" data-fd="${i}">Delete sheet</button></div></div>`).join("")+"</details>":"")+
  fh("ac_new","New account",undefined,1)+`<div class="card"><input id="nu" placeholder="Username (3–20: a–z, 0–9, . _ -)" autocapitalize="none"><select id="nc" style="margin-top:8px"><option value="">New character sheet</option>${free.map(i=>`<option value="${i}">Existing sheet: ${esc(S.ch[i].name)}</option>`).join("")}</select><input id="nn" placeholder="Character name (for a new sheet)" style="margin-top:8px"><input id="np" value="${genPw()}" style="margin-top:8px"><p class="sm" style="margin-top:6px">Provisional password: the player must replace it at first login.</p><button id="nok" style="width:100%;margin-top:8px">Create account</button><p class="sm" id="nmsg" style="margin-top:8px"></p></div></details>`+fh("ac_pw","My GM password")+pwForm(false)+"</details>";
  accMsg="";bindPw(false);
@@ -334,7 +347,7 @@ function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ 
  const k=S.role+"|"+(S.spy||"")+"|"+S.tab,a=e0.querySelector(".on");
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
-function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#exit").onclick=()=>{S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
+function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
  ({combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb"><span>Live sheet · <b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const perkCard=c=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id)),g=gpFor(S.me).filter(x=>!hasF(x));
@@ -350,7 +363,7 @@ const perkSections=c=>{const pw=c.ev.filter(e=>e.v!=="hidden"),it=eqF(c),g=gpFor
 const avChips=(c,i)=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id));return u.map(id=>{const a=AV.find(x=>x[0]===id),n=c.av.filter(x=>x===id).length;return a[4]?`<span class="chip pu ${c.pu[id]?"used":""}" role="button" data-pu="${id}|${i||S.me}">${esc(a[1])} · ${a[4]}${c.pu[id]?" ✕":""}</span>`:`<span class="chip">${esc(a[1])}${n>1?" ×"+n:""}</span>`}).join("")||`<span class="sm">No perks purchased.</span>`};
 const lockNote=()=>canSpend()?"":`<p class="sm" style="margin:8px 2px"><span class="tag m">Locked</span> Shard spending is locked. Your GM unlocks it when it's time to spend.</p>`;
 const spendCard=()=>`<div class="card"><div class="row"><div><b>Shard spending</b> ${S.cfg.spend?'<span class="tag">Open</span>':'<span class="tag m">Locked</span>'}<div class="sm" style="margin-top:2px">${S.cfg.spend?"Players can spend and undo. Locking makes purchases final.":"Players cannot spend Shards."}</div></div><button class="fix ${S.cfg.spend?"alt":""}" data-lock="1" style="min-width:132px">${S.cfg.spend?"Lock spending":"Unlock spending"}</button></div></div>`;
-const ledHtml=(c,i,gm)=>c.led.slice(0,gm?10:8).map(e=>{const w=undoWhy(c,e),off=!!w||!canSpend();return `<div class="sk"><span>${esc(e.l)}<br><span class="sm">${e.x} S · ${e.t}${w?" · "+esc(w):""}</span></span><button class="alt" data-un="${i}|${e.n}" ${off?"disabled":""}>Undo</button></div>`}).join("")||'<p class="sm">No purchases to undo.</p>';
+const ledHtml=(c,i,gm)=>c.led.slice(0,gm?10:40).map(e=>{const w=undoWhy(c,e),off=!!w||!canSpend();return `<div class="sk"><span>${esc(e.l)}<br><span class="sm">${e.x} S · ${e.t}${w?" · "+esc(w):""}</span></span><button class="alt" data-un="${i}|${e.n}" ${off?"disabled":""}>Undo</button></div>`}).join("")||'<p class="sm">No purchases to undo.</p>';
 const skRows=(c,mj,i)=>skl(c).map(k=>{const b=c.bon[k]||0,tags=c.w.map((x,j)=>x&&c.wsk[j]===k?`<span class="tag m">−${j+1} ${WN[j]}</span>`:"").join(" ");
  return `<div class="sk sr${mj?"":" ro"}"><span class="rl" data-rule="${k.startsWith("Style")?"sk_Style":"sk_"+k}" role="button">${k} ${tags} ${b?`<span class="tag">${b>0?"+":""}${b} GM bonus</span>`:""} ${c.pm[k]?`<span class="tag m">−${c.pm[k]} permanent</span>`:""}${k==="Talent"&&c.origin.o?" <span class='sm'>· "+ORI[c.origin.o][1]+"</span>":""}<br><span class="sm">base ${c.sk[k]}${k==="Instinct"?` · initiative +${eff(c,k)}`:""}</span></span>
  <span><b>${eff(c,k)}</b></span>${mj?`<span style="text-align:right"><span class="sm">bonus</span> <button class="alt" data-bn="${i}|${k}|-1">−</button><button class="alt" data-bn="${i}|${k}|1">+</button><br><span class="sm">perm. malus</span> <button class="alt" data-pm="${i}|${k}|-1">−</button><button class="alt" data-pm="${i}|${k}|1">+</button></span>`:""}</div>`}).join("");
@@ -388,15 +401,15 @@ function vShards(){if(S.role==="mj"&&!S.spy)return vShardsGM();const c=S.ch[S.me
  <h2>Perks</h2>`+[0,1,2,3].map(cat=>`<details class="pkc" data-pk="${cat}" ${S.pk[cat]?"open":""}><summary>${cat?"Category "+cat:"Repeatable"}<span class="pkn">${cat?AV.filter(a=>a[2]===cat&&c.av.includes(a[0])).length+" / "+AV.filter(a=>a[2]===cat).length:""}</span></summary><div class="pkb">`+AV.filter(a=>a[2]===cat).map(a=>{
   const has=c.av.filter(x=>x===a[0]).length,ok=canSpend()&&bal(c)>=a[3]&&(a[5]==="multi"||!has)&&(!a[6]||c.av.includes(a[6]));
   return `<div class="sk ${has&&cat?"own":""}"><span style="display:flex;align-items:center;gap:8px">${cat?owned(has):""}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${a[1]} ${a[4]?`<span class="tag">${a[4]}</span>`:""}</summary><span class="sm">${PD[a[0]]||""}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")+(cat===0?repRows(c):"")+"</div></details>").join("")+
- `<h2>Recent purchases</h2><div class="card">${ledHtml(c,S.me,false)}<p class="sm" style="margin-top:6px">Undo refunds the Shards and removes the benefit. Only the latest step of each can be undone. Purchases become final when the GM locks spending.</p></div><h2>History</h2><div class="card sm">${c.hist.slice(0,15).map(esc).join("<br>")||"—"}</div>`}
+ `<h2>Recent purchases</h2><div class="card"><div class="scr" id="scl">${ledHtml(c,S.me,false)}</div><p class="sm" style="margin-top:6px">Undo refunds the Shards and removes the benefit. Only the latest step of each can be undone. Purchases become final when the GM locks spending.</p></div><h2>History</h2><div class="card sm"><div class="scr" id="sch">${c.hist.map(esc).join("<br>")||"—"}</div></div>`}
 const evHtml=(c,all)=>(all?c.ev:c.ev.filter(e=>e.v!=="hidden")).map(e=>{const j=c.ev.indexOf(e);return `<div class="card"><b>${esc(e.n)}</b> <span class="tag">${FREQ[e.f]}</span> ${e.v!=="private"?`<span class="tag">${e.v}</span>`:""}<p class="sm">${esc(e.d)}</p>
  <div class="row" style="justify-content:flex-start">${Array.from({length:e.m},(_,k)=>`<button class="chk fix ${k<e.u?"on":""}" data-u="${j}|${k}">${k<e.u?"✕":""}</button>`).join("")}</div></div>`}).join("");
 function vPowers(){const c=S.ch[S.me],nq=c.fr.filter(f=>f.e&&f.o!=="artifact").length;
  $("#app").innerHTML=`<h2>Fragments ${I("frag")}</h2><div class="card" style="text-align:center"><div class="sm">Activation pool</div><div class="big" style="font-size:64px">${c.pool.cur}<span class="sm" style="font-size:22px"> / ${c.pool.lvl}</span></div><div>${Array.from({length:c.pool.lvl},(_,k)=>`<span class="pip ${k<c.pool.cur?"f":""}"></span>`).join("")}</div><div class="sm" style="margin-top:6px">Fragment slots ${nq} / ${c.fs}</div></div>`+
- (c.fr.map((f,i)=>{const art=f.o==="artifact",full=!art&&!f.e&&nq>=c.fs;return `<div class="card"><b>${esc(f.n)}</b> <span class="tag">${f.o}</span>${art?' <span class="tag">no slot</span>':""}
+ (c.fr.map((f,i)=>{const art=f.o==="artifact",full=!art&&!f.e&&nq>=c.fs,fno=c.pool.cur<f.u&&c.max-(f.u-c.pool.cur)<1;return `<div class="card"><b>${esc(f.n)}</b> <span class="tag">${f.o}</span>${art?' <span class="tag">no slot</span>':""}
  ${f.s>1?`<div class="stg"><span class="sm">Stage</span>${Array.from({length:f.s},(_,k)=>`<button class="alt ${k+1===f.u?"on":""}" data-fu="${i}|${k+1}">${k+1}</button>`).join("")}</div>`:`<div class="stg"><span class="tag">Stage 1</span></div>`}
  <p class="sm">${esc(f.lv[f.u-1])||"—"}</p><div class="row" style="margin-top:8px">
- <label class="fix"><input type="checkbox" style="width:auto" data-fe="${i}" ${f.e?"checked":""} ${full?"disabled":""}> equipped${full?' <span class="sm">· slots full</span>':""}</label><button class="fix" data-fa="${i}" ${f.e?"":"disabled"}>${c.pool.cur>=f.u?"Activate −"+f.u:"Force −"+f.u}</button></div></div>`}).join("")||`<p class="sm">No Fragments yet.</p>`)+
+ <label class="fix"><input type="checkbox" style="width:auto" data-fe="${i}" ${f.e?"checked":""} ${full?"disabled":""}> equipped${full?' <span class="sm">· slots full</span>':""}</label><button class="fix" data-fa="${i}" ${f.e&&!fno?"":"disabled"}>${c.pool.cur>=f.u?"Activate −"+f.u:fno?"Can't force":"Force −"+f.u}</button></div>${fno&&f.e?`<p class="sm" style="margin-top:6px">Not enough max Endurance left to force it (it can never drop below 1).</p>`:""}</div>`}).join("")||`<p class="sm">No Fragments yet.</p>`)+
  `<h2>Powers and abilities</h2>`+(evHtml(c)||`<p class="sm">No powers yet. The GM can add some.</p>`)}
 const SZ={"0.5":"Small 0.5","1":"Standard 1","2":"Bulky 2","3":"Heavy 3"};
 const EQN={r:"Right hand",l:"Left hand",a:"Artifact"};
@@ -433,6 +446,7 @@ function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[
  `<h2>Rests (GM only)</h2><div class="card"><select id="rt"><option value="all">Whole table</option>${ids.map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select>
  <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="long">Long rest</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-r="inter">Interrupted long rest</button><button class="alt" data-r="adventure">New adventure</button></div></div>`+
+ fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpush="1" style="width:100%">Force server update</button><p class="sm" style="margin-top:6px">Replaces everything on the server (sheets, log, accounts, settings) with what this screen shows. Use it when the server and your screen disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div></details>`+
  balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Accounts tab.</div>')+
  ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -625,9 +639,13 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;g.to=b.value;await saveGP("GM perk “"+g.n+"” → "+gpWho(g.to));draw()});
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this perk?",`“${esc(g.n)}” will disappear from the Perks list of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
+ on("[data-fpush]",b=>b.onclick=()=>confirmBox("Force the server update?","This replaces <b>everything on the server</b> (sheets, log, accounts, settings) with what this screen shows. Anything a player changed since your last refresh will be lost.","Replace the server",async()=>{
+  saving++;S.rev=(S.rev||0)+1;let good=false;try{S.log.unshift([Date.now(),"GM","Server update forced by the GM"]);S.log=S.log.slice(0,250);
+   good=!!(await store.set("kch",S.ch,true)&&await store.set("klog",S.log)&&await store.set("kcfg",S.cfg)&&await store.set("kacc",ACC.u)&&(!S.bal||await store.set("kbal",S.bal)))}finally{saving--}
+  fpMsg=good?"Server updated at "+tnow()+".":"Could not update everything. Try again.";draw()}));
  on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];f.u=Math.min(f.s,+n);await save();draw()});
  on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fe];if(b.checked&&f.o!=="artifact"&&c.fr.filter(x=>x.e&&x.o!=="artifact").length>=c.fs){b.checked=false;return msg("No free Fragment slot. Ask your GM to unlock one.")}f.e=b.checked?1:0;await save();draw()});
- on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);
+ on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);if(over&&c.max-over<1)return msg("Not enough max Endurance to force this Fragment: it can never drop below 1.");
   const go=async()=>{c.pool.cur=Math.max(0,c.pool.cur-lv);if(over){c.max=Math.max(1,c.max-over);c.hp=Math.min(c.hp,c.max)}await save("Fragment "+(over?"FORCED":"activated")+": "+(f.n||"?")+" (Stage "+lv+", −"+lv+(over?", −"+over+" max Endurance":"")+")",c.name);draw()};
   if(!over)return go();
   confirmBox("Force the Fragment?",`Your pool only has ${c.pool.cur} point(s) left and “${esc(f.n)}” at Stage ${lv} costs ${lv}. Forcing it <b>permanently removes ${over} max Endurance</b> (${c.max} → ${Math.max(1,c.max-over)}). Recovering each point later costs 2 Shards.`,"Force it (−"+over+" max Endurance)",go)});
@@ -674,11 +692,12 @@ async function poll(){if(!S.me||S.force||saving||window._pend||document.hidden||
  if((S.rev||0)!==r||saving||window._pend||!ch)return;
  for(const i in ch)norm(ch[i]);store.adopt("kch",ch);
  if(ac)ACC.u=ac;
+ if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off))return kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");
  if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg))return;
  S.ch=ch;S.log=lg||[];S.cfg=cf;if(bl)S.bal=bl;if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null}
  const open=[...document.querySelectorAll("details")].map(d=>d.open),y=window.scrollY;draw();document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});window.scrollTo(0,y)}
 (()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
  if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();
 document.addEventListener("click",e=>{if(innerWidth>=800||e.target.closest("button,a,select,input,textarea,label,summary,[role=button],[data-rule],[data-perk],#modal,header,nav,.toast,.chip"))return;const h=$("header"),n=$("nav");if(!h||!n||!S.me)return;const hide=!h.classList.contains("hid");h.classList.toggle("hid",hide);n.classList.toggle("hid",hide)});
-load().then(()=>{draw();setInterval(()=>poll().catch(()=>{}),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
+load().then(()=>{resume();draw();setInterval(()=>poll().catch(()=>{}),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
 </script></body></html>
