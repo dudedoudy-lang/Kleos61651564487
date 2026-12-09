@@ -425,8 +425,8 @@ function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
  <p class="sm" style="margin:6px 0">Armor ${ARM[c.arm][0]} (abs. ${absorb(c)}) · Wounds: ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"none"} · Shards ${bal(c)} · ${c.av.length} perks</p>
  <button class="alt" style="width:100%;margin-bottom:10px" data-spy="${i}">Open live sheet ▸</button>${hpCtl(i)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${miniCtl("temp",i,"Temp HP",c.temp)}${miniCtl("dur",i,"Armor",ARM[c.arm][1]?c.dur+"/"+ARM[c.arm][1]:"—")}${miniCtl("sd",i,"Shield",c.sd||0,!c.av.includes("boucliers"))}</div><div class="row" style="margin-top:10px">${[0,1,2].map(k=>`<button class="chk fix ${c.w[k]?"on":""}" data-mw="${i}|${k}">${k+1}</button>`).join("")}<span class="sm">Wound boxes</span></div></div></details>`}).join("")}
-function vShardsGM(){$("#app").innerHTML=spendCard()+`<h2>Award Shards</h2>`+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><b>${esc(c.name)}</b>
- <p class="sm">Balance ${bal(c)} · spent ${c.spent} · <b>total awarded ${c.tot}</b> (GM only)</p><div class="row"><input type="number" id="g_${i}" placeholder="+ Shards"><button class="fix" data-g="${i}">Award</button></div></div>`}).join("")}
+function vShardsGM(){$("#app").innerHTML=spendCard()+`<h2>Award or remove Shards</h2>`+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card"><b>${esc(c.name)}</b>
+ <p class="sm">Balance ${bal(c)} · spent ${c.spent} · <b>total awarded ${c.tot}</b> (GM only)</p><input type="number" id="g_${i}" inputmode="numeric" min="1" step="1" placeholder="Shards"><div class="row" style="margin-top:8px"><button data-g="${i}|1">+ Award</button><button data-g="${i}|-1">− Remove</button></div></div>`}).join("")}
 function vCreate(){$("#app").innerHTML=`<h2>Create a power or ability</h2><div class="card"><input id="cn" placeholder="Name"><textarea id="cd" rows="3" placeholder="Description" style="margin-top:8px"></textarea>
  <div class="row" style="margin-top:8px"><select id="cf">${Object.keys(FREQ).map(k=>`<option value="${k}">${FREQ[k]}</option>`).join("")}</select><input id="cm" type="number" min="1" max="10" value="1"></div>
  <div class="row" style="margin-top:8px"><select id="cv"><option value="private">Private (player only)</option><option value="hidden">Hidden (GM only)</option><option value="public">Public (whole table)</option></select>
@@ -629,7 +629,11 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-lock]",b=>b.onclick=()=>{const go=async()=>{const was=S.cfg.spend;S.cfg.spend=was?0:1;if(was)Object.values(S.ch).forEach(c=>c.led=[]);S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}await save("Shard spending "+(was?"locked — purchases are final":"unlocked"),"GM");draw()};
   if(S.cfg.spend)confirmBox("Lock spending?","Purchases made so far become <b>final</b>: nobody can undo them afterwards.","Lock and make final",go);else go()});
  on("[data-u]",b=>b.onclick=async()=>{const[j,k]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];e.u=(+k<e.u)?+k:+k+1;await save();draw()});
- on("[data-g]",b=>b.onclick=async()=>{const i=b.dataset.g,n=+$("#g_"+i).value;if(!n)return;S.ch[i].tot+=n;S.ch[i].hist.unshift("+"+n+" awarded");await save("+"+n+" Shards to "+S.ch[i].name,"GM");draw()});
+ on("[data-g]",b=>b.onclick=async()=>{const[i,sg]=b.dataset.g.split("|"),c=S.ch[i];if(!c)return;const inp=$("#g_"+i),raw=inp.value.trim(),add=sg==="1";
+  if(!/^\d{1,6}$/.test(raw)||+raw<1)return msg("Enter a whole number of at least 1.");
+  const n=+raw;if(!add&&n>bal(c))return msg(c.name+" has only "+bal(c)+" unspent Shard"+(bal(c)===1?"":"s")+" to remove.");
+  pre(i);c.tot+=add?n:-n;c.hist.unshift((add?"+"+n+" awarded":"−"+n+" removed by the GM"));
+  const m=(add?"+":"−")+n+" Shards "+(add?"to ":"from ")+c.name;await save(m,"GM");inp.value="";toast(m);draw()});
  const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("created “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
  on("[data-r]",b=>b.onclick=async()=>{const t=$("#rt").value,ids=t==="all"?Object.keys(S.ch):[t],k=b.dataset.r;
   ids.forEach(i=>{const c=S.ch[i];c.ev.forEach(e=>{if(k==="combat"&&e.f==="combat")e.u=0;if(k==="long"&&(e.f==="combat"||e.f==="day"))e.u=0;if(k==="adventure"&&e.f!=="none")e.u=0;
