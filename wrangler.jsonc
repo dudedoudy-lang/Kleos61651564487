@@ -1,0 +1,37 @@
+// Cloudflare deployment for Kleos (site + storage API + daily keep-alive).
+//
+// ONE-TIME SETUP
+// 1. Supabase (project "kleos", Tokyo): SQL Editor > run supabase/schema.sql (already applied if the
+//    project was created for you). Project Settings > API Keys: copy the SECRET key. Never put it in the page.
+// 2. Cloudflare: Workers & Pages > Create > Import a repository (GitHub) > pick this repo.
+//    Build command: (empty)   Deploy command: npx wrangler deploy   Root directory: /
+// 3. SUPABASE_URL is set below (vars). In the new Worker: Settings > Variables and Secrets, add
+//      SUPABASE_SERVICE_KEY   (type: Secret)  the secret key
+//    then redeploy. Open the *.workers.dev address and create the GM account right away
+//    (the first visitor to the empty site becomes GM).
+// 4. Check: <address>/api/health answers {"ok":true}. Settings > Triggers shows the daily cron.
+//
+// Request limits: see LIMITS in worker/index.js. The "ratelimits" block below makes Cloudflare count them
+// (per visitor, per visitor for saves, whole site). If a deploy ever refuses that block, delete it:
+// the Worker then uses its own built-in counter with the same numbers.
+//
+// The cron below rewrites one row in Supabase every day, which keeps the free project from
+// being paused after 7 days of inactivity (that pause comes from Supabase, not Cloudflare).
+{
+  "name": "kleos",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./app",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/"]
+  },
+  "vars": { "SUPABASE_URL": "https://jdhhxoroodhbbrbxwudt.supabase.co" },
+  "ratelimits": [
+    { "name": "LIMIT_IP",    "namespace_id": "4101", "simple": { "limit": 300,  "period": 60 } },
+    { "name": "LIMIT_WRITE", "namespace_id": "4102", "simple": { "limit": 120,  "period": 60 } },
+    { "name": "LIMIT_ALL",   "namespace_id": "4103", "simple": { "limit": 1200, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
+}

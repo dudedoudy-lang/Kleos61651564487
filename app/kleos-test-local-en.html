@@ -83,8 +83,32 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gol
 <script>
 "use strict";
 /* Data layer: will be replaced by Supabase at deployment */
-const store={async get(k){try{return JSON.parse((await window.storage.get(k,true)).value)}catch(e){return null}},
- async set(k,v){try{await window.storage.set(k,JSON.stringify(v),true)}catch(e){console.error(e)}}};
+/* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
+const store=(()=>{
+ if(window.storage||!/^https?:$/.test(location.protocol))return{
+  async get(k){try{if(window.storage)return JSON.parse((await window.storage.get(k,true)).value);return JSON.parse(localStorage.getItem("kleos_"+k))}catch(e){return null}},
+  async set(k,v){try{if(window.storage)await window.storage.set(k,JSON.stringify(v),true);else localStorage.setItem("kleos_"+k,JSON.stringify(v))}catch(e){console.error(e)}},
+  adopt(){},fresh(){}};
+ const KEYS=["kch","klog","kbal","kacc","kcfg"],revs={},raw={},pend={};let last={},snapP=null,snapT=0,hold=0;
+ const bad=r=>{const e=new Error("HTTP "+r.status);e.status=r.status;if(r.status===429)hold=Date.now()+30000;return e};
+ /* one request serves a whole poll; only the data sets that changed come back */
+ const snap=()=>{if(snapP&&Date.now()-snapT<1500)return snapP;snapT=Date.now();
+  snapP=(async()=>{if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/snapshot?rev="+encodeURIComponent(JSON.stringify(revs)),{cache:"no-store"});if(!r.ok)throw bad(r);const j=await r.json();
+   for(const k of KEYS){if(j.revs[k]===undefined){delete revs[k];delete raw[k]}else{revs[k]=j.revs[k];if(j.data[k]!==undefined)raw[k]=JSON.stringify(j.data[k])}}})();
+  snapP.catch(()=>{snapT=0;snapP=null});return snapP};
+ return{
+  async get(k){await snap();if(raw[k]===undefined){delete pend[k];return null}
+   if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
+   return JSON.parse(raw[k])},
+  /* called when the page adopts what it just read: the baseline for "what did I change" */
+  adopt(k){if(k==="kch"&&pend.kch)last.kch=pend.kch},
+  fresh(){snapP=null;snapT=0},
+  async set(k,v){try{let body,nl;
+   if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return;body={changed,removed}}
+   else body={value:v};
+   if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
+   if(k==="kch")last.kch=nl;snapP=null;snapT=0}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.")}}}})();
 /* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
 const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["armleg","Light Armor",1,2],["messager","Messenger's Step",1,2,"1×/day"],
 ["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"1×/adventure"],["butin","Loot Sense",1,2,"1×/adventure"],
@@ -184,7 +208,7 @@ let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const ch=(await store.get("kch"))||{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")};
- for(const i in ch)norm(ch[i]);S.ch=ch;S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=(await store.get("kcfg"))||{spend:0}}
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch");S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=(await store.get("kcfg"))||{spend:0}}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
@@ -250,10 +274,12 @@ function bindPw(forced){$("#pwgo").onclick=async()=>{const u=S.user,a=ACC.u[u],p
 function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(120)}<div style="letter-spacing:.3em;color:var(--gold);margin-top:6px">ΚΛΕΟΣ</div></div><h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
  $("#ggo").onclick=async()=>{const u=$("#gu").value.trim().toLowerCase(),p=$("#g1").value,m=$("#gmsg");
   if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(!okPw(p))return m.textContent="8 characters minimum.";if(p!==$("#g2").value)return m.textContent="The two passwords differ.";
-  ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();draw()}}
+  try{store.fresh();await load()}catch(e){return m.textContent="Cannot reach the server."}
+  if(Object.values(ACC.u).some(a=>a.id==="mj"))return login();
+  ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();await save();draw()}}
 function login(){$("#nav").innerHTML="";$("#who").textContent="";if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
  $("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(132)}<div style="letter-spacing:.35em;color:var(--gold);margin-top:6px;font-size:18px">ΚΛΕΟΣ</div></div><h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
- const go=async()=>{const u=$("#lu").value.trim().toLowerCase(),a=ACC.u[u];
+ const go=async()=>{const u=$("#lu").value.trim().toLowerCase();try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
   if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
   loginMsg="";S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;draw()};
@@ -483,10 +509,10 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
   if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
   await save({combat:"end of combat",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"GM");draw()})}
 $("#logo").innerHTML=emblem(30,1);
-async function poll(){if(!S.me||S.force||saving||window._pend||$("#modal").style.display==="flex")return;
+async function poll(){if(!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const r=S.rev||0,ch=await store.get("kch"),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
- if((S.rev||0)!==r||saving||window._pend||!ch)return;
+ if((S.rev||0)!==r||saving||window._pend||!ch)return;store.adopt("kch");
  for(const i in ch)norm(ch[i]);
  if(ac)ACC.u=ac;
  if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg))return;
@@ -495,5 +521,5 @@ async function poll(){if(!S.me||S.force||saving||window._pend||$("#modal").style
 (()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
  if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();
 document.addEventListener("click",e=>{if(innerWidth>=800||e.target.closest("button,a,select,input,textarea,label,summary,[role=button],[data-rule],[data-perk],#modal,header,nav,.toast,.chip"))return;const h=$("header"),n=$("nav");if(!h||!n||!S.me)return;const hide=!h.classList.contains("hid");h.classList.toggle("hid",hide);n.classList.toggle("hid",hide)});
-load().then(()=>{draw();setInterval(poll,4000)});
+load().then(()=>{draw();setInterval(()=>poll().catch(()=>{}),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
 </script></body></html>
