@@ -114,10 +114,9 @@ const store=(()=>{
   api:true,
   adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
-  async set(k,v,full){try{let body,nl;
+  async set(k,v){try{let body,nl;
    if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];
-    if(full){snapP=null;snapT=0;await snap();for(const i in v)changed[i]=v[i];if(raw.kch)for(const i in JSON.parse(raw.kch))if(!(i in nl))removed.push(i)}
-    else{for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true}
+    for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true
     body={changed,removed}}
    else body={value:v};
    if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
@@ -446,7 +445,7 @@ function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[
  `<h2>Rests (GM only)</h2><div class="card"><select id="rt"><option value="all">Whole table</option>${ids.map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select>
  <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="long">Long rest</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-r="inter">Interrupted long rest</button><button class="alt" data-r="adventure">New adventure</button></div></div>`+
- fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpush="1" style="width:100%">Force server update</button><p class="sm" style="margin-top:6px">Replaces everything on the server (sheets, log, accounts, settings) with what this screen shows. Use it when the server and your screen disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div></details>`+
+ fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpull="1" style="width:100%">Reload from server</button><p class="sm" style="margin-top:6px">Replaces what this screen shows (sheets, log, accounts, settings) with what the server holds. Nothing on the server changes. Use it when your screen and the server disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div></details>`+
  balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Accounts tab.</div>')+
  ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -639,10 +638,10 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;g.to=b.value;await saveGP("GM perk “"+g.n+"” → "+gpWho(g.to));draw()});
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this perk?",`“${esc(g.n)}” will disappear from the Perks list of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
- on("[data-fpush]",b=>b.onclick=()=>confirmBox("Force the server update?","This replaces <b>everything on the server</b> (sheets, log, accounts, settings) with what this screen shows. Anything a player changed since your last refresh will be lost.","Replace the server",async()=>{
-  saving++;S.rev=(S.rev||0)+1;let good=false;try{S.log.unshift([Date.now(),"GM","Server update forced by the GM"]);S.log=S.log.slice(0,250);
-   good=!!(await store.set("kch",S.ch,true)&&await store.set("klog",S.log)&&await store.set("kcfg",S.cfg)&&await store.set("kacc",ACC.u)&&(!S.bal||await store.set("kbal",S.bal)))}finally{saving--}
-  fpMsg=good?"Server updated at "+tnow()+".":"Could not update everything. Try again.";draw()}));
+ on("[data-fpull]",b=>b.onclick=async()=>{if(saving||window._pend)return msg("A save is in progress. Try again in a moment.");
+  saving++;let ok=false;try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
+   if(ch){for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;ok=true}}catch(e){console.error(e)}finally{saving--}
+  fpMsg=ok?"Reloaded from the server at "+tnow()+".":"Could not reach the server. Your screen was not changed.";const y=scrollY;draw();scrollTo(0,y)});
  on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];f.u=Math.min(f.s,+n);await save();draw()});
  on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fe];if(b.checked&&f.o!=="artifact"&&c.fr.filter(x=>x.e&&x.o!=="artifact").length>=c.fs){b.checked=false;return msg("No free Fragment slot. Ask your GM to unlock one.")}f.e=b.checked?1:0;await save();draw()});
  on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);if(over&&c.max-over<1)return msg("Not enough max Endurance to force this Fragment: it can never drop below 1.");
