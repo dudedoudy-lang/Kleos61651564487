@@ -5,7 +5,8 @@
 //   SUPABASE_URL          e.g. https://xxxx.supabase.co            (plain variable)
 //   SUPABASE_SERVICE_KEY  the secret key (or legacy service_role)  (Secret, never in the repo)
 
-const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg"]); // the only data sets the site may touch
+const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg"]); // the data sets every visitor polls
+const SOLO = new Set(["klogarc"]);                              // archived session logs: read and written on request only, never part of the poll
 const ID = /^[A-Za-z0-9_-]{1,40}$/;                            // character ids
 const MAX_BODY = 1_000_000;                                   // bytes per request
 const PAGE = "/kleos-test-local-en.html";                      // served at "/"
@@ -60,7 +61,7 @@ async function must(res, what) {
 const upsert = (env, rows) =>
   sb(env, "kv?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
 
-const logical = (key) => (key.startsWith("kch/") ? "kch" : KEYS.has(key) ? key : null);
+const logical = (key, solo) => (key.startsWith("kch/") ? "kch" : KEYS.has(key) || (solo && SOLO.has(key)) ? key : null);
 
 // revision of every data set: latest update + number of rows (so deletions are noticed too)
 async function revisions(env) {
@@ -87,7 +88,7 @@ async function values(env, keys) {
   const res = await must(await sb(env, "kv" + url.search), "read");
   const out = {};
   for (const r of await res.json()) {
-    const k = logical(r.key);
+    const k = logical(r.key, true);
     if (!k) continue;
     if (k === "kch") (out.kch ||= {})[r.key.slice(4)] = r.value;
     else out[k] = r.value;
@@ -123,7 +124,7 @@ async function api(req, env, url) {
   }
 
   const m = path.match(/^\/api\/store\/([a-z]+)$/);
-  if (m && KEYS.has(m[1])) {
+  if (m && (KEYS.has(m[1]) || SOLO.has(m[1]))) {
     const key = m[1];
     if (req.method === "GET") {
       const v = await values(env, [key]);

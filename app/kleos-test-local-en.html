@@ -61,6 +61,11 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gol
 
 .pkc{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);overflow:hidden}.pkc>summary{display:flex;align-items:center;list-style:none;min-height:46px;padding:0 14px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);background:linear-gradient(180deg,#22232c,#17181d);cursor:pointer}.pkc>summary::-webkit-details-marker{display:none}.pkc>summary::after{content:"▾";margin-left:10px;color:var(--gold2);transition:transform .2s}.pkc[open]>summary{border-bottom:1px solid var(--gold2)}.pkc[open]>summary::after{transform:rotate(180deg)}.pkn{margin-left:auto;font-size:11px;letter-spacing:.04em;color:var(--ink);opacity:.75}.pkb{padding:2px 12px 8px}
 .pkc>summary.tbs{text-transform:none;letter-spacing:.02em;font-size:17px;font-weight:600;gap:10px}.tbn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tbs .pkn{flex:none;white-space:nowrap;font-weight:400}
+.pkc.sub{border-color:rgba(168,131,58,.4);margin-bottom:8px}.pkc.sub>summary{min-height:40px;font-size:15px}
+.cri{margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:#121318;overflow:hidden}.cri>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}.cri>summary::-webkit-details-marker{display:none}.cri>summary::after{content:"▾";flex:none;color:var(--gold2);transition:transform .2s}.cri[open]>summary{border-bottom:1px solid var(--line)}.cri[open]>summary::after{transform:rotate(180deg)}.crn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crt{flex:none;font-size:11px;font-weight:400;opacity:.78;white-space:nowrap}.crb{padding:10px 12px 12px}
+.lgc{padding:4px 12px 8px}.ld{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.ld::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold2),transparent)}.ld:first-child{margin-top:6px}
+.lg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;margin:3px 0;padding:8px 6px 8px 10px;border-left:3px solid var(--line);background:linear-gradient(90deg,rgba(255,255,255,.03),transparent)}.lt{font-size:13px;opacity:.65;font-variant-numeric:tabular-nums;padding-top:1px}.lw{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);opacity:.92;margin-bottom:1px}.lm{font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}.lm b{color:var(--gold);font-weight:600}
+.k-hp{border-left-color:var(--blood)}.k-rest{border-left-color:#4f9a5c}.k-gain{border-left-color:var(--gold)}.k-adm{border-left-color:#6d7ab0}
 .orc{padding:0;overflow:hidden}.orh{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(180deg,#22232c,#17181d);border-bottom:1px solid var(--gold2)}.orb{flex:none;display:flex}.ori{flex:1;min-width:0}.ort{font-size:22px;font-weight:700;color:var(--gold);line-height:1.2}.orbd{padding:12px 14px}.orp{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-bottom:1px dotted var(--line)}.orp b{font-size:15px}.orl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);padding-top:5px}.orp .sm{margin-top:2px}
 .eqr{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dotted var(--line)}.eqc .eqr:nth-last-child(2){border-bottom:0}.eql{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.eqe{grid-column:2/4;opacity:.45;font-size:13px}.eqb{display:flex;gap:6px;align-items:center;flex:none}.eqb select{width:112px}
 .rl{cursor:pointer}
@@ -89,7 +94,7 @@ const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)
 const store=(()=>{
  if(window.storage||!/^https?:$/.test(location.protocol))return{
   async get(k){try{if(window.storage)return JSON.parse((await window.storage.get(k,true)).value);return JSON.parse(localStorage.getItem("kleos_"+k))}catch(e){return null}},
-  async set(k,v){try{if(window.storage)await window.storage.set(k,JSON.stringify(v),true);else localStorage.setItem("kleos_"+k,JSON.stringify(v))}catch(e){console.error(e)}},
+  async set(k,v){try{if(window.storage)await window.storage.set(k,JSON.stringify(v),true);else localStorage.setItem("kleos_"+k,JSON.stringify(v));return true}catch(e){console.error(e);return false}},
   adopt(){},fresh(){}};
  const KEYS=["kch","klog","kbal","kacc","kcfg"],revs={},raw={},pend={};let last={},snapP=null,snapT=0,hold=0;
  const bad=r=>{const e=new Error("HTTP "+r.status);e.status=r.status;if(r.status===429)hold=Date.now()+30000;return e};
@@ -99,7 +104,8 @@ const store=(()=>{
    for(const k of KEYS){if(j.revs[k]===undefined){delete revs[k];delete raw[k]}else{revs[k]=j.revs[k];if(j.data[k]!==undefined)raw[k]=JSON.stringify(j.data[k])}}})();
   snapP.catch(()=>{snapT=0;snapP=null});return snapP};
  return{
-  async get(k){await snap();if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
+  async get(k){if(k==="klogarc"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/klogarc",{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
+   await snap();if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
@@ -107,10 +113,10 @@ const store=(()=>{
   adopt(k){if(k==="kch"&&pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
   async set(k,v){try{let body,nl;
-   if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return;body={changed,removed}}
+   if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true;body={changed,removed}}
    else body={value:v};
    if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
-   if(k==="kch")last.kch=nl;snapP=null;snapT=0}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.")}}}})();
+   if(k==="kch")last.kch=nl;snapP=null;snapT=0;return true}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.");return false}}}})();
 /* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
 const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["armleg","Light Armor",1,2],["messager","Messenger's Step",1,2,"1×/day"],
 ["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"1×/adventure"],["butin","Loot Sense",1,2,"1×/adventure"],
@@ -215,8 +221,8 @@ let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
 async function save(msg,who){S.rev=(S.rev||0)+1;saving++;try{await save0(msg,who)}finally{saving--}}
-async function save0(msg,who){if(msg)S.log.unshift(new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · "+(S.spy?"GM":(who||S.ch[S.me]?.name||"GM"))+" · "+(S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg));
- S.log=S.log.slice(0,80);await store.set("kch",S.ch);await store.set("klog",S.log)}
+async function save0(msg,who){if(msg)S.log.unshift([Date.now(),S.spy?"GM":(who||S.ch[S.me]?.name||"GM"),S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg]);
+ S.log=S.log.slice(0,250);await store.set("kch",S.ch);await store.set("klog",S.log)}
 let snap=null,tt=null;
 const tnow=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 function toastU(l,i,eid){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;$("#un").onclick=()=>{$("#toast").innerHTML="";undoSpend(i,eid)};tt=setTimeout(()=>$("#toast").innerHTML="",7000)}
@@ -305,7 +311,7 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
  on("[data-fd]",b=>b.onclick=()=>{const i=b.dataset.fd,c=S.ch[i];if(!c||Object.values(ACC.u).some(a=>a.id===i))return;confirmBox("Delete sheet",`Delete the character sheet of <b>${esc(c.name)}</b>? No account is linked to it. This cannot be undone.`,"Delete",async()=>{
   const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
-function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["acc","Accounts"],["log","Log"]]:[["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
+function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["cre","Creations"],["acc","Accounts"],["log","Log"]]:[["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
  e0.innerHTML=t.map(x=>`<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}</button>`).join("")
  on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="back"){S.spy=null;S.me="mj";S.tab="table";window.scrollTo(0,0);return draw()}if(b.dataset.t==="out"){S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;return draw()}S.tab=b.dataset.t;draw()});
  e0.scrollLeft=old;
@@ -313,7 +319,7 @@ function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ 
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
 function draw(){$("#exit").style.display=S.me?"inline-block":"none";$("#exit").onclick=()=>{S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
- ({combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
+ ({combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb"><span>Live sheet · <b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const perkCard=c=>{const u=[...new Set(c.av)].filter(id=>AV.some(a=>a[0]===id)),g=gpFor(S.me);if(!u.length&&!g.length)return '<span class="sm">No perks purchased.</span>';
  return u.map(id=>{const a=AV.find(x=>x[0]===id),n=c.av.filter(x=>x===id).length,nm=`<span class="pn" data-perk="${id}" role="button">${esc(a[1])}${n>1?" ×"+n:""}</span>`;
@@ -427,7 +433,72 @@ function vCreate(){$("#app").innerHTML=`<h2>Create a power or ability</h2><div c
  <button style="width:100%;margin-top:10px" id="fok">Create</button><p class="sm" style="margin-top:6px">A Fragment starts at Stage 1. Unlock further Stages, edit them, or delete the Fragment from the GM tab of the player's live sheet. Artifact Fragments take no slot.</p></div>
  <h2>Create an item</h2><div class="card"><input id="gn" placeholder="Item name"><textarea id="gd" rows="2" placeholder="Description" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><select id="gs">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="gp">${Object.keys(S.ch).map(i=>`<option value="${i}">${esc(S.ch[i].name)}</option>`).join("")}</select></div>
  <button style="width:100%;margin-top:10px" id="gok">Give item</button><p class="sm" style="margin-top:6px">The GM can go over capacity (a warning is shown); players cannot.</p></div>`}
-function vLog(){$("#app").innerHTML=`<h2>Global log</h2><div class="card sm">${S.log.map(esc).join("<br>")||"—"}</div>`}
+const uiM={};const uiGet=n=>{if(!uiM[n]){try{uiM[n]=JSON.parse(localStorage.getItem("kleos_ui_"+n))||{}}catch(e){uiM[n]={}}}return uiM[n]};const uiSet=n=>{try{localStorage.setItem("kleos_ui_"+n,JSON.stringify(uiM[n]))}catch(e){}};
+const dayL=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}),timeL=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+const logEnt=x=>{if(Array.isArray(x))return{ts:+x[0]||0,who:String(x[1]||""),msg:String(x[2]||"")};const m=String(x).match(/^(\d\d:\d\d) · (.*?) · ([\s\S]*)$/);return m?{ts:0,hm:m[1],who:m[2],msg:m[3]}:{ts:0,hm:"",who:"",msg:String(x)}};
+const logKind=m=>/^(Endurance|Temp HP)|Wound|Armor|Shield/.test(m)?"hp":/rest|end of combat|new adventure/i.test(m)?"rest":/account|password|sheet deleted|session log|archived/i.test(m)?"adm":/Shard|perk|Stage|Fragment|power|item|equipped|created|now \d|→ \d/i.test(m)?"gain":"gen";
+const logRows=arr=>{let last="",h="";for(const x of arr){const e=logEnt(x),d=e.ts?dayL(e.ts):"";if(d&&d!==last){h+=`<div class="ld">${d}</div>`;last=d}
+ h+=`<div class="lg k-${logKind(e.msg)}"><span class="lt">${e.ts?timeL(e.ts):esc(e.hm||"")}</span><div><div class="lw">${esc(e.who||"—")}</div><div class="lm">${esc(e.msg).replace(/“([^”]+)”/g,"<b>“$1”</b>")}</div></div></div>`}return h};
+const sessLabel=s=>dayL(s.t0||s.t1)+(s.n?" · "+s.n:"");
+async function loadArc(){if(S.arcBusy)return;S.arcBusy=1;let a=null,bad=false;try{a=(await store.get("klogarc"))||[]}catch(e){bad=true}S.arcBusy=0;S.arcT=Date.now();
+ if(bad){S.arcErr=true;if(S.tab==="log")draw();return}
+ const ch=S.arc===undefined||S.arcErr||JSON.stringify(a)!==JSON.stringify(S.arc);S.arcErr=false;S.arc=a;if(ch&&S.tab==="log"&&S.role==="mj"&&!S.spy)draw()}
+function arcHtml(){if(S.arcErr)return `<h2>Archive</h2><div class="card sm">Could not load the archive. <button class="alt" id="arcr" style="margin-top:8px;width:100%">Retry</button></div>`;
+ if(S.arc===undefined)return `<h2>Archive</h2><div class="card sm">Loading…</div>`;
+ const u=uiGet("lg");
+ return `<h2>Archive</h2><details class="pkc" data-lg="arc" ${u.arc?"open":""}><summary class="tbs"><span class="tbn">Previous sessions</span><span class="pkn">${S.arc.length}</span></summary><div class="pkb" style="padding-top:10px">`+
+ (S.arc.length?S.arc.map(s=>`<details class="cri" data-lg="${esc(s.id)}" ${u[s.id]?"open":""}><summary><span class="crn">${esc(sessLabel(s))}</span><span class="crt">${s.e.length} entr${s.e.length===1?"y":"ies"}</span></summary><div class="crb"><div class="sm" style="margin-bottom:6px">${s.t0?timeL(s.t0)+" → "+timeL(s.t1)+" · ":""}archived ${dayL(s.t1)} ${timeL(s.t1)}</div>${logRows(s.e)||'<p class="sm">Empty.</p>'}<button class="alt" data-lgd="${esc(s.id)}" style="width:100%;margin-top:10px">Delete this archived session</button></div></details>`).join(""):'<p class="sm">No archived sessions yet. Use “New session log” above.</p>')+`</div></details>`}
+function vLog(){const n=S.log.length,ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t0=ts.length?Math.min(...ts):0;
+ $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one.</p></div>`+
+ `<div class="card lgc">${n?logRows(S.log):'<p class="sm" style="padding:8px 0">No entries yet.</p>'}</div>`+arcHtml();
+ if(!S.arcBusy&&!S.arcErr&&(S.arc===undefined||Date.now()-(S.arcT||0)>30000))loadArc()}
+async function newSession(name){let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
+ const ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t1=Date.now(),sess={id:"s"+t1.toString(36),t0:ts.length?Math.min(...ts):t1,t1,n:name,e:S.log},next=[sess,...arc];
+ if(JSON.stringify(next).length>900000)return msg("The archive is full. Delete old sessions first.");
+ S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}if(okw===false)return;
+ S.arc=next;S.arcErr=false;S.arcT=Date.now();S.log=[];await save("new session log started"+(name?": “"+name+"”":""),"GM");draw()}
+
+const CRC={pow:"Powers & abilities",prk:"Perks",fra:"Fragments",itm:"Items"};
+const crAll=()=>{const out=[];for(const pid of Object.keys(S.ch)){const c=S.ch[pid];
+ c.ev.forEach((e,j)=>out.push({cat:"pow",pid,j}));c.fr.forEach((f,j)=>out.push({cat:"fra",pid,j}));
+ c.inv.forEach((x,j)=>{if(x.g)out.push({cat:"itm",pid,loc:"inv",j})});for(const k in EQN){const x=c.eq[k];if(x&&x.g)out.push({cat:"itm",pid,loc:"eq",j:k})}}
+ (S.cfg.gp||[]).forEach(g=>out.push({cat:"prk",pid:g.to,id:g.id}));return out};
+const crWho=p=>p==="all"?"Whole table":S.ch[p]?S.ch[p].name:"Unknown player";
+const crSel=(o,v,a)=>`<select ${a}>${o.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?"selected":""}>${l}</option>`).join("")}</select>`;
+const crPl=all=>[...(all?[["all","Whole table"]]:[]),...Object.keys(S.ch).map(i=>[i,esc(S.ch[i].name)])];
+const crReset=(cat,pid)=>{const u=uiGet("cr"),p="e|"+cat+"|"+pid+"|";Object.keys(u).forEach(k=>{if(k.startsWith(p))delete u[k]});uiSet("cr")};
+const crItem=x=>x.loc==="inv"?S.ch[x.pid].inv[x.j]:S.ch[x.pid].eq[x.j];
+function crBody(x){
+ if(x.cat==="pow"){const e=S.ch[x.pid].ev[x.j],r=x.pid+"|"+x.j;
+  return[e.n,`<span class="tag">${FREQ[e.f]}</span>${e.v!=="private"?` <span class="tag">${e.v}</span>`:""}`,`<input data-ce="${r}|n" value="${esc(e.n)}"><textarea rows="3" data-ce="${r}|d" style="margin-top:8px">${esc(e.d)}</textarea>
+ <div class="row" style="margin-top:8px">${crSel(Object.keys(FREQ).map(k=>[k,FREQ[k]]),e.f,`data-ce="${r}|f"`)}<input type="number" min="1" max="10" value="${e.m}" data-ce="${r}|m" aria-label="Charges"></div>
+ <div class="row" style="margin-top:8px">${crSel([["private","Private (player)"],["hidden","Hidden (GM)"],["public","Public (table)"]],e.v,`data-ce="${r}|v"`)}${crSel(crPl(),x.pid,`data-ce="${r}|to" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px"><span class="sm">${e.u} / ${e.m} used</span>${e.u?`<button class="alt fix" data-cp="${r}">Reset charges</button>`:""}<button class="alt fix" data-cpd="${r}">Delete</button></div>`]}
+ if(x.cat==="fra"){const f=S.ch[x.pid].fr[x.j],r=x.pid+"|"+x.j;
+  return[f.n,`<span class="tag">${f.o}</span> <span class="tag">Stage ${f.s}/4</span>${f.e?' <span class="tag">equipped</span>':""}`,`<input data-gfn="${r}" value="${esc(f.n)}"><div class="row" style="margin-top:8px">${crSel([["recognition","Recognition"],["sponsor","Sponsor-transmitted"],["artifact","Artifact"],["imposed","Imposed"]],f.o,`data-gfo="${r}"`)}${crSel(crPl(),x.pid,`data-gfm="${r}" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="sm" style="flex:1">Stages unlocked</span><select style="flex:none;width:110px" data-gfs="${r}">${[1,2,3,4].map(n=>`<option value="${n}" ${f.s===n?"selected":""}>up to ${n}</option>`).join("")}</select></div>
+ ${[0,1,2,3].map(n=>`<div class="sm" style="margin-top:8px">Stage ${n+1}${n>=f.s?' <span class="tag">locked</span>':""}</div><textarea rows="2" data-gft="${r}|${n}" placeholder="What it does at this Stage">${esc(f.lv[n]||"")}</textarea>`).join("")}
+ <div class="row" style="margin-top:10px"><button class="alt fix" data-gfd="${r}">Delete</button></div>`]}
+ if(x.cat==="itm"){const it=crItem(x),r=[x.pid,x.loc,x.j].join("|");
+  return[it.n,`<span class="tag">${it.s}</span>${x.loc==="eq"?` <span class="tag">worn</span>`:""}`,`<input data-ci="${r}|n" value="${esc(it.n)}"><textarea rows="2" data-ci="${r}|d" style="margin-top:8px">${esc(it.d)}</textarea>
+ <div class="row" style="margin-top:8px">${crSel(Object.keys(SZ).map(k=>[k,SZ[k]]),String(it.s),`data-ci="${r}|s"`)}${crSel(crPl(),x.pid,`data-ci="${r}|to" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px"><span class="sm">${x.loc==="inv"?"In the backpack":"Worn: "+EQN[x.j]}</span><button class="alt fix" data-cid="${r}">Delete</button></div>`]}
+ const g=(S.cfg.gp||[]).find(y=>y.id===x.id),id=x.id;
+ return[g.n,"",`<input data-gk="${id}|n" value="${esc(g.n)}"><textarea rows="3" data-gk="${id}|d" style="margin-top:8px">${esc(g.d||"")}</textarea>
+ <div class="row" style="margin-top:8px;flex-wrap:nowrap">${crSel(crPl(true),g.to,`data-gkt="${id}" aria-label="Given to"`)}<button class="alt fix" data-gkd="${id}">Delete</button></div>`]}
+function vCre(){const all=crAll(),v=uiGet("crv").v==="pl"?"pl":"cat",u=uiGet("cr"),cnt=c=>all.filter(x=>x.cat===c).length;
+ const ek=x=>"e|"+x.cat+"|"+(x.id||[x.pid,x.loc||"",x.j].join("|"));
+ const ent=x=>{const[n,tags,body]=crBody(x);return `<details class="cri" data-cr="${esc(ek(x))}" ${u[ek(x)]===true?"open":""}><summary><span class="crn">${esc(n)}</span><span class="crt">${tags}</span></summary><div class="crb">${body}</div></details>`};
+ const grp=(key,title,n,inner,sub)=>`<details class="pkc ${sub?"sub":""}" data-cr="${esc(key)}" ${u[key]===false?"":"open"}><summary class="tbs"><span class="tbn">${esc(title)}</span><span class="pkn">${n}</span></summary><div class="pkb" style="padding-top:10px">${inner}</div></details>`;
+ const ids=Object.keys(S.ch),order=p=>p==="all"?-1:ids.indexOf(p)<0?999:ids.indexOf(p),cats=["pow","prk","fra","itm"].filter(cnt);
+ const pids=xs=>[...new Set(xs.map(x=>x.pid))].sort((a,b)=>order(a)-order(b));
+ let list="";
+ if(v==="cat")list=cats.map(c=>{const xs=all.filter(x=>x.cat===c);return grp("g|"+c,CRC[c],xs.length,pids(xs).map(p=>{const ys=xs.filter(x=>x.pid===p);return grp("g|"+c+"|"+p,crWho(p),ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
+ else list=pids(all).map(p=>{const xs=all.filter(x=>x.pid===p);return grp("p|"+p,crWho(p),xs.length,cats.filter(c=>xs.some(x=>x.cat===c)).map(c=>{const ys=xs.filter(x=>x.cat===c);return grp("p|"+p+"|"+c,CRC[c],ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
+ $("#app").innerHTML=`<h2>Creations</h2><div class="card"><div class="sm">${all.length} in total · ${cnt("pow")} power${cnt("pow")===1?"":"s"} · ${cnt("prk")} perk${cnt("prk")===1?"":"s"} · ${cnt("fra")} Fragment${cnt("fra")===1?"":"s"} · ${cnt("itm")} item${cnt("itm")===1?"":"s"}</div>
+ <div class="row" style="margin-top:8px"><button class="${v==="cat"?"":"alt"}" data-crv="cat">By category</button><button class="${v==="pl"?"":"alt"}" data-crv="pl">By player</button></div>
+ <div class="row" style="margin-top:8px"><button class="alt" data-crall="0">Collapse all</button><button class="alt" data-crall="1">Expand all</button></div></div>`+
+ (all.length?list:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, perks, Fragments or items.</div>')}
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function bind(){
  on("[data-hc]",b=>b.onclick=()=>{const[i,s]=b.dataset.hc.split("|");if(s==="b")return hp(i,-2,true);hp(i,+s*+$("#n_"+i).value,false)});
@@ -481,7 +552,39 @@ function bind(){
  on("[data-gsl]",b=>b.onclick=async()=>{const[i,d]=b.dataset.gsl.split("|"),c=S.ch[i],o=c.fs,n=Math.min(4,Math.max(0,o+ +d));if(n===o)return;c.fs=n;const out=[];let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>n){f.e=0;out.push(f.n)}});await save("Fragment slots "+o+" → "+n+" ("+c.name+")"+(out.length?" · unequipped: "+out.join(", "):""),"GM");draw()});
 const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  const gkok=$("#gkok");if(gkok)gkok.onclick=async()=>{const n=$("#gkn").value.trim();if(!n)return;const to=$("#gkt").value;(S.cfg.gp=S.cfg.gp||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,d:$("#gkd").value,to});await saveGP("GM perk created: “"+n+"” → "+gpWho(to));draw()};
- on("[data-gk]",b=>b.onchange=async()=>{const[id,f]=b.dataset.gk.split("|"),g=(S.cfg.gp||[]).find(x=>x.id===id);if(!g)return;if(f==="n"&&!b.value.trim()){b.value=g.n;return}g[f]=b.value;await saveGP("GM perk edited: “"+g.n+"”")});
+ /* ---- log: new session, archive ---- */
+ const sn=$("#slnew");if(sn)sn.onclick=()=>{if(!S.log.length)return msg("The current log is empty.");const nm=($("#sln").value||"").trim().slice(0,60);
+  confirmBox("New session log",`Archive the current log (${S.log.length} entr${S.log.length===1?"y":"ies"}) in the archive and start a clean one?`,"Archive & start",()=>newSession(nm))};
+ const ar=$("#arcr");if(ar)ar.onclick=()=>{S.arcErr=false;S.arcT=0;draw()};
+ on("[data-lg]",d=>d.ontoggle=()=>{uiGet("lg")[d.dataset.lg]=d.open;uiSet("lg")});
+ on("[data-lgd]",b=>b.onclick=()=>{const id=b.dataset.lgd,s=(S.arc||[]).find(x=>x.id===id);if(!s)return;
+  confirmBox("Delete archived session?",`“${esc(sessLabel(s))}” (${s.e.length} entr${s.e.length===1?"y":"ies"}) will be deleted for good.`,"Delete",async()=>{let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
+   const next=arc.filter(x=>x.id!==id);S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}if(okw===false)return;S.arc=next;S.arcT=Date.now();draw()})});
+ /* ---- Creations tab ---- */
+ on("[data-cr]",d=>d.ontoggle=()=>{uiGet("cr")[d.dataset.cr]=d.open;uiSet("cr")});
+ on("[data-crv]",b=>b.onclick=()=>{uiGet("crv").v=b.dataset.crv;uiSet("crv");draw()});
+ on("[data-crall]",b=>b.onclick=()=>{const o=b.dataset.crall==="1",u=uiGet("cr");document.querySelectorAll("[data-cr]").forEach(d=>u[d.dataset.cr]=o);uiSet("cr");draw()});
+ const crName=(b,v)=>{const d=b.closest("details.cri"),t=d&&d.querySelector(".crn");if(t)t.textContent=v};
+ on("[data-ce]",b=>b.onchange=async()=>{const[pid,j,f]=b.dataset.ce.split("|"),c=S.ch[pid],e=c&&c.ev[+j];if(!e)return;let v=b.value;
+  if(f==="n"){v=v.trim();if(!v){b.value=e.n;return}}
+  if(f==="m"){v=Math.max(1,Math.min(10,Math.round(+v||1)));b.value=v;e.u=Math.min(e.u,v)}
+  if(f==="to"){if(v===pid||!S.ch[v])return;c.ev.splice(+j,1);S.ch[v].ev.push(e);crReset("pow",pid);await save("power moved: “"+e.n+"” → "+S.ch[v].name,"GM");return draw()}
+  e[f]=v;await save("power edited: “"+e.n+"” ("+c.name+")","GM");if(f==="n")crName(b,v);else if(f!=="d")draw()});
+ on("[data-cp]",b=>b.onclick=async()=>{const[pid,j]=b.dataset.cp.split("|"),e=S.ch[pid]&&S.ch[pid].ev[+j];if(!e)return;e.u=0;await save("charges reset: “"+e.n+"” ("+S.ch[pid].name+")","GM");draw()});
+ on("[data-cpd]",b=>b.onclick=()=>{const[pid,j]=b.dataset.cpd.split("|"),c=S.ch[pid],e=c&&c.ev[+j];if(!e)return;
+  confirmBox("Delete this power?",`“${esc(e.n)}” will be removed from ${esc(c.name)}. This cannot be undone.`,"Delete",async()=>{const k=c.ev.indexOf(e);if(k<0)return;c.ev.splice(k,1);crReset("pow",pid);await save("power deleted: “"+e.n+"” ("+c.name+")","GM");draw()})});
+ on("[data-gfn]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfn.split("|"),f=S.ch[i]&&S.ch[i].fr[+j];if(!f)return;const v=b.value.trim();if(!v){b.value=f.n;return}f.n=v;await save("Fragment renamed: “"+v+"” ("+S.ch[i].name+")","GM");crName(b,v)});
+ on("[data-gfo]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfo.split("|"),c=S.ch[i],f=c&&c.fr[+j];if(!f)return;f.o=b.value;if(f.o!=="artifact"&&f.e&&c.fr.filter(x=>x!==f&&x.e&&x.o!=="artifact").length>=c.fs)f.e=0;await save("Fragment “"+f.n+"”: origin → "+f.o+" ("+c.name+")","GM");draw()});
+ on("[data-gfm]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfm.split("|"),to=b.value,f=S.ch[i]&&S.ch[i].fr[+j];if(!f||!S.ch[to]||to===i)return;S.ch[i].fr.splice(+j,1);f.e=0;S.ch[to].fr.push(f);crReset("fra",i);await save("Fragment moved: “"+f.n+"” → "+S.ch[to].name,"GM");draw()});
+ const itRef=r=>{const[pid,loc,j]=r.split("|"),c=S.ch[pid];if(!c)return null;const x=loc==="inv"?c.inv[+j]:c.eq[j];return x&&x.g?{pid,loc,j,c,x}:null};
+ on("[data-ci]",b=>b.onchange=async()=>{const p=b.dataset.ci.split("|"),f=p.pop(),t=itRef(p.join("|"));if(!t)return;let v=b.value;
+  if(f==="n"){v=v.trim();if(!v){b.value=t.x.n;return}}
+  if(f==="s")v=+v;
+  if(f==="to"){if(v===t.pid||!S.ch[v])return;if(t.loc==="inv")t.c.inv.splice(+t.j,1);else t.c.eq[t.j]=null;S.ch[v].inv.push(t.x);crReset("itm",t.pid);await save("item moved: "+t.x.n+" → "+S.ch[v].name,"GM");return draw()}
+  t.x[f]=v;await save("item edited: "+t.x.n+" ("+t.c.name+")","GM");if(f==="n")crName(b,v);else if(f!=="d")draw()});
+ on("[data-cid]",b=>b.onclick=()=>{const t=itRef(b.dataset.cid);if(!t)return;
+  confirmBox("Delete this item?",`“${esc(t.x.n)}” will be removed from ${esc(t.c.name)}. This cannot be undone.`,"Delete",async()=>{const t2=itRef(b.dataset.cid);if(!t2||t2.x!==t.x)return;if(t.loc==="inv")t.c.inv.splice(+t.j,1);else t.c.eq[t.j]=null;crReset("itm",t.pid);await save("item deleted: "+t.x.n+" ("+t.c.name+")","GM");draw()})});
+ on("[data-gk]",b=>b.onchange=async()=>{const[id,f]=b.dataset.gk.split("|"),g=(S.cfg.gp||[]).find(x=>x.id===id);if(!g)return;if(f==="n"&&!b.value.trim()){b.value=g.n;return}g[f]=b.value;await saveGP("GM perk edited: “"+g.n+"”");if(f==="n"){const d=b.closest("details.cri"),t=d&&d.querySelector(".crn");if(t)t.textContent=g.n}});
  on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;g.to=b.value;await saveGP("GM perk “"+g.n+"” → "+gpWho(g.to));draw()});
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this perk?",`“${esc(g.n)}” will disappear from the Perks list of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
