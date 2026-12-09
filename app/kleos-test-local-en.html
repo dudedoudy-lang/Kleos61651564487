@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="theme-color" content="#0e0f12">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kleos — local test</title>
+<title>Kleos</title>
 <style>
 :root{color-scheme:dark;--ink:#ece6d4;--bg:#0e0f12;--bg2:#17181d;--blood:#d9614b;--gold:#d3ab52;--gold2:#a8833a;--line:#3a3526}
 .seg{width:102px;height:16px;margin:10px auto 0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27102%27%20height%3D%2716%27%20viewBox%3D%270%200%20102%2016%27%3E%3Cpath%20d%3D%27M0%20.9%20H102%20M0%2015.1%20H102%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%2F%3E%3Cpath%20transform%3D%27translate%280%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20transform%3D%27translate%2817%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20transform%3D%27translate%2834%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20transform%3D%27translate%2851%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20transform%3D%27translate%2868%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20transform%3D%27translate%2885%200%29%27%20d%3D%27M1.6%2015%20V4%20H13.2%20V10.8%20H5.2%20V7.2%20H9%27%20fill%3D%27none%27%20stroke%3D%27%238f7433%27%20stroke-width%3D%271.6%27%2F%3E%3C%2Fsvg%3E") no-repeat center/102px 16px}
@@ -78,7 +78,7 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gol
 .wic{color:#7b7e88;opacity:.6}.wic.on{opacity:1}.wic.on.w0{color:#5fb36e}.wic.on.w1{color:#e8933b}.wic.on.w2{color:#e0584c}
 .wmi{display:inline-block;vertical-align:-5px;width:26px;height:26px;margin-right:9px}.wmi svg{width:26px;height:26px;display:block}.gtag{margin-left:2px}
 </style></head><body>
-<header><h1><span id="logo"></span>Kleos · local test</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<header><h1><span id="logo"></span>Kleos</h1><span><span id="who" class="sm"></span> <button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
 "use strict";
@@ -98,10 +98,11 @@ const store=(()=>{
    for(const k of KEYS){if(j.revs[k]===undefined){delete revs[k];delete raw[k]}else{revs[k]=j.revs[k];if(j.data[k]!==undefined)raw[k]=JSON.stringify(j.data[k])}}})();
   snapP.catch(()=>{snapT=0;snapP=null});return snapP};
  return{
-  async get(k){await snap();if(raw[k]===undefined){delete pend[k];return null}
+  async get(k){await snap();if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
+  api:true,
   adopt(k){if(k==="kch"&&pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
   async set(k,v){try{let body,nl;
@@ -207,7 +208,7 @@ const sb=(c,k,i)=>c.sub[k+"."+i]||(c.sub[k+"."+i]={f:0,u:0,l:0,r:0});
 let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend:0},pk:{},cd:{},spy:null};
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-async function load(){const ch=(await store.get("kch"))||{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")};
+async function load(){const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
  for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch");S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=(await store.get("kcfg"))||{spend:0}}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
@@ -282,10 +283,12 @@ function login(){$("#nav").innerHTML="";$("#who").textContent="";if(!Object.valu
  const go=async()=>{const u=$("#lu").value.trim().toLowerCase();try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
   if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
+  if(a.id!=="mj"&&!S.ch[a.id]){loginMsg="No character sheet is linked to this account. Ask the GM.";return login()}
   loginMsg="";S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;draw()};
  $("#lgo").onclick=go;["lu","lp"].forEach(i=>$("#"+i).onkeydown=e=>{if(e.key==="Enter")go()})}
 function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),free=Object.keys(S.ch).filter(i=>!Object.values(ACC.u).some(a=>a.id===i));
  $("#app").innerHTML=(accMsg?`<div class="card own">${accMsg}</div>`:"")+`<h2>Player accounts</h2>`+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+
+ (free.length?`<h2>Sheets without an account</h2>`+free.map(i=>`<div class="card"><b>${esc(S.ch[i].name)}</b><div class="sm">No account linked</div><div class="row" style="margin-top:8px"><button class="alt" data-fd="${i}">Delete sheet</button></div></div>`).join(""):"")+
  `<h2>New account</h2><div class="card"><input id="nu" placeholder="Username (3–20: a–z, 0–9, . _ -)" autocapitalize="none"><select id="nc" style="margin-top:8px"><option value="">New character sheet</option>${free.map(i=>`<option value="${i}">Existing sheet: ${esc(S.ch[i].name)}</option>`).join("")}</select><input id="nn" placeholder="Character name (for a new sheet)" style="margin-top:8px"><input id="np" value="${genPw()}" style="margin-top:8px"><p class="sm" style="margin-top:6px">Provisional password: the player must replace it at first login.</p><button id="nok" style="width:100%;margin-top:8px">Create account</button><p class="sm" id="nmsg" style="margin-top:8px"></p></div><h2>My GM password</h2>`+pwForm(false);
  accMsg="";bindPw(false);
  $("#nok").onclick=async()=>{const u=$("#nu").value.trim().toLowerCase(),p=$("#np").value,ex=$("#nc").value,nm=$("#nn").value.trim(),m=$("#nmsg");
@@ -297,7 +300,9 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
   accMsg=`Password reset for <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">The player must replace it at next login.</span>`;draw()});
  on("[data-ao]",b=>b.onclick=async()=>{const u=b.dataset.ao;ACC.u[u].off=ACC.u[u].off?0:1;await saveAcc();await save("account "+(ACC.u[u].off?"disabled":"enabled")+": "+u,"GM");draw()});
  on("[data-ad]",b=>b.onclick=()=>{const u=b.dataset.ad,a=ACC.u[u];confirmBox("Delete account",`Delete <b>${esc(u)}</b> and the character sheet of <b>${esc(S.ch[a.id]?.name||"?")}</b>? This cannot be undone.`,"Delete",async()=>{
-  const n=S.ch[a.id]?.name;delete S.ch[a.id];delete ACC.u[u];await saveAcc();await save("account and sheet deleted: "+u+" ("+n+")","GM");draw()})})}
+  const n=S.ch[a.id]?.name;delete S.ch[a.id];delete ACC.u[u];await saveAcc();await save("account and sheet deleted: "+u+" ("+n+")","GM");draw()})});
+ on("[data-fd]",b=>b.onclick=()=>{const i=b.dataset.fd,c=S.ch[i];if(!c||Object.values(ACC.u).some(a=>a.id===i))return;confirmBox("Delete sheet",`Delete the character sheet of <b>${esc(c.name)}</b>? No account is linked to it. This cannot be undone.`,"Delete",async()=>{
+  const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
 function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["acc","Accounts"],["log","Log"]]:[["combat","Combat"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
  e0.innerHTML=t.map(x=>`<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}</button>`).join("")
@@ -391,7 +396,7 @@ function vGmTools(){const i=S.spy,c=S.ch[i];
  <h2>Abilities (GM)</h2><div class="card">${skRows(c,true,i)}</div>
  <h2>Shards</h2><div class="card"><div class="sm" style="margin-bottom:6px">Balance ${bal(c)} · spent ${c.spent}</div>${ledHtml(c,i,true)}<button class="alt" style="width:100%;margin-top:8px" data-sx="${i}">Remove all shard benefits…</button><div class="sm" style="margin-top:8px">${c.hist.slice(0,10).map(esc).join("<br>")||"—"}</div></div>`}
 const miniCtl=(k,i,label,val,off)=>`<div style="${off?"opacity:.55":""}" ${off?'title="Shield Mastery not bought yet"':""}><div class="sm" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>${label}</span><b style="font-size:19px;color:var(--ink)">${val}</b></div><select id="m_${k}_${i}">${Array.from({length:20},(_,n)=>`<option>${n+1}</option>`).join("")}</select><div class="row" style="margin-top:6px;gap:6px"><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|-">−</button><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|+">+</button></div></div>`;
-function vTable(){$("#app").innerHTML=spendCard()+balGM()+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card">
+function vTable(){$("#app").innerHTML=spendCard()+balGM()+(Object.keys(S.ch).length?"":'<div class="card sm">No player sheets yet. Create the first account in the Accounts tab.</div>')+Object.keys(S.ch).map(i=>{const c=S.ch[i];return `<div class="card">
  <div class="row"><b>${esc(c.name)}</b><span class="fix big" style="font-size:26px">${c.hp}<span class="sm">/${c.max}</span></span></div><div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
  <p class="sm" style="margin:6px 0">Armor ${ARM[c.arm][0]} (abs. ${absorb(c)}) · Wounds: ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"none"} · Shards ${bal(c)} · ${c.av.length} perks</p>
  <button class="alt" style="width:100%;margin-bottom:10px" data-spy="${i}">Open live sheet ▸</button>${hpCtl(i)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${miniCtl("temp",i,"Temp HP",c.temp)}${miniCtl("dur",i,"Armor",ARM[c.arm][1]?c.dur+"/"+ARM[c.arm][1]:"—")}${miniCtl("sd",i,"Shield",c.sd||0,!c.av.includes("boucliers"))}</div><div class="row" style="margin-top:10px">${[0,1,2].map(k=>`<button class="chk fix ${c.w[k]?"on":""}" data-mw="${i}|${k}">${k+1}</button>`).join("")}<span class="sm">Wound boxes</span></div></div>`}).join("")+
@@ -451,7 +456,7 @@ function bind(){
   if(dst){if(c.eq[dst])return msg(EQN[dst]+" is already occupied. Unequip it first.");c.eq[dst]=it;await save("item added, worn ("+EQN[dst]+"): "+n,c.name);return draw()}
   const u=used(c);
   if(u+sz>10)return msg(`Not enough room: "${n}" takes ${sz} slot(s), only ${10-u} free.`);c.inv.push(it);await save("item added: "+n,c.name);draw()};
- const gok=$("#gok");if(gok)gok.onclick=async()=>{const n=$("#gn").value.trim(),p=$("#gp").value,sz=+$("#gs").value;if(!n)return msg("Give the item a name.");const c=S.ch[p];c.inv.push({n,s:sz,d:$("#gd").value.trim(),g:1});
+ const gok=$("#gok");if(gok)gok.onclick=async()=>{const n=$("#gn").value.trim(),p=$("#gp").value,sz=+$("#gs").value;if(!n)return msg("Give the item a name.");if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const c=S.ch[p];c.inv.push({n,s:sz,d:$("#gd").value.trim(),g:1});
   await save("item given: “"+n+"” → "+c.name,"GM");if(used(c)>10)msg(c.name+" is now over capacity ("+used(c)+"/10).");$("#gn").value="";$("#gd").value=""};
  on("[data-rule]",b=>b.onclick=()=>{const r=RULES[b.dataset.rule],r2=RULES[b.dataset.rule2];if(r)openRule(r[0],r[1]+(r2?"<h4>"+r2[0]+"</h4>"+r2[1]:""))});
  on("[data-gperk]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gperk);if(!g)return;openRule(esc(g.n),(g.d||"").trim()?esc(g.d).split(/\n+/).map(p=>"<p>"+p+"</p>").join(""):"<p>—</p>")});
@@ -471,7 +476,7 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-gk]",b=>b.onchange=async()=>{const[id,f]=b.dataset.gk.split("|"),g=(S.cfg.gp||[]).find(x=>x.id===id);if(!g)return;if(f==="n"&&!b.value.trim()){b.value=g.n;return}g[f]=b.value;await saveGP("GM perk edited: “"+g.n+"”")});
  on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;g.to=b.value;await saveGP("GM perk “"+g.n+"” → "+gpWho(g.to));draw()});
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this perk?",`“${esc(g.n)}” will disappear from the Perks list of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
- const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
+ const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return;const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].fr.push({n,s:1,u:1,o:$("#fo").value,lv:[$("#ft").value,"","",""],e:0});await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
  on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];f.u=Math.min(f.s,+n);await save();draw()});
  on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fe];if(b.checked&&f.o!=="artifact"&&c.fr.filter(x=>x.e&&x.o!=="artifact").length>=c.fs){b.checked=false;return msg("No free Fragment slot. Ask your GM to unlock one.")}f.e=b.checked?1:0;await save();draw()});
  on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);
@@ -498,7 +503,7 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
   if(S.cfg.spend)confirmBox("Lock spending?","Purchases made so far become <b>final</b>: nobody can undo them afterwards.","Lock and make final",go);else go()});
  on("[data-u]",b=>b.onclick=async()=>{const[j,k]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];e.u=(+k<e.u)?+k:+k+1;await save();draw()});
  on("[data-g]",b=>b.onclick=async()=>{const i=b.dataset.g,n=+$("#g_"+i).value;if(!n)return;S.ch[i].tot+=n;S.ch[i].hist.unshift("+"+n+" awarded");await save("+"+n+" Shards to "+S.ch[i].name,"GM");draw()});
- const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("created “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
+ const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("created “"+n+"” → "+S.ch[p].name,"GM");S.tab="table";draw()};
  on("[data-r]",b=>b.onclick=async()=>{const t=$("#rt").value,ids=t==="all"?Object.keys(S.ch):[t],k=b.dataset.r;
   ids.forEach(i=>{const c=S.ch[i];c.ev.forEach(e=>{if(k==="combat"&&e.f==="combat")e.u=0;if(k==="long"&&(e.f==="combat"||e.f==="day"))e.u=0;if(k==="adventure"&&e.f!=="none")e.u=0;
    if(k==="inter"){if(e.f==="combat")e.u=0;if(e.f==="day")e.u=Math.max(0,e.u-Math.floor(e.m/2))}});
@@ -511,7 +516,7 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
 $("#logo").innerHTML=emblem(30,1);
 async function poll(){if(!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
- const r=S.rev||0,ch=await store.get("kch"),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
+ const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
  if((S.rev||0)!==r||saving||window._pend||!ch)return;store.adopt("kch");
  for(const i in ch)norm(ch[i]);
  if(ac)ACC.u=ac;
