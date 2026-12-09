@@ -110,7 +110,7 @@ const store=(()=>{
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
   api:true,
-  adopt(k){if(k==="kch"&&pend.kch)last.kch=pend.kch},
+  adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
   async set(k,v){try{let body,nl;
    if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true;body={changed,removed}}
@@ -200,10 +200,12 @@ const originCard=c=>{const o=c.origin,t=ORI[o.o];
 function confirmBox(title,html,yes,fn){const m=$("#modal");m.innerHTML=`<div class="card"><b>${title}</b><p style="margin-top:8px">${html}</p><div class="row" style="margin-top:10px"><button class="alt" id="cn">Cancel</button><button id="cy">${yes}</button></div></div>`;m.style.display="flex";
  m.onclick=e=>{if(e.target===m||e.target.id==="cn")m.style.display="none";if(e.target.id==="cy"){m.style.display="none";fn()}}}
 function msg(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast" style="background:var(--blood);color:#fff"><span>${esc(t)}</span></div>`;tt=setTimeout(()=>$("#toast").innerHTML="",4500)}
+const CASH_MAX=1e12;
+const cashTx=n=>{n=Math.max(0,Math.floor(+n)||0);const t=Math.floor(n/1e4),m=Math.floor(n%1e4/100),d=n%100,p=[];if(t)p.push(t+" talent"+(t>1?"s":""));if(m)p.push(m+" mina"+(m>1?"s":""));if(d||!p.length)p.push(d+" drachma"+(d===1?"":"s"));return p.join(" · ")};
 const newChar=n=>({name:n,hp:10,max:10,temp:0,arm:0,dur:0,w:[0,0,0],wsk:["Strength","Strength","Strength"],
  sk:{Strength:1,Constitution:1,Agility:1,Aura:1,Knowledge:1,Instinct:1,Style:3,Talent:3},bon:{},sp:"",fr:[],fs:2,inv:[],eq:{r:null,l:null,a:null},pool:{lvl:2,cur:2},sub:{},
- st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:3},()=>({l:"",v:""})),tot:0,spent:0,dl:0,sd:0,pu:{},av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[],led:[]});
-function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];while(c.spf.length>3&&!c.spf[c.spf.length-1].l&&!c.spf[c.spf.length-1].v)c.spf.pop();c.av=c.av.filter(id=>AV.some(a=>a[0]===id));fixArm(c);c.eq=fixEq(c.eq);c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>{f=Object.assign({o:"recognition",e:0},f);f.s=Math.min(4,Math.max(1,Math.floor(+f.s)||1));const lv=Array.isArray(f.lv)?f.lv.slice(0,4).map(x=>String(x||"")):[String(f.t||"")];while(lv.length<4)lv.push("");f.lv=lv;delete f.t;f.u=Math.min(f.s,Math.max(1,Math.floor(+f.u)||f.s));return f});c.fs=Math.min(4,Math.max(0,Number.isFinite(+c.fs)?Math.floor(+c.fs):2));let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>c.fs)f.e=0});return c}
+ st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:3},()=>({l:"",v:""})),tot:0,spent:0,dl:0,sd:0,pu:{},av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[],led:[],cash:0});
+function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];while(c.spf.length>3&&!c.spf[c.spf.length-1].l&&!c.spf[c.spf.length-1].v)c.spf.pop();c.av=c.av.filter(id=>AV.some(a=>a[0]===id));fixArm(c);c.eq=fixEq(c.eq);c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>{f=Object.assign({o:"recognition",e:0},f);f.s=Math.min(4,Math.max(1,Math.floor(+f.s)||1));const lv=Array.isArray(f.lv)?f.lv.slice(0,4).map(x=>String(x||"")):[String(f.t||"")];while(lv.length<4)lv.push("");f.lv=lv;delete f.t;f.u=Math.min(f.s,Math.max(1,Math.floor(+f.u)||f.s));return f});c.cash=Math.max(0,Math.min(CASH_MAX,Math.floor(+c.cash)||0));c.fs=Math.min(4,Math.max(0,Number.isFinite(+c.fs)?Math.floor(+c.fs):2));let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>c.fs)f.e=0});return c}
 const mal=(c,k)=>c.w.reduce((a,x,i)=>a+(x&&c.wsk[i]===k?i+1:0),0);
 const eff=(c,k)=>Math.max(0,c.sk[k]-mal(c,k)-(c.pm[k]||0)+(c.bon[k]||0));
 const bal=c=>c.tot-c.spent;
@@ -216,7 +218,7 @@ let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
- for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch");S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=(await store.get("kcfg"))||{spend:0}}
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=(await store.get("kcfg"))||{spend:0}}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
@@ -256,14 +258,17 @@ function stripBenefits(c,refund){const back=c.spent;SK.forEach(k=>c.sk[k]=SK.ind
  c.hist.unshift(refund?`+${back} · all shard benefits removed, Shards refunded`:"All shard benefits removed (no refund)");return back}
 function choiceBox(title,html,opts){const m=$("#modal");m.innerHTML=`<div class="card"><b>${title}</b><p style="margin-top:8px">${html}</p><div style="display:grid;gap:8px;margin-top:10px">${opts.map((o,k)=>`<button class="${o.alt?"alt":""}" data-ch="${k}">${o.t}</button>`).join("")}<button class="alt" id="cn">Cancel</button></div></div>`;m.style.display="flex";
  m.onclick=e=>{if(e.target===m||e.target.id==="cn")m.style.display="none";const k=e.target.dataset&&e.target.dataset.ch;if(k!==undefined){m.style.display="none";opts[+k].f()}}}
-const pre=()=>{snap=JSON.stringify(S.ch)};
+const pre=id=>{snap=id&&S.ch[id]?{id,c:JSON.stringify(S.ch[id])}:null};
 function toast(l){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;
- $("#un").onclick=async()=>{S.ch=JSON.parse(snap);$("#toast").innerHTML="";await save("undo");draw()};tt=setTimeout(()=>$("#toast").innerHTML="",5000)}
-async function hp(id,d,bonus){const c=S.ch[id];pre();
+ $("#un").onclick=async()=>{$("#toast").innerHTML="";if(!snap||!S.ch[snap.id])return;S.ch[snap.id]=JSON.parse(snap.c);await save("undo");draw()};tt=setTimeout(()=>$("#toast").innerHTML="",5000)}
+async function hp(id,d,bonus){const c=S.ch[id];pre(id);
  if(d<0){let x=-d;if(!bonus){const t=Math.min(c.temp,x);c.temp-=t;x-=t}c.hp=Math.max(0,c.hp-x)}else c.hp=Math.min(c.max,c.hp+d);
  let ex="";if(c.hp===0){const n=c.w.filter(Boolean).length;
   if(n<3){c.w[c.w.indexOf(0)]=1;const half=Math.floor(c.max/2),con=eff(c,"Constitution");c.hp=Math.min(c.max,half+con);ex=` → Wound ${n+1} (${WN[n]}), back up to ${c.hp} (half ${half} + Constitution ${con})`}else ex=" → already 3 Wounds: stays at 0"}
- const m=`Endurance ${d>0?"+":""}${d}${bonus?" (bonus action)":""}${ex}`;await save(m,S.role==="mj"?"GM":c.name);pre();toast(m);draw()}
+ const m=`Endurance ${d>0?"+":""}${d}${bonus?" (bonus action)":""}${ex}`;await save(m,S.role==="mj"?"GM":c.name);toast(m);draw()}
+const purseCard=id=>{const c=S.ch[id];return `<div class="card"><div class="big" style="font-size:24px;line-height:1.25">${cashTx(c.cash)}</div><div class="sm" style="margin:4px 0 10px">${c.cash.toLocaleString("en-GB")} drachmas in total · 1 mina = 100 drachmas · 1 talent = 100 minas · coins take no space</div>
+ <div class="row"><input id="cash_${id}" type="number" inputmode="numeric" min="1" step="1" placeholder="Amount" style="min-width:0"><select id="cu_${id}" class="fix" style="width:116px" aria-label="Unit"><option value="1">drachmas</option><option value="100">minas</option><option value="10000">talents</option></select></div>
+ <div class="row" style="margin-top:8px"><button data-cc="${id}|1">+ Add</button><button data-cc="${id}|-1">− Remove</button></div></div>`};
 const hpCtl=id=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
  <button data-hc="${id}|1">+ Restore</button><button data-hc="${id}|-1">− Lose</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Bonus action −2 SP</button></div>`;
 const emblem=(z,small,ch)=>`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0c0f" stroke="#d3ab52" stroke-width="2"/><circle cx="50" cy="50" r="41" fill="none" stroke="#a8833a" stroke-width="5" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="36" fill="none" stroke="#d3ab52" stroke-width="1"/><text x="50" y="${small?66:66}" text-anchor="middle" font-family="Georgia,serif" font-size="${small?58:46}" fill="#d3ab52">${ch||"Κ"}</text></svg>`;
@@ -380,7 +385,7 @@ const EQN={r:"Right hand",l:"Left hand",a:"Artifact"};
 const fixEq=e=>{const o={};for(const k in EQN){const v=e&&e[k];o[k]=v&&typeof v==="object"&&v.n?Object.assign({s:1,d:""},v):(typeof v==="string"&&v.trim()?{n:v.trim(),s:1,d:""}:null)}return o};
 const itemTx=x=>`${esc(x.n)} <span class="tag">${x.s}</span>${x.g?' <span class="tag">GM</span>':""}${x.d?`<br><span class="sm">${esc(x.d)}</span>`:""}`;
 function vInv(){const c=S.ch[S.me],u=used(c);
- $("#app").innerHTML=`<h2>Worn equipment</h2><div class="card eqc">${Object.keys(EQN).map(k=>{const x=c.eq[k];return `<div class="eqr"><span class="eql">${EQN[k]}</span>${x?`<span class="eqv">${itemTx(x)}</span><span class="eqb"><button class="alt" data-uq="${k}">Unequip</button><button class="alt" data-ur="${k}" title="Discard">✕</button></span>`:`<span class="eqv eqe">— empty —</span>`}</div>`}).join("")}<p class="sm" style="margin-top:6px">Worn items take no slots. Unequipping sends the item back to the backpack.</p></div>
+ $("#app").innerHTML=`<h2>Purse</h2>${purseCard(S.me)}<h2>Worn equipment</h2><div class="card eqc">${Object.keys(EQN).map(k=>{const x=c.eq[k];return `<div class="eqr"><span class="eql">${EQN[k]}</span>${x?`<span class="eqv">${itemTx(x)}</span><span class="eqb"><button class="alt" data-uq="${k}">Unequip</button><button class="alt" data-ur="${k}" title="Discard">✕</button></span>`:`<span class="eqv eqe">— empty —</span>`}</div>`}).join("")}<p class="sm" style="margin-top:6px">Worn items take no slots. Unequipping sends the item back to the backpack.</p></div>
  <div class="card"><div class="big">${u}<span class="sm"> / 10 slots</span> ${I("inv")}</div><div class="sm">${u>10?"Over capacity! ":""}Rations: 1 slot = 3 days of food and water · Bow: quiver = 2 slots · Discus: 2 free, then 0.5 each · Sling: no slot</div></div>
  <h2>Backpack</h2>`+(c.inv.map((x,i)=>`<div class="sk"><span>${itemTx(x)}</span><span class="eqb"><select data-ie="${i}" aria-label="Equip this item"><option value="">Equip…</option>${Object.keys(EQN).map(k=>`<option value="${k}">${EQN[k]}${c.eq[k]?" (swap)":""}</option>`).join("")}</select><button class="alt" data-ir="${i}" title="Discard">✕</button></span></div>`).join("")||'<p class="sm">Empty.</p>')+
  `<h2>Add an item</h2><div class="card"><input id="in" placeholder="Item name"><textarea id="id" rows="2" placeholder="Description (what it is, what it does)" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px;gap:8px"><select id="is">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="iw"><option value="">To the backpack</option>${Object.keys(EQN).map(k=>`<option value="${k}">Worn · ${EQN[k]}</option>`).join("")}</select></div><button style="width:100%;margin-top:8px" id="iok">Add item</button></div>`}
@@ -501,6 +506,12 @@ function vCre(){const all=crAll(),v=uiGet("crv").v==="pl"?"pl":"cat",u=uiGet("cr
  (all.length?list:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, perks, Fragments or items.</div>')}
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function bind(){
+ on("[data-cc]",b=>b.onclick=async()=>{const[i,sg]=b.dataset.cc.split("|"),c=S.ch[i];if(!c)return;const inp=$("#cash_"+i),raw=inp.value.trim();
+  if(!/^\d{1,9}$/.test(raw)||+raw<1)return msg("Enter a whole number of at least 1.");
+  const amt=+raw*+$("#cu_"+i).value,d=+sg*amt;
+  if(d<0&&amt>c.cash)return msg("Not enough money: the purse holds "+cashTx(c.cash)+".");
+  if(c.cash+d>CASH_MAX)return msg("That is more than a purse can hold.");
+  pre(i);c.cash+=d;const m="Purse "+(d>0?"+":"−")+cashTx(amt)+" → now "+cashTx(c.cash);await save(m,S.role==="mj"?"GM":c.name);inp.value="";toast(m);draw()});
  on("[data-hc]",b=>b.onclick=()=>{const[i,s]=b.dataset.hc.split("|");if(s==="b")return hp(i,-2,true);hp(i,+s*+$("#n_"+i).value,false)});
  on("[data-st]",b=>b.onchange=async()=>{const[k,x]=b.dataset.st.split(":"),c=S.ch[S.me],o=+x?c.xs[+x-1]:c.st;if(k==="t"&&o.lk)return draw();o[k]=k==="t"?b.value:+b.value;await save();draw()});
  on("[data-stl]",b=>b.onclick=()=>{const c=S.ch[S.me],x=+b.dataset.stl,o=x?c.xs[x-1]:c.st;confirmBox("Lock your Combat Style?","<b>"+o.t+"</b> · "+STY[o.t]+".<br>Once confirmed you cannot change the weapon. You can still change its dice. Only the GM can unlock it.","Confirm",async()=>{o.lk=1;await save("Combat Style locked: "+o.t,c.name);draw()})});
@@ -628,8 +639,8 @@ $("#logo").innerHTML=emblem(30,1);
 async function poll(){if(!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
- if((S.rev||0)!==r||saving||window._pend||!ch)return;store.adopt("kch");
- for(const i in ch)norm(ch[i]);
+ if((S.rev||0)!==r||saving||window._pend||!ch)return;
+ for(const i in ch)norm(ch[i]);store.adopt("kch",ch);
  if(ac)ACC.u=ac;
  if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg))return;
  S.ch=ch;S.log=lg||[];S.cfg=cf;if(bl)S.bal=bl;if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null}
