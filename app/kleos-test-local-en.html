@@ -88,8 +88,10 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:700;color:var(--gol
 .wis{display:inline-flex;gap:2px}.wic{min-height:30px;width:30px;padding:0;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}.wic svg{width:22px;height:22px;display:block}
 .wic{color:#7b7e88;opacity:.6}.wic.on{opacity:1}.wic.on.w0{color:#5fb36e}.wic.on.w1{color:#e8933b}.wic.on.w2{color:#e0584c}
 .wmi{display:inline-block;vertical-align:-5px;width:26px;height:26px;margin-right:9px}.wmi svg{width:26px;height:26px;display:block}.gtag{margin-left:2px}
+.sv{display:inline-flex;align-items:center;gap:4px;font-size:12px;opacity:.8;margin-right:6px;vertical-align:middle}.sv .ic{font-size:13px;line-height:1}.sv.saving{color:var(--gold)}.sv.saved{color:#7fd69a}.sv.fail,.sv.off{color:var(--blood);opacity:1;font-weight:600}.sv:empty{display:none}@media(max-width:440px){.sv .tx{display:none}.sv{margin-right:4px}}
+.rtw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.rtw button{width:auto;flex:none;min-height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px}.rtw .rtp.on{border-color:var(--gold);background:rgba(211,171,82,.16);color:var(--ink)}.rtw .rtp:not(.on){opacity:.55}
 </style></head><body>
-<header><h1><span id="logo"></span>Kleos</h1><span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
 "use strict";
@@ -124,6 +126,9 @@ const store=(()=>{
    else body={value:v};
    if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
    if(k==="kch")last.kch=nl;snapP=null;snapT=0;return true}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.");return false}}}})();
+function svSet(st){S.sv=st;const e=$("#sv");if(!e)return;const T=st&&S.me?{saving:["⟳","Saving…"],saved:["✓","Saved "+tnow()],fail:["⚠","Not saved"],off:["⚠","Offline"]}[st]:null;
+ if(!T){e.className="sv";e.innerHTML="";e.removeAttribute("title");return}e.className="sv "+st;e.title=T[1];e.setAttribute("aria-label",T[1]);e.innerHTML=`<span class="ic">${T[0]}</span><span class="tx">${T[1]}</span>`}
+{const _s=store.set.bind(store);store.set=async(k,v)=>{svSet("saving");let ok=false;try{ok=await _s(k,v)}finally{svSet(ok?"saved":"fail")}return ok}}
 /* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
 const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["armleg","Light Armor",1,2],["messager","Messenger's Step",1,2,"day"],
 ["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"adventure"],["butin","Loot Sense",1,2,"adventure"],
@@ -208,9 +213,12 @@ sk_Instinct:["Instinct",`<ul><li><b>Passive</b> +X to initiative.</li><li><b>Act
 sk_Style:["Style",`<p>Your combat skill. Attack with it.</p><p>Damage = weapon dice + Style ÷ 2.</p>`],
 sk_Talent:["Talent",`<ul><li>8th skill, from your Origin.</li><li>Starts at 3, cap 10, no sub-domains.</li><li>Roll it instead of the base skill when the GM agrees it fits the action.</li></ul>`]};
 const PD={soin:"Reduces the severity of a Wound by 1 step. Can be bought several times.",xstyle:"A new Combat Style (starts at 3 dice, with its own weapon). Costs 4 Shards plus a narrative investment agreed with the GM. Can be bought several times.",voix:"Aura roll (GM's discretion): be heard clearly over distance, noise or crowds.",comedien:"Deception roll: imitate the voice or behavior of an observed person.",linguiste:"Knowledge roll to decipher a written text in an unknown language.",messager:"1/long rest: cover a day's march in 3-4 hours of intense effort, no roll or fatigue.",popote:"Cook tier 1. Simple ingredients: +2 temp HP per ally at long rest on a successful Intuition roll.",marteau:"Field Smith tier 1. Repairs light armor or sharpens the Sword at long rest. Smith's kit and a successful Strength roll.",voyageur:"1/adventure, Instinct roll: at a crossroads, reveals the most dangerous path.",butin:"1/adventure, Instinct roll: reveals the general direction of hidden treasure.",souffle:"Constitution roll (GM's discretion): hold your breath far longer.",chasseurh:"1/long rest, Instinct roll: know where a human target you met or fought once is, for the day.",chasseurm:"1/long rest, Instinct roll: the same for a non-human creature.",bagarreur:"Bare hands deal 1d6 instead of 1d3.",vigilance:"Never completely surprised: act at least once before the end of the first ambush round.",empoisonneur:"Coat your weapon in poison: one dose per attack adds +1d6 on your next successful blow; consumed even on a miss.",zizanie:"Aura (Deception) roll vs a GM threshold: the target NPC turns hostile toward another NPC for the scene.",dernier:"Intuition roll vs a GM threshold when an enemy dies in range: they blurt out a true piece of information.",hospitalite:"After a host's welcome rites, you are protected as that host's guest within the limits of that status.",dresseur:"Intuition roll: tame a non-dangerous animal (1 active bond, never in combat).",armleg:"Unlocks light armor (Durability 8).",armint:"Unlocks medium armor (Durability 14). Requires Light Armor.",gardien:"Full reroll of the Survival roll to secure a camp.",epices:"Cook tier 2 (needs tier 1). Quality ingredients: +4 temp HP per ally.",enclume:"Field Smith tier 2 (needs tier 1). Also repairs medium armor.",sol:"Attack without penalty while prone and stand up for free.",interprete:"Knowledge roll: understand and be understood orally in an unknown language.",lutteur:"After a successful Restrain: automatic 1d6 + Strength ÷ 2 damage, no roll or action.",maitre:"On a successful attack, split the total damage freely among several opponents in range.",souffle2:"1/combat: a successful blow on a human stops them from shouting or raising the alarm this round.",ombre:"1/long rest, if 50%+ of enemies are down: one Deception roll makes the remaining weak enemies surrender or flee.",grace:"1/combat: a target below 30% max Endurance dies on a successful roll, or takes a Wound if applicable.",festin:"Cook tier 3 (needs tier 2). Mythic ingredient: +6 temp HP per ally.",boucliers:"Unlocks blocking: Constitution roll, absorbs damage up to the shield's Durability.",armlourde:"Unlocks heavy armor (Durability 20). Requires Medium Armor.",forge:"Field Smith tier 3 (needs tier 2). Also repairs heavy armor.",cri:"1/combat, Aura (Intimidation) roll: the enemy's attack dice pool is halved for its next attack.",fantome:"1/combat, Agility roll: your attack ignores the target's armor Absorption.",rugissement:"1/combat, Strength roll: push back every enemy in contact, like Push/Pull.",treve:"1/adventure, Aura roll: a truce recognized by all parties for the scene.",chant:"1/combat, Aura roll: allies within 8 m gain a reroll on their next attack roll."};
+const PKRE=/^\s*\d+\s*[×x]?\s*\/\s*(?:combat|short rest|long rest|day|adventure)\s*[,:]\s*/i;
+const pkClean=(d,f)=>{d=String(d==null?"":d);if(!f)return d;const t=d.replace(PKRE,"");return t===d?d:t.replace(/^./,x=>x.toUpperCase())};
+for(const a of AV)if(a[4]&&PD[a[0]])PD[a[0]]=pkClean(PD[a[0]],a[4]);
 const DEFPK=AV.map(a=>({id:a[0],n:a[1],cat:a[2],cost:a[3],f:a[4]||"",m:1,mu:a[5]==="multi"?1:0,pre:a[6]||"",d:PD[a[0]]||""}));
 const LEGF={"1×/combat":"combat","1×/day":"day","1×/adventure":"adventure"};
-const normPk=p=>{let f=p.f||"";if(LEGF[f])f=LEGF[f];if(!FREQ[f]||f==="none")f="";p.f=f;p.m=Math.max(1,Math.min(10,Math.round(+p.m)||1));return p};
+const normPk=p=>{let f=p.f||"";if(LEGF[f])f=LEGF[f];if(!FREQ[f]||f==="none")f="";p.f=f;p.m=Math.max(1,Math.min(10,Math.round(+p.m)||1));if(typeof p.d==="string")p.d=pkClean(p.d,f);return p};
 const pkList=()=>S.cfg&&Array.isArray(S.cfg.pk)?S.cfg.pk:DEFPK;
 function syncAV(cf){cf=cf||S.cfg;const L=cf&&Array.isArray(cf.pk)?cf.pk:DEFPK;AV.length=0;L.forEach(p=>{normPk(p);AV.push([p.id,p.n,p.cat,p.cost,p.f||"",p.mu?"multi":"",p.pre||"",p.m])});for(const k in PD)delete PD[k];L.forEach(p=>{PD[p.id]=p.d||""})}
 const pkMat=()=>{if(!Array.isArray(S.cfg.pk))S.cfg.pk=JSON.parse(JSON.stringify(DEFPK))};
@@ -348,7 +356,7 @@ function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top
   try{store.fresh();await load()}catch(e){return m.textContent="Cannot reach the server."}
   if(Object.values(ACC.u).some(a=>a.id==="mj"))return login();
   ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();await save();draw()}}
-function login(){$("#nav").innerHTML="";$("#who").textContent="";if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
+function login(){$("#nav").innerHTML="";$("#who").textContent="";svSet("");if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
  $("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(132)}<div style="letter-spacing:.35em;color:var(--gold);margin-top:6px;font-size:18px">ΚΛΕΟΣ</div></div><h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
  const go=async()=>{const u=$("#lu").value.trim().toLowerCase();try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
@@ -435,7 +443,7 @@ function vShards(){if(S.role==="mj"&&!S.spy)return vShardsGM();const c=S.ch[S.me
  $("#app").innerHTML=`<div class="card"><div class="big">${bal(c)}</div><div class="sm">Shards available ${I("shards")}</div></div>${lockNote()}
  <h2>Perks</h2>`+[0,1,2,3].map(cat=>`<details class="pkc" data-pk="${cat}" ${S.pk[cat]?"open":""}><summary>${cat?"Category "+cat:"Repeatable"}<span class="pkn">${cat?AV.filter(a=>a[2]===cat&&c.av.includes(a[0])).length+" / "+AV.filter(a=>a[2]===cat).length:""}</span></summary><div class="pkb">`+AV.filter(a=>a[2]===cat).map(a=>{
   const has=c.av.filter(x=>x===a[0]).length,ok=canSpend()&&bal(c)>=a[3]&&(a[5]==="multi"||!has)&&(!a[6]||c.av.includes(a[6]));
-  return `<div class="sk ${has&&cat?"own":""}"><span style="display:flex;align-items:center;gap:8px">${cat?owned(has):""}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${esc(a[1])} ${a[4]?`<span class="tag">${fTag({f:a[4],m:a[7]})}</span>`:""}</summary><span class="sm">${esc(PD[a[0]]||"")}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")+(cat===0?repRows(c):"")+"</div></details>").join("")+
+  return `<div class="sk ${has&&cat?"own":""}"><span style="display:flex;align-items:center;gap:8px">${cat?owned(has):""}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${esc(a[1])} ${a[4]?`<span class="tag">${fTag({f:a[4],m:a[7]})}</span>`:""}</summary><span class="sm">${esc(pkClean(PD[a[0]]||"",a[4]))}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")+(cat===0?repRows(c):"")+"</div></details>").join("")+
  `<h2>Recent purchases</h2><div class="card"><div class="scr" id="scl">${ledHtml(c,S.me,false)}</div><p class="sm" style="margin-top:6px">Undo refunds the Shards and removes the benefit. Only the latest step of each can be undone. Purchases become final when the GM locks spending.</p></div><h2>History</h2><div class="card sm"><div class="scr" id="sch">${c.hist.map(esc).join("<br>")||"—"}</div></div>`}
 const evHtml=(c,all)=>(all?c.ev:c.ev.filter(e=>e.v!=="hidden")).map(e=>{const j=c.ev.indexOf(e);return `<div class="card"><b>${esc(e.n)}</b> <span class="tag">${FREQ[e.f]}</span> ${e.v!=="private"?`<span class="tag">${e.v}</span>`:""}<p class="sm">${esc(e.d)}</p>
  <div class="row" style="justify-content:flex-start">${Array.from({length:e.m},(_,k)=>`<button class="chk fix ${k<e.u?"on":""}" data-u="${j}|${k}">${k<e.u?"✕":""}</button>`).join("")}</div></div>`}).join("");
@@ -498,13 +506,75 @@ function vGmTools(){const i=S.spy,c=S.ch[i],all=crAll().filter(x=>x.pid===i||(x.
 const miniCtl=(k,i,label,val,off)=>`<div style="${off?"opacity:.55":""}" ${off?'title="Shield Mastery not bought yet"':""}><div class="sm" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>${label}</span><b style="font-size:19px;color:var(--ink)">${val}</b></div><select id="m_${k}_${i}">${Array.from({length:20},(_,n)=>`<option>${n+1}</option>`).join("")}</select><div class="row" style="margin-top:6px;gap:6px"><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|-">−</button><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|+">+</button></div></div>`;
 const tbGet=()=>{if(!S.tbL){S.tbL=1;try{S.tb=JSON.parse(localStorage.getItem("kleos_ui_tb"))||{}}catch(e){S.tb={}}}return S.tb};
 const tbSet=()=>{try{localStorage.setItem("kleos_ui_tb",JSON.stringify(S.tb))}catch(e){}};
+const BK_KEYS=["kch","klog","kbal","kacc","kcfg","klogarc"];let bkBusy=0;
+const bkStamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())};
+async function bkRead(){store.fresh&&store.fresh();const d={};for(const k of BK_KEYS){let v;try{v=await store.get(k)}catch(e){throw new Error("Could not read “"+k+"” from the server.")}d[k]=v===undefined?null:v}return d}
+async function bkBuild(){const o={app:"kleos",format:1,exported:new Date().toISOString(),data:await bkRead()};return{o,txt:JSON.stringify(o),name:"kleos-backup-"+bkStamp()+".json"}}
+function bkDownload(f){const b=new Blob([f.txt],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+const bkCanShare=()=>{try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(["{}"],"x.json",{type:"application/json"})]}))}catch(e){return false}};
+async function bkExport(share){if(bkBusy)return;bkBusy=1;try{const f=await bkBuild();
+  if(share){try{await navigator.share({files:[new File([f.txt],f.name,{type:"application/json"})],title:"Kleos backup"});info("Backup shared");return}catch(e){if(e&&e.name==="AbortError")return}}
+  bkDownload(f);info("Backup downloaded: "+f.name)}catch(e){msg((e&&e.message)||"Export failed.")}finally{bkBusy=0}}
+function bkParse(txt){let o;try{o=JSON.parse(txt)}catch(e){throw new Error("This file is not valid JSON.")}
+ if(!o||o.app!=="kleos"||!o.data||typeof o.data!=="object")throw new Error("This is not a Kleos backup file.");
+ if(o.format!==1)throw new Error("This backup comes from a newer version (format "+o.format+").");
+ const d=o.data,isO=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ if(!isO(d.kch))throw new Error("The backup holds no character sheets.");
+ for(const i in d.kch){if(!isO(d.kch[i])||typeof d.kch[i].name!=="string")throw new Error("The sheet “"+i+"” is damaged.")}
+ if(d.klog!=null&&!Array.isArray(d.klog))throw new Error("The log in this file is damaged.");
+ if(d.klogarc!=null&&!Array.isArray(d.klogarc))throw new Error("The archive in this file is damaged.");
+ if(d.kacc!=null&&!isO(d.kacc))throw new Error("The accounts in this file are damaged.");
+ if(d.kcfg!=null&&!isO(d.kcfg))throw new Error("The settings in this file are damaged.");
+ if(d.kbal!=null&&!isO(d.kbal))throw new Error("The Balance in this file is damaged.");
+ return o}
+function bkAsk(o){const d=o.data,ids=Object.keys(d.kch),m=$("#modal"),when=isNaN(new Date(o.exported))?"at an unknown date":new Date(o.exported).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
+ m.innerHTML=`<div class="card"><b>Import a backup</b><p class="sm" style="margin-top:8px">Exported ${esc(when)}<br>${ids.length} sheet${ids.length===1?"":"s"}: ${ids.map(i=>esc(d.kch[i].name||i)).join(", ")||"none"}<br>${(d.klog||[]).length} log entries · ${(d.klogarc||[]).length} archived session${(d.klogarc||[]).length===1?"":"s"} · ${Object.keys(d.kacc||{}).length} account${Object.keys(d.kacc||{}).length===1?"":"s"}</p>
+ <div style="display:grid;gap:10px;margin-top:12px">
+ <label class="fix"><input type="radio" name="bks" value="all" checked style="width:auto"> <span><b>Everything</b>: replaces all online data. Your GM account stays as it is now.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="sheets" style="width:auto"> <span><b>Sheets only</b>: the sheets in the file replace those with the same ID, the others stay.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="cfg" style="width:auto"> <span><b>Settings only</b>: perk catalog, blessings, colours.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="one" style="width:auto"> <span><b>One sheet</b>: <select id="bkone">${ids.map(i=>`<option value="${esc(i)}">${esc(d.kch[i].name||i)}</option>`).join("")}</select></span></label></div>
+ <p class="sm" style="margin-top:12px"><b>This replaces what is online.</b> Export the current data first if you may need it.</p>
+ <div style="display:grid;gap:8px;margin-top:10px"><button class="alt" id="bkcur">Export current data first</button><button id="bkgo">Replace online data</button><button class="alt" id="cn">Cancel</button></div></div>`;m.style.display="flex";
+ m.onchange=e=>{if(e.target.id==="bkone")m.querySelector('input[value="one"]').checked=true};
+ m.onclick=async e=>{const t=e.target;if(t===m||t.id==="cn"){m.style.display="none";return}
+  if(t.id==="bkcur"){bkExport(false);return}
+  if(t.id==="bkgo"){const sc=(m.querySelector('input[name="bks"]:checked')||{}).value||"all",one=$("#bkone").value;m.style.display="none";await bkApply(o,sc,one)}}}
+async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edit first.");if(saving||window._pend||S.pulling)return msg("A save is in progress. Try again in a moment.");
+ const d=o.data;let label="";S.pulling=1;saving++;
+ try{store.fresh&&store.fresh();
+  const curCh=(await store.get("kch"))||{};store.adopt("kch",curCh);
+  const clean=c=>{const x=JSON.parse(JSON.stringify(c));norm(x);return x};
+  let nextCh=null;
+  if(sc==="all"){nextCh={};for(const i in d.kch)nextCh[i]=clean(d.kch[i]);label="everything"}
+  else if(sc==="sheets"){nextCh={...curCh};for(const i in d.kch)nextCh[i]=clean(d.kch[i]);label="sheets"}
+  else if(sc==="one"){if(!d.kch[one])throw new Error("That sheet is not in the file.");nextCh={...curCh,[one]:clean(d.kch[one])};label="sheet “"+(d.kch[one].name||one)+"”"}
+  else if(sc==="cfg"){if(d.kcfg==null)throw new Error("This file holds no settings.");label="settings"}
+  if(nextCh&&JSON.stringify(nextCh).length>950000)throw new Error("The sheets are too large to import in one go.");
+  const put=async(k,v)=>{if(await store.set(k,v)===false)throw new Error("Could not write “"+k+"”. Nothing after this step was imported; you can try again.")};
+  if(sc==="all"){
+   if(d.klogarc!=null)await put("klogarc",d.klogarc);
+   if(d.klog!=null)await put("klog",d.klog);
+   if(d.kbal!=null)await put("kbal",d.kbal);
+   if(d.kacc!=null){const cur=(await store.get("kacc"))||{},acc={};for(const u in d.kacc)if(d.kacc[u]&&d.kacc[u].id!=="mj")acc[u]=d.kacc[u];for(const u in cur)if(cur[u]&&cur[u].id==="mj")acc[u]=cur[u];await put("kacc",acc)}
+   if(d.kcfg!=null)await put("kcfg",d.kcfg)}
+  if(sc==="cfg")await put("kcfg",d.kcfg);
+  if(nextCh)await put("kch",nextCh)
+ }catch(e){return msg((e&&e.message)||"Import failed.")}finally{S.pulling=0;saving--}
+ S.arc=undefined;const r=await pull();if(r!==true){draw();return msg("Imported, but this screen could not reload. Use “Reload from server” before changing anything.")}
+ await save("backup restored: "+label+" (exported "+(isNaN(new Date(o.exported))?"?":dayL(new Date(o.exported).getTime())+" "+timeL(new Date(o.exported).getTime()))+")","GM");draw();info("Backup restored: "+label)}
+const rtOn=i=>!(S.rtSel&&S.rtSel[i]===false),rtIds=()=>Object.keys(S.ch).filter(rtOn);
+const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`};
 function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[i]!==false);
  $("#app").innerHTML=spendCard()+
- `<h2>Rests (GM only)</h2><div class="card"><select id="rt"><option value="all">Whole table</option>${ids.map(i=>pOpt(i)).join("")}</select>
+ `<h2>Rests (GM only)</h2><div class="card"><div class="sm" id="rtc">Who rests · ${ids.filter(rtOn).length}/${ids.length} selected</div><div class="rtw" style="margin-top:8px">${ids.map(i=>`<button class="alt fix rtp ${rtOn(i)?"on":""}" data-rtp="${i}" aria-pressed="${rtOn(i)}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="row" style="margin-bottom:6px"><button class="alt fix" data-rtall="1">All</button><button class="alt fix" data-rtnone="1">None</button></div>
  <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="short">Short rest</button></div>
  <div class="row" style="margin-top:8px"><button data-r="long">Long rest</button><button class="alt" data-r="inter">Interrupted long rest</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-r="adventure">New adventure</button></div></div>`+
- fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpull="1" style="width:100%">Reload from server</button><p class="sm" style="margin-top:6px">Replaces what this screen shows (sheets, log, accounts, settings) with what the server holds. Nothing on the server changes. Use it when your screen and the server disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div></details>`+
+ fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpull="1" style="width:100%">Reload from server</button><p class="sm" style="margin-top:6px">Replaces what this screen shows (sheets, log, accounts, settings) with what the server holds. Nothing on the server changes. Use it when your screen and the server disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div>
+ <div class="card"><b>Backup</b><p class="sm" style="margin-top:6px">Export saves everything the server holds in one file: sheets, log and archive, Balance, accounts (passwords are hashed) and settings. Keep the file private. Import restores it and you choose what.</p>
+ <div class="row" style="margin-top:8px"><button class="fix" data-bkx="1" style="flex:1">Export backup</button>${bkCanShare()?'<button class="alt fix" data-bks="1" style="flex:1">Share…</button>':""}</div>
+ <button class="alt" data-bki="1" style="width:100%;margin-top:8px">Import a backup…</button><input type="file" id="bkin" accept=".json,application/json" style="display:none"></div></details>`+
  balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Accounts tab.</div>')+
  ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" style="border-left:6px solid ${pcol(i)[0]}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${pdot(i)}${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -551,6 +621,10 @@ const logEnt=x=>{if(Array.isArray(x))return{ts:+x[0]||0,who:String(x[1]||""),msg
 const logKind=m=>/^(Endurance|Temp HP)|Wound|Armor|Shield/.test(m)?"hp":/rest|end of combat|new adventure/i.test(m)?"rest":/account|password|sheet deleted|session log|archived/i.test(m)?"adm":/Shard|perk|blessing|Stage|Fragment|power|item|equipped|created|now \d|→ \d/i.test(m)?"gain":"gen";
 const logRows=arr=>{let last="",h="";const nc=nameCol();for(const x of arr){const e=logEnt(x),d=e.ts?dayL(e.ts):"";if(d&&d!==last){h+=`<div class="ld">${d}</div>`;last=d}
  h+=`<div class="lg k-${logKind(e.msg)}"><span class="lt">${e.ts?timeL(e.ts):esc(e.hm||"")}</span><div><div class="lw">${nc(esc(e.who||"—"))}</div><div class="lm">${nc(esc(e.msg)).replace(/“([^”]+)”/g,"<b>“$1”</b>")}</div></div></div>`}return h};
+const logText=(arr,head)=>{const L=[head||"Kleos · session log"];let last="";for(const x of [...arr].reverse()){const e=logEnt(x),d=e.ts?dayL(e.ts):"";if(d&&d!==last){L.push("","— "+d+" —");last=d}L.push((e.ts?timeL(e.ts):(e.hm||""))+" · "+(e.who||"—")+" · "+e.msg)}return L.join("\n")+"\n"};
+async function copyText(t,okMsg){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+ if(!ok){try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);ok=document.execCommand("copy");a.remove()}catch(e){ok=false}}
+ if(ok)info(okMsg||"Copied");else openRule("Copy the text",`<textarea readonly rows="12" style="width:100%" id="cpt">${esc(t)}</textarea>`)}
 const sessLabel=s=>dayL(s.t0||s.t1)+(s.n?" · "+s.n:"");
 async function loadArc(){if(S.arcBusy)return;S.arcBusy=1;let a=null,bad=false;try{a=(await store.get("klogarc"))||[]}catch(e){bad=true}S.arcBusy=0;S.arcT=Date.now();
  if(bad){S.arcErr=true;if(S.tab==="log")draw();return}
@@ -559,9 +633,9 @@ function arcHtml(){if(S.arcErr)return `<h2>Archive</h2><div class="card sm">Coul
  if(S.arc===undefined)return `<h2>Archive</h2><div class="card sm">Loading…</div>`;
  const u=uiGet("lg");
  return `<h2>Archive</h2><details class="pkc" data-lg="arc" ${u.arc?"open":""}><summary class="tbs"><span class="tbn">Previous sessions</span><span class="pkn">${S.arc.length}</span></summary><div class="pkb" style="padding-top:10px">`+
- (S.arc.length?S.arc.map(s=>`<details class="cri" data-lg="${esc(s.id)}" ${u[s.id]?"open":""}><summary><span class="crn">${esc(sessLabel(s))}</span><span class="crt">${s.e.length} entr${s.e.length===1?"y":"ies"}</span></summary><div class="crb"><div class="sm" style="margin-bottom:6px">${s.t0?timeL(s.t0)+" → "+timeL(s.t1)+" · ":""}archived ${dayL(s.t1)} ${timeL(s.t1)}</div>${logRows(s.e)||'<p class="sm">Empty.</p>'}<button class="alt" data-lgd="${esc(s.id)}" style="width:100%;margin-top:10px">Delete this archived session</button></div></details>`).join(""):'<p class="sm">No archived sessions yet. Use “New session log” above.</p>')+`</div></details>`}
+ (S.arc.length?S.arc.map(s=>`<details class="cri" data-lg="${esc(s.id)}" ${u[s.id]?"open":""}><summary><span class="crn">${esc(sessLabel(s))}</span><span class="crt">${s.e.length} entr${s.e.length===1?"y":"ies"}</span></summary><div class="crb"><div class="sm" style="margin-bottom:6px">${s.t0?timeL(s.t0)+" → "+timeL(s.t1)+" · ":""}archived ${dayL(s.t1)} ${timeL(s.t1)}</div>${logRows(s.e)||'<p class="sm">Empty.</p>'}<button class="alt" data-lgc="${esc(s.id)}" style="width:100%;margin-top:10px">Copy this session as text</button><button class="alt" data-lgd="${esc(s.id)}" style="width:100%;margin-top:10px">Delete this archived session</button></div></details>`).join(""):'<p class="sm">No archived sessions yet. Use “New session log” above.</p>')+`</div></details>`}
 function vLog(){const n=S.log.length,ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t0=ts.length?Math.min(...ts):0;
- $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one.</p></div>`+
+ $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one.</p><button class="alt" id="lgcp" style="width:100%;margin-top:10px" ${n?"":"disabled"}>Copy the log as text</button></div>`+
  `<div class="card lgc">${n?logRows(S.log):'<p class="sm" style="padding:8px 0">No entries yet.</p>'}</div>`+arcHtml();
  if(!S.arcBusy&&!S.arcErr&&(S.arc===undefined||Date.now()-(S.arcT||0)>30000))loadArc()}
 async function newSession(name){let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
@@ -613,7 +687,7 @@ function vCre(){const all=crAll(),v=uiGet("crv").v==="pl"?"pl":"cat",u=uiGet("cr
  (all.length?list:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, blessings, Fragments or items.</div>')}
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function pillData(c,kind,ref){
- if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const m=a[4]&&c.av.includes(ref)?(a[7]||1):0,u0=c.pu[ref]||0;return{n:a[1],tags:a[4]?fTag({f:a[4],m:a[7]}):"",d:(PD[ref]||"").replace(/^\d+\/(combat|short rest|long rest|adventure)[,:]\s*/,"").replace(/^./,x=>x.toUpperCase()),m,u:Math.min(u0,m),set:k=>{c.pu[ref]=(k<u0)?k:k+1}}}
+ if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const m=a[4]&&c.av.includes(ref)?(a[7]||1):0,u0=c.pu[ref]||0;return{n:a[1],tags:a[4]?fTag({f:a[4],m:a[7]}):"",d:pkClean(PD[ref]||"",a[4]).replace(/^./,x=>x.toUpperCase()),m,u:Math.min(u0,m),set:k=>{c.pu[ref]=(k<u0)?k:k+1}}}
  if(kind==="pw"){const e=c.ev[+ref];if(!e)return null;const m=hasF(e)?e.m:0;return{n:e.n,tags:(hasF(e)?fTag(e):"unlimited")+(e.v!=="private"?" · "+e.v:""),d:e.d||"",m,u:Math.min(e.u||0,m),set:k=>{e.u=(k<(e.u||0))?k:k+1}}}
  if(kind==="pe"){const[l,j]=ref.split("|"),x=l==="inv"?c.inv[+j]:c.eq[j];if(!x)return null;const m=hasF(x)?(x.m||1):0;return{n:x.n,tags:(SZ[x.s]||x.s)+(hasF(x)?" · "+fTag(x):"")+(l==="eq"?" · worn":""),d:x.d||"",m,u:Math.min(x.u||0,m),set:k=>{x.m=x.m||1;x.u=(k<(x.u||0))?k:k+1}}}
  if(kind==="gb"){const g=(S.cfg.gp||[]).find(y=>y.id===ref);if(!g)return null;const m=hasF(g)?(g.m||1):0,u0=c.gu[ref]||0;return{n:g.n,tags:hasF(g)?fTag(g):"",d:g.d||"",m,u:Math.min(u0,m),set:k=>{c.gu[ref]=(k<u0)?k:k+1}}}
@@ -713,6 +787,8 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
   confirmBox("New session log",`Archive the current log (${S.log.length} entr${S.log.length===1?"y":"ies"}) in the archive and start a clean one?`,"Archive & start",()=>newSession(nm))};
  const ar=$("#arcr");if(ar)ar.onclick=()=>{S.arcErr=false;S.arcT=0;draw()};
  on("[data-lg]",d=>d.ontoggle=()=>{uiGet("lg")[d.dataset.lg]=d.open;uiSet("lg")});
+ on("#lgcp",b=>b.onclick=()=>{const t0=S.log.map(x=>logEnt(x).ts).filter(Boolean);copyText(logText(S.log,"Kleos · current session log"+(t0.length?" · started "+dayL(Math.min(...t0))+" "+timeL(Math.min(...t0)):"")),"Log copied ("+S.log.length+" entries)")});
+ on("[data-lgc]",b=>b.onclick=()=>{const s=(S.arc||[]).find(x=>x.id===b.dataset.lgc);if(!s)return;copyText(logText(s.e,"Kleos · session log · "+sessLabel(s)),"Session copied ("+s.e.length+" entries)")});
  on("[data-lgd]",b=>b.onclick=()=>{const id=b.dataset.lgd,s=(S.arc||[]).find(x=>x.id===id);if(!s)return;
   confirmBox("Delete archived session?",`“${esc(sessLabel(s))}” (${s.e.length} entr${s.e.length===1?"y":"ies"}) will be deleted for good.`,"Delete",async()=>{let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
    const next=arc.filter(x=>x.id!==id);S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}if(okw===false)return;S.arc=next;S.arcT=Date.now();draw()})});
@@ -748,6 +824,10 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
  on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this blessing?",`“${esc(g.n)}” will disappear from the Blessings of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
  const fxs=[...document.querySelectorAll(".fsx")];fxs.forEach(x=>x.onchange=()=>{const sel=$("#fs0"),keep=sel.value,on=fxs.filter(y=>y.checked).map(y=>+y.value);sel.innerHTML=on.map(n=>`<option value="${n}">Stage ${n}</option>`).join("");if(on.includes(+keep))sel.value=keep});
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return msg("Give the Fragment a name.");const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const st=fxs.filter(x=>x.checked).map(x=>+x.value),s0=+$("#fs0").value;if(!st.length)return msg("Pick at least one Stage.");if(!st.includes(s0))return msg("Pick the Stage it starts at.");const lv=["","","",""];lv[s0-1]=$("#ft").value;S.ch[p].fr.push(fixF({n,s:s0,u:s0,st,o:$("#fo").value,lv,e:0}));await save("Fragment created: “"+n+"” → "+S.ch[p].name,"GM");$("#fn").value="";$("#ft").value="";info("Created “"+n+"” → "+S.ch[p].name)};
+ on("[data-bkx]",b=>b.onclick=()=>bkExport(false));
+ on("[data-bks]",b=>b.onclick=()=>bkExport(true));
+ on("[data-bki]",b=>b.onclick=()=>{if(S.ed)return msg("Save or Cancel the open edit first.");const f=$("#bkin");f.value="";f.click()});
+ on("#bkin",b=>b.onchange=async()=>{const f=b.files&&b.files[0];if(!f)return;if(f.size>5000000)return msg("This file is too large to be a Kleos backup.");let o;try{o=bkParse(await f.text())}catch(e){return msg(e.message)}bkAsk(o)});
  on("[data-fpull]",b=>b.onclick=async()=>{const r=await pull();if(r==="edit")return msg("Save or Cancel the open edit first.");if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();
   fpMsg=r?"Reloaded from the server at "+tnow()+".":"Could not reach the server. Your screen was not changed.";const y=scrollY;draw();scrollTo(0,y)});
  on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];if(fStg(f).includes(+n))f.u=+n;await save();draw()});
@@ -784,14 +864,17 @@ const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
   pre(i);c.tot+=add?n:-n;c.hist.unshift((add?"+"+n+" awarded":"−"+n+" removed by the GM"));
   const m=(add?"+":"−")+n+" Shards "+(add?"to ":"from ")+c.name;await save(m,"GM");inp.value="";toast(m);draw()});
  const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");S.ch[p].ev.push({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value});await save("created “"+n+"” → "+S.ch[p].name,"GM");$("#cn").value="";$("#cd").value="";info("Created “"+n+"” → "+S.ch[p].name)};
- on("[data-r]",b=>b.onclick=async()=>{const t=$("#rt").value,ids=t==="all"?Object.keys(S.ch):[t],k=b.dataset.r;
+ on("[data-rtp]",b=>b.onclick=()=>{S.rtSel=S.rtSel||{};S.rtSel[b.dataset.rtp]=!rtOn(b.dataset.rtp);rtRef()});
+ on("[data-rtall]",b=>b.onclick=()=>{S.rtSel={};rtRef()});
+ on("[data-rtnone]",b=>b.onclick=()=>{S.rtSel={};Object.keys(S.ch).forEach(i=>S.rtSel[i]=false);rtRef()});
+ on("[data-r]",b=>b.onclick=async()=>{const ids=rtIds(),k=b.dataset.r;if(!ids.length)return msg("Pick at least one player to rest.");
   ids.forEach(i=>{const c=S.ch[i];c.ev.forEach(e=>rst(k,e));[...c.inv,...Object.values(c.eq)].forEach(x=>{if(hasF(x))rst(k,x)});(S.cfg.gp||[]).forEach(g=>{if(!hasF(g))return;const o={f:g.f,m:g.m||1,u:c.gu[g.id]||0};rst(k,o);if(o.u)c.gu[g.id]=o.u;else delete c.gu[g.id]});
    Object.values(c.sub).forEach(d=>{const mx=d.l===2?7:d.l===1?4:0;if(k==="long"||k==="adventure")d.r=0;if(k==="inter")d.r=Math.max(0,(d.r||0)-Math.floor(mx/2))});
    for(const id in c.pu){const a=AV.find(x=>x[0]===id);if(!a||!a[4])continue;const o={f:a[4],m:a[7]||1,u:c.pu[id]||0};rst(k,o);if(o.u)c.pu[id]=o.u;else delete c.pu[id]}
    if(k==="long")c.temp=0;
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
   if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
-  await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(t==="all"?"table":S.ch[t].name),"GM");draw()})}
+  await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}
 $("#logo").innerHTML=emblem(30,1);
 /* Refresh now: take the server version of everything (also used by the Server card) */
 async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;
@@ -806,6 +889,7 @@ async function refreshNow(){const b=$("#rf");if(!b||b.classList.contains("spin")
 async function poll(){if(S.ed||!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
+ if(S.sv==="off")svSet("saved");
  if((S.rev||0)!==r||saving||window._pend||!ch)return;
  syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);
  if(ac)ACC.u=ac;
@@ -816,5 +900,5 @@ async function poll(){if(S.ed||!S.me||S.force||saving||window._pend||document.hi
 (()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
  if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();
 document.addEventListener("click",e=>{if(innerWidth>=800||e.target.closest("button,a,select,input,textarea,label,summary,[role=button],[data-rule],[data-perk],#modal,header,nav,.toast,.chip"))return;const h=$("header"),n=$("nav");if(!h||!n||!S.me)return;const hide=!h.classList.contains("hid");h.classList.toggle("hid",hide);n.classList.toggle("hid",hide)});
-load().then(()=>{resume();draw();setInterval(()=>poll().catch(()=>{}),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
+load().then(()=>{resume();draw();setInterval(()=>poll().catch(()=>svSet("off")),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
 </script></body></html>
