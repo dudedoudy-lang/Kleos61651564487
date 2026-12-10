@@ -205,7 +205,22 @@ async function api(req, env, url) {
           await must(await sb(env, "kv?key=in.(" + removed.map((i) => '"kch/' + i + '"').join(",") + ")", { method: "DELETE" }), "delete");
       } else {
         if (body.value === undefined || body.value === null) return json({ error: "Missing value" }, 400);
+        // Version check: when the page says which revision it started from (`base`), a write that would silently erase a
+        // newer one is refused with 409 and the current value, so the page can merge both versions and try again.
+        // No `base` = plain write, exactly as before. The conditional UPDATE is a single atomic statement.
+        if (typeof body.base === "string" && body.base) {
+          const ts = body.base.split("#")[0];
+          const res = await must(await sb(env, "kv?key=eq." + encodeURIComponent(key) + "&updated_at=eq." + encodeURIComponent(ts),
+            { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ value: body.value, updated_at: now }) }), "save");
+          const done = await res.json();
+          if (done.length) return json({ ok: true, rev: done[0].updated_at + "#1" });
+          const cur = await must(await sb(env, "kv?select=value,updated_at&key=eq." + encodeURIComponent(key)), "read");
+          const c = (await cur.json())[0];
+          if (c) return json({ conflict: true, value: c.value, rev: c.updated_at + "#1" }, 409);
+          // no such row (never written, or deleted): a plain write below
+        }
         await must(await upsert(env, [{ key, value: body.value, updated_at: now }]), "save");
+        return json({ ok: true, rev: now + "#1" });
       }
       return json({ ok: true });
     }

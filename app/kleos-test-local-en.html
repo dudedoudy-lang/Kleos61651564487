@@ -127,6 +127,27 @@ const store=(()=>{
   const r=await fetch(url,Object.assign({},init,{headers:h}));
   if(r.status===401){let j=null;try{j=await r.clone().json()}catch(e){}if(j&&j.gate){gon=true;await gask(!!gcode);continue}}
   return r}};
+ /* shared data sets with several writers: every save says which revision it started from (base). If somebody saved in between,
+    the server answers 409 with its current value; the page merges (3-way: what it started from / what it wants to save / what the server holds) and tries again. */
+ const CAS=["klog","kbal","kacc","kcfg"],gotRev={},gotRaw={},baseRev={},baseRaw={};
+ const isO=x=>x&&typeof x==="object"&&!Array.isArray(x),same=(x,y)=>canon(x)===canon(y);
+ const mArr=(b,m,t)=>{const cnt=a=>{const c=new Map();for(const x of a){const q=canon(x);c.set(q,(c.get(q)||0)+1)}return c},cb=cnt(b),cm=cnt(m),rm=new Map(),ad=new Map();
+  for(const [q,n] of cb){const d=n-(cm.get(q)||0);if(d>0)rm.set(q,d)}for(const [q,n] of cm){const d=n-(cb.get(q)||0);if(d>0)ad.set(q,d)}
+  const out=[];for(const x of t){const q=canon(x),r=rm.get(q);if(r>0){rm.set(q,r-1);continue}out.push(x)}
+  const add=[];for(const x of m){const q=canon(x),a=ad.get(q);if(a>0){ad.set(q,a-1);add.push(x)}}
+  const front=add.length>0&&add.every((x,i)=>canon(m[i])===canon(x));return front?add.concat(out):out.concat(add)};
+ const m3=(b,m,t)=>{if(same(m,b))return t;if(same(t,b)||same(m,t))return m;
+  if(isO(m)&&isO(t)){const bb=isO(b)?b:{},r={};for(const k of new Set([...Object.keys(m),...Object.keys(t)])){const x=m3(bb[k],m[k],t[k]);if(x!==undefined)r[k]=x}return r}
+  if(Array.isArray(m)&&Array.isArray(t))return mArr(Array.isArray(b)?b:[],m,t);return m};
+ const merge3=(k,b,m,t)=>{let r=m3(b,m,t);if(k==="klog"&&Array.isArray(r)){if(r.every(x=>Array.isArray(x)&&typeof x[0]==="number"))r=r.slice().sort((x,y)=>y[0]-x[0]);r=r.slice(0,250)}return r};
+ const putv=(k,val,base)=>af("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(base?{value:val,base}:{value:val})});
+ const casPut=async(k,v)=>{const b0=baseRaw[k]===undefined?undefined:JSON.parse(baseRaw[k]);let val=v,base=baseRev[k],merged=false,stale=null;
+  for(let n=0;n<5;n++){const r=await putv(k,val,base);
+   if(r.status!==409){if(r.ok){let j={};try{j=await r.clone().json()}catch(e){}
+     /* if we merged, the screen still shows its own version until the next poll: keep a stale revision so the next save merges again instead of overwriting */
+     baseRev[k]=merged?stale:(j.rev||undefined);baseRaw[k]=JSON.stringify(v)}return r}
+   const j=await r.json();val=merge3(k,b0,v,j.value);base=j.rev;stale=j.rev;merged=true}
+  const r=await putv(k,val,null);if(r.ok){baseRev[k]=undefined;baseRaw[k]=JSON.stringify(v)}return r};
  const ginfo=()=>{if(gi&&Date.now()-git<60000)return gi;git=Date.now();gi=fetch("/api/health",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j)gon=!!j.gate;else gi=null;return j?{on:gon}:null}).catch(()=>{gi=null;return null});return gi};
  /* one request serves a whole poll; only the data sets that changed come back */
  const snap=()=>{if(snapP&&Date.now()-snapT<1500)return snapP;snapT=Date.now();
@@ -135,23 +156,25 @@ const store=(()=>{
   snapP.catch(()=>{snapT=0;snapP=null});return snapP};
  return{
   async get(k){if(k==="klogarc"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/klogarc",{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
-   await snap();if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
+   await snap();if(CAS.includes(k)){gotRev[k]=revs[k];gotRaw[k]=raw[k];if(!(k in baseRev)){baseRev[k]=gotRev[k];baseRaw[k]=gotRaw[k]}}
+   if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
-  api:true,gcode:()=>gcode,gon:()=>gon,ginfo,af,
-  adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
+  api:true,gcode:()=>gcode,gon:()=>gon,ginfo,af,merge3,
+  adopt(k,v){for(const x of CAS)if(x in gotRev){baseRev[x]=gotRev[x];baseRaw[x]=gotRaw[x]}if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
-  async set(k,v){try{let body,nl;
+  async set(k,v,o){try{let body,nl;
    if(k==="kch"){nl={};for(const i in v)nl[i]=canon(v[i]);const changed={},removed=[];
     for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true
     body={changed,removed}}
    else body={value:v};
-   if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
+   if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=CAS.includes(k)&&!(o&&o.force)?await casPut(k,v):await af("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
+   if(CAS.includes(k)&&o&&o.force){let j={};try{j=await r.clone().json()}catch(e){}baseRev[k]=j.rev||undefined;baseRaw[k]=JSON.stringify(v)}
    if(k==="kch")last.kch=nl;snapP=null;snapT=0;return true}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.");return false}}}})();
 function svSet(st){S.sv=st;const e=$("#sv");if(!e)return;const T=st&&S.me?{saving:["⟳","Saving…"],saved:["✓","Saved "+tnow()],fail:["⚠","Not saved"],off:["⚠","Offline"]}[st]:null;
  if(!T){e.className="sv";e.innerHTML="";e.removeAttribute("title");return}e.className="sv "+st;e.title=T[1];e.setAttribute("aria-label",T[1]);e.innerHTML=`<span class="ic">${T[0]}</span><span class="tx">${T[1]}</span>`}
-{const _s=store.set.bind(store);store.set=async(k,v)=>{svSet("saving");let ok=false;try{ok=await _s(k,v)}finally{svSet(ok?"saved":"fail")}return ok}}
+{const _s=store.set.bind(store);store.set=async(k,v,o)=>{svSet("saving");let ok=false;try{ok=await _s(k,v,o)}finally{svSet(ok?"saved":"fail")}return ok}}
 /* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
 const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["armleg","Light Armor",1,2],["messager","Messenger's Step",1,2,"day"],
 ["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"adventure"],["butin","Loot Sense",1,2,"adventure"],
@@ -300,7 +323,7 @@ let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const cf0=(await store.get("kcfg"))||{spend:0};syncAV(cf0);const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
- for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=cf0}
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=cf0;store.adopt("kch",ch)}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,"GM"]);return}S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
@@ -708,7 +731,7 @@ async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edi
   else if(sc==="one"){if(!d.kch[one])throw new Error("That sheet is not in the file.");nextCh={...curCh,[one]:clean(d.kch[one])};label="sheet “"+(d.kch[one].name||one)+"”"}
   else if(sc==="cfg"){if(d.kcfg==null)throw new Error("This file holds no settings.");label="settings"}
   if(nextCh&&JSON.stringify(nextCh).length>950000)throw new Error("The sheets are too large to import in one go.");
-  const put=async(k,v)=>{if(await store.set(k,v)===false)throw new Error("Could not write “"+k+"”. Nothing after this step was imported; you can try again.")};
+  const put=async(k,v)=>{if(await store.set(k,v,{force:1})===false)throw new Error("Could not write “"+k+"”. Nothing after this step was imported; you can try again.")};
   if(sc==="all"){
    if(d.klogarc!=null)await put("klogarc",d.klogarc);
    if(d.klog!=null)await put("klog",d.klog);
