@@ -4,6 +4,8 @@
 // Secrets / variables (Cloudflare dashboard > the Worker > Settings > Variables and Secrets):
 //   SUPABASE_URL          e.g. https://xxxx.supabase.co            (plain variable)
 //   SUPABASE_SERVICE_KEY  the secret key (or legacy service_role)  (Secret, never in the repo)
+//   TABLE_CODE           optional: the code of the table (Secret). When it is set, every /api request must carry it
+//                         (header x-table-code, URL-encoded); without it the API is open, as before.
 
 const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg"]); // the data sets every visitor polls
 const SOLO = new Set(["klogarc"]);                              // archived session logs: read and written on request only, never part of the poll
@@ -104,6 +106,22 @@ function sameOrigin(req) {
   return !f || f === "same-origin" || f === "none";
 }
 
+// ---- table code (optional) ----------------------------------------------------------------------
+const tableCode = (env) => (typeof env.TABLE_CODE === "string" ? env.TABLE_CODE.trim() : "");
+function safeEq(a, b) { // compares the whole strings, never stopping at the first difference
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
+  return d === 0;
+}
+function gateOk(req, env) {
+  const want = tableCode(env);
+  if (!want) return true;
+  let got = req.headers.get("x-table-code") || "";
+  try { got = decodeURIComponent(got); } catch { return false; }
+  return safeEq(got.trim(), want);
+}
+
 async function api(req, env, url) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({ error: "Server not configured" }, 500);
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
@@ -111,8 +129,10 @@ async function api(req, env, url) {
 
   if (path === "/api/health" && req.method === "GET") {
     await must(await sb(env, "kv?select=key&limit=1"), "health");
-    return json({ ok: true, time: new Date().toISOString() });
+    return json({ ok: true, gate: !!tableCode(env), time: new Date().toISOString() });
   }
+
+  if (!gateOk(req, env)) return json({ error: "Table code required", gate: true }, 401);
 
   // one request for the whole poll: returns revisions, plus the data of what changed since `rev`
   if (path === "/api/snapshot" && req.method === "GET") {

@@ -53,6 +53,7 @@ header,nav{transition:transform .25s ease}@media(max-width:799px){header.hid{tra
 nav button{font-size:13px;flex:1 0 auto;min-width:0;padding:0 20px;white-space:nowrap}@media(max-width:350px){nav button{font-size:12px;padding:0 16px}button{padding:0 8px}}
 .tok{display:inline-block;width:28px;height:28px;border-radius:50%;margin:2px;border:2px solid var(--gold)}.tok.l{background:#efe3bf}.tok.d{background:#050506}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#modal .card{max-width:520px;max-height:80vh;overflow:auto;margin:0}
+#gate{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}#gate .card{max-width:420px;width:100%;margin:0}
 .own{background:rgba(70,150,85,.14);border-left:5px solid #4f9a5c;padding-left:8px}.own summary{font-weight:700!important}
 .ownmark{min-width:30px;height:30px;border-radius:50%;background:#4f9a5c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:none}
 .pip{display:inline-block;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);margin:3px}.pip.f{background:var(--gold)}
@@ -114,18 +115,31 @@ const store=(()=>{
   adopt(){},fresh(){}};
  const KEYS=["kch","klog","kbal","kacc","kcfg"],revs={},raw={},pend={};let last={},snapP=null,snapT=0,hold=0;
  const bad=r=>{const e=new Error("HTTP "+r.status);e.status=r.status;if(r.status===429)hold=Date.now()+30000;return e};
+ /* table code: stored once per device, sent with every request; the Worker answers 401 {gate:true} when it is missing or wrong */
+ let gcode="",gwait=null,gon=false,gi=null,git=0;try{gcode=(localStorage.getItem("kleos-gate")||"").trim()}catch(e){}
+ const gsave=c=>{gcode=c;try{c?localStorage.setItem("kleos-gate",c):localStorage.removeItem("kleos-gate")}catch(e){}};
+ const gask=wrong=>gwait||(gwait=new Promise(res=>{const g=document.createElement("div");g.id="gate";
+  g.innerHTML=`<div class="card"><b>Table code</b><p class="sm" style="margin-top:6px">Enter the code your GM gave you. You only need to do this once on this device.</p><input id="gc" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Table code" style="margin-top:10px"><button id="gok" style="width:100%;margin-top:10px">Enter</button><p class="sm" id="gmsg" style="margin-top:8px">${wrong?"Wrong table code.":""}</p></div>`;
+  document.body.appendChild(g);
+  const go=()=>{const v=$("#gc").value.trim();if(!v){$("#gmsg").textContent="Enter the table code.";return}gsave(v);g.remove();gwait=null;res()};
+  $("#gok").onclick=go;$("#gc").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>{try{$("#gc").focus()}catch(e){}},50)}));
+ const af=async(url,init={})=>{for(;;){const h=Object.assign({},init.headers);if(gcode)h["x-table-code"]=encodeURIComponent(gcode);
+  const r=await fetch(url,Object.assign({},init,{headers:h}));
+  if(r.status===401){let j=null;try{j=await r.clone().json()}catch(e){}if(j&&j.gate){gon=true;await gask(!!gcode);continue}}
+  return r}};
+ const ginfo=()=>{if(gi&&Date.now()-git<60000)return gi;git=Date.now();gi=fetch("/api/health",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j)gon=!!j.gate;else gi=null;return j?{on:gon}:null}).catch(()=>{gi=null;return null});return gi};
  /* one request serves a whole poll; only the data sets that changed come back */
  const snap=()=>{if(snapP&&Date.now()-snapT<1500)return snapP;snapT=Date.now();
-  snapP=(async()=>{if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/snapshot?rev="+encodeURIComponent(JSON.stringify(revs)),{cache:"no-store"});if(!r.ok)throw bad(r);const j=await r.json();
+  snapP=(async()=>{if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/snapshot?rev="+encodeURIComponent(JSON.stringify(revs)),{cache:"no-store"});if(!r.ok)throw bad(r);const j=await r.json();
    for(const k of KEYS){if(j.revs[k]===undefined){delete revs[k];delete raw[k]}else{revs[k]=j.revs[k];if(j.data[k]!==undefined)raw[k]=JSON.stringify(j.data[k])}}})();
   snapP.catch(()=>{snapT=0;snapP=null});return snapP};
  return{
-  async get(k){if(k==="klogarc"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/klogarc",{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
+  async get(k){if(k==="klogarc"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/klogarc",{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
    await snap();if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
-  api:true,
+  api:true,gcode:()=>gcode,gon:()=>gon,ginfo,
   adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
   async set(k,v){try{let body,nl;
@@ -133,7 +147,7 @@ const store=(()=>{
     for(const i in nl)if(!last.kch||last.kch[i]!==nl[i])changed[i]=v[i];if(last.kch)for(const i in last.kch)if(!(i in nl))removed.push(i);if(!Object.keys(changed).length&&!removed.length)return true
     body={changed,removed}}
    else body={value:v};
-   if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await fetch("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
+   if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw bad(r);
    if(k==="kch")last.kch=nl;snapP=null;snapT=0;return true}catch(e){console.error(e);msg(e.status===429?"Too many requests. Wait a few seconds, then try again.":"Could not save. Check your connection.");return false}}}})();
 function svSet(st){S.sv=st;const e=$("#sv");if(!e)return;const T=st&&S.me?{saving:["⟳","Saving…"],saved:["✓","Saved "+tnow()],fail:["⚠","Not saved"],off:["⚠","Offline"]}[st]:null;
  if(!T){e.className="sv";e.innerHTML="";e.removeAttribute("title");return}e.className="sv "+st;e.title=T[1];e.setAttribute("aria-label",T[1]);e.innerHTML=`<span class="ic">${T[0]}</span><span class="tx">${T[1]}</span>`}
@@ -375,18 +389,26 @@ function login(){$("#nav").innerHTML="";$("#who").textContent="";svSet("");if(!O
   if(a.id!=="mj"&&!S.ch[a.id]){loginMsg="No character sheet is linked to this account. Ask the GM.";return login()}
   loginMsg="";S.dead=false;S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;if(!a.must)remember(u,a);draw()};
  $("#lgo").onclick=go;["lu","lp"].forEach(i=>$("#"+i).onkeydown=e=>{if(e.key==="Enter")go()})}
+let tcShow=0;
+const tcLine=()=>store.api&&store.gon()&&store.gcode()?`<br><span class="sm">Table code: <b>${esc(store.gcode())}</b></span>`:"";
+function tcFill(){const b=$("#tcb");if(!b)return;
+ store.ginfo().then(g=>{const b=$("#tcb");if(!b)return;const c=store.gcode();
+  if(!g){b.innerHTML='<p class="sm">Could not check the server. Try again later.</p>';return}
+  if(!g.on){b.innerHTML='<p>No table code is set: anyone who has the site address can open it.</p><p class="sm" style="margin-top:6px">To set one: Cloudflare → Workers &amp; Pages → <b>kleos</b> → Settings → Variables and Secrets → add a <b>Secret</b> named <b>TABLE_CODE</b> (at least 8 characters). Everyone is then asked for it at their next request.</p>';return}
+  b.innerHTML=c?`<div class="row"><div><span class="sm">Code used on this device</span><div style="font-size:18px;letter-spacing:.04em;margin-top:2px;word-break:break-all">${tcShow?esc(c):"•".repeat(Math.min(c.length,12))}</div></div><button class="alt" id="tcs" style="flex:none">${tcShow?"Hide":"Show"}</button></div>${c.length<8?'<p class="sm" style="margin-top:6px;color:var(--blood)">Short code: use at least 8 characters.</p>':""}<p class="sm" style="margin-top:8px">To change it, edit the <b>TABLE_CODE</b> secret in Cloudflare (same place). Everyone, you included, is asked for the new code at the next request.</p>`:'<p>A table code is required, but this device has not stored it. Reload the page and enter it.</p>';
+  const t=$("#tcs");if(t)t.onclick=()=>{tcShow=!tcShow;tcFill()}})}
 function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),free=Object.keys(S.ch).filter(i=>!Object.values(ACC.u).some(a=>a.id===i));
  $("#app").innerHTML=(accMsg?`<div class="card own">${accMsg}</div>`:"")+fh("ac_pl","Player accounts",rows.length,1)+'<p class="sm" style="margin-bottom:6px">Disable logs the player out within a few seconds. Nothing more from them is saved, so your version stays.</p>'+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${S.ch[a.id]?pdot(a.id):""}${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+"</details>"+
  (free.length?fh("ac_fr","Sheets without an account",free.length,1)+free.map(i=>`<div class="card"><b>${pdot(i)}${esc(S.ch[i].name)}</b><div class="sm">No account linked</div><div class="row" style="margin-top:8px"><button class="alt" data-fd="${i}">Delete sheet</button></div></div>`).join("")+"</details>":"")+
- fh("ac_new","New account",undefined,1)+`<div class="card"><input id="nu" placeholder="Username (3–20: a–z, 0–9, . _ -)" autocapitalize="none"><select id="nc" style="margin-top:8px"><option value="">New character sheet</option>${free.map(i=>`<option value="${i}">${pcol(i)[1]} Existing sheet: ${esc(S.ch[i].name)}</option>`).join("")}</select><input id="nn" placeholder="Character name (for a new sheet)" style="margin-top:8px"><input id="np" value="${genPw()}" style="margin-top:8px"><p class="sm" style="margin-top:6px">Provisional password: the player must replace it at first login.</p><button id="nok" style="width:100%;margin-top:8px">Create account</button><p class="sm" id="nmsg" style="margin-top:8px"></p></div></details>`+fh("ac_pw","My GM password")+pwForm(false)+"</details>";
- accMsg="";bindPw(false);
+ fh("ac_new","New account",undefined,1)+`<div class="card"><input id="nu" placeholder="Username (3–20: a–z, 0–9, . _ -)" autocapitalize="none"><select id="nc" style="margin-top:8px"><option value="">New character sheet</option>${free.map(i=>`<option value="${i}">${pcol(i)[1]} Existing sheet: ${esc(S.ch[i].name)}</option>`).join("")}</select><input id="nn" placeholder="Character name (for a new sheet)" style="margin-top:8px"><input id="np" value="${genPw()}" style="margin-top:8px"><p class="sm" style="margin-top:6px">Provisional password: the player must replace it at first login.</p><button id="nok" style="width:100%;margin-top:8px">Create account</button><p class="sm" id="nmsg" style="margin-top:8px"></p></div></details>`+(store.api?fh("ac_tc","Table code")+'<div class="card" id="tcb"><p class="sm">Checking…</p></div></details>':"")+fh("ac_pw","My GM password")+pwForm(false)+"</details>";
+ accMsg="";bindPw(false);if(store.api)tcFill();
  $("#nok").onclick=async()=>{const u=$("#nu").value.trim().toLowerCase(),p=$("#np").value,ex=$("#nc").value,nm=$("#nn").value.trim(),m=$("#nmsg");
   if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(ACC.u[u])return m.textContent="This username is taken.";if(!okPw(p))return m.textContent="Password: 8 characters minimum.";
   let id=ex;if(!id){if(!nm)return m.textContent="Enter a character name.";id="c"+Date.now().toString(36);S.ch[id]=newChar(nm)}
   ACC.u[u]={id,h:await hashPw(u,p),must:1,off:0};await saveAcc();await save("account created: "+u+" → "+S.ch[id].name,"GM");
-  accMsg=`Account created. Username <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">Give it to the player now; it will not be shown again.</span>`;draw()};
+  accMsg=`Account created. Username <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">Give it to the player now; it will not be shown again.</span>${tcLine()}`;draw()};
  on("[data-ar]",b=>b.onclick=async()=>{const u=b.dataset.ar,p=genPw();ACC.u[u].h=await hashPw(u,p);ACC.u[u].must=1;await saveAcc();await save("password reset: "+u,"GM");
-  accMsg=`Password reset for <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">The player must replace it at next login.</span>`;draw()});
+  accMsg=`Password reset for <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">The player must replace it at next login.</span>${tcLine()}`;draw()});
  on("[data-ao]",b=>b.onclick=async()=>{const u=b.dataset.ao;ACC.u[u].off=ACC.u[u].off?0:1;await saveAcc();await save("account "+(ACC.u[u].off?"disabled":"enabled")+": "+u,"GM");draw()});
  on("[data-ad]",b=>b.onclick=()=>{const u=b.dataset.ad,a=ACC.u[u];confirmBox("Delete account",`Delete <b>${esc(u)}</b> and the character sheet of <b>${esc(S.ch[a.id]?.name||"?")}</b>? This cannot be undone.`,"Delete",async()=>{
   const n=S.ch[a.id]?.name;delete S.ch[a.id];delete ACC.u[u];await saveAcc();await save("account and sheet deleted: "+u+" ("+n+")","GM");draw()})});
