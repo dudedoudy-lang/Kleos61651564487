@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});
+await p.addInitScript(()=>{const m={};window.storage={get:async k=>m[k]?{value:m[k]}:Promise.reject(new Error('none')),set:async(k,v)=>{m[k]=v}}});
+p.on('pageerror',e=>console.log('PAGEERR',e.message));
+await p.goto(require('./paths.js').HTML_URL);await p.waitForTimeout(300);
+await p.fill('#gu','tom');await p.fill('#g1','gmpassword1');await p.fill('#g2','gmpassword1');await p.click('#ggo');await p.waitForTimeout(250);
+await p.evaluate(async()=>{ACC.u.x={id:'p1',h:'x',must:0,off:0};await saveAcc()});
+await p.evaluate(()=>{S.user="x";S.me="p1";S.role="player";S.tab="combat";draw()});await p.waitForTimeout(150);
+const before=await p.evaluate(()=>S.ch.p1.hp);
+await p.selectOption('#n_p1','3');await p.click('[data-hc="p1|-1"]');await p.waitForTimeout(300);
+const mid=await p.evaluate(()=>S.ch.p1.hp);
+await p.click('#un');await p.waitForTimeout(300);
+const after=await p.evaluate(()=>S.ch.p1.hp);
+console.log({before,mid,after});await b.close()})();

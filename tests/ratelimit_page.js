@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');
+let pass=0,fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);c?pass++:fail++};
+(async()=>{
+const srv=await import(require('./paths.js').url('e2e_server.mjs'));await srv.start();const B='http://localhost:8787';
+delete srv.env.TABLE_CODE;srv.db.clear();
+const b=await chromium.launch();let errs=0;
+const ctx=await b.newContext({viewport:{width:390,height:844}});const A=await ctx.newPage();A.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});
+await A.goto(B+'/');await A.waitForTimeout(700);
+await A.fill('#gu','tom');await A.fill('#g1','gmpassword1');await A.fill('#g2','gmpassword1');await A.click('#ggo');await A.waitForTimeout(500);
+await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900);
+ok(await A.evaluate(()=>S.role==='mj'&&!S.dead),'GM logged in');
+const call=(ip)=>fetch(B+'/api/store/foo',{headers:{'cf-connecting-ip':ip}}).then(r=>r.status);
+let g=[];for(let i=0;i<1300;i++)g.push(await call('10.'+(i>>8)+'.'+(i&255)+'.1'));
+ok(g.filter(c=>c===429).length>0&&g.slice(-5).every(c=>c===429),'whole-site cap reached ('+g.filter(c=>c===429).length+' blocked)');
+await A.evaluate(async()=>{await save("flood test")});await A.waitForTimeout(300);
+ok((await A.innerText('#toast')).includes('Too many requests'),'a save during a flood shows "Too many requests"');
+ok(await A.evaluate(()=>S.sv==='fail'),'status shows "Not saved"');
+srv.st.log.length=0;await A.waitForTimeout(8500);
+ok(srv.st.log.length===0,'the page backs off: no request reaches the database while on hold ('+srv.st.log.length+')');
+ok(errs===0,'no page errors');
+console.log(`\nPASS ${pass} FAIL ${fail}`);await b.close();srv.stop();process.exit(fail?1:0)})();

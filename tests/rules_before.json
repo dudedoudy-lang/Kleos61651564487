@@ -1,0 +1,215 @@
+{
+ "RULES": {
+  "hp": [
+   "Endurance",
+   "<ul><li><b>Start</b> 10 HP, cap 30.</li><li><b>Extra action</b> costs 2 HP.</li><li><b>At 0 Endurance</b> tick the next Wound and recover half of the effective pool (rounded down) plus your Constitution score, never above your maximum.</li></ul><h4>Resting</h4><ul><li><b>Short rest</b> roll X dice (X = Knowledge); each 6 = 6 HP, shared with allies.</li><li><b>Long rest</b> in a safe zone: full recovery.</li><li><b>Disrupted long rest</b> half of the long-rest resources, rounded down.</li></ul>"
+  ],
+  "temp": [
+   "Temporary HP",
+   "<ul><li>Absorbed before Endurance.</li><li>Last until the next long rest.</li><li>Do not stack: keep the highest.</li><li>Cannot pay for bonus actions.</li></ul>"
+  ],
+  "wounds": [
+   "Wounds",
+   "<p>3 boxes, ticked when Endurance hits 0. While a box is free you cannot die in one blow.</p><h4>Each Wound</h4><p>Roll a die with as many faces as you have skills: that skill loses 1 / 2 / 3 Blood dice (<b>Hindered</b> / <b>Serious</b> / <b>Critical</b>).</p><h4>Critical</h4><ul><li>Out of combat: death roll d12 each round (natural 12 wakes you, 3 rounds = death).</li><li>Getting back up in combat gives a permanent −3 dice on the skill hit, and the next Wound means instant death.</li></ul><h4>Healing</h4><ul><li>Divine Heal removes 1 step.</li><li>Rest heals Hindered in a night, Serious in 2–3 days, Critical in a week.</li></ul>"
+  ],
+  "armor": [
+   "Armor",
+   "<ul><li><b>Durability</b> each hit removes its raw damage from Durability.</li><li><b>Absorption</b> is subtracted from the damage reaching Endurance.</li><li>At 0 Durability the armor is destroyed until repaired (blacksmith, or Field Smith: one object per long rest).</li></ul>"
+  ],
+  "style": [
+   "Combat Styles",
+   "<ul><li>6 generic styles.</li><li><b>Damage</b> = weapon dice + Style ÷ 2 (rounded down).</li><li>The first Style is free and starts at 3 dice; an extra Style costs 4 Shards plus a narrative investment.</li><li>No sub-domains or Mastery on Styles.</li><li>Each weapon has its own bonus and penalty, shown below.</li></ul>"
+  ],
+  "move": [
+   "Movement and initiative",
+   "<ul><li><b>Move</b> 8 m per round, free.</li><li><b>Dash</b> adds your Agility score in meters.</li><li><b>Push/Pull</b> adds your Strength score in meters.</li><li><b>Initiative</b> roll your Instinct pool and add your Instinct score, once per combat. The order is fixed for the whole fight.</li></ul>"
+  ],
+  "actions": [
+   "Combat actions",
+   "<ul><li>One <b>main action</b>.</li><li>One <b>extra action</b> for 2 HP.</li><li><b>8 m</b> of movement per round.</li></ul><p>See the list for the universal actions.</p>"
+  ],
+  "melee": [
+   "Melee contact",
+   "<p>In melee, a fighter adjacent to an enemy may move, provided they stay adjacent to each of the enemies they are in contact with.</p>"
+  ],
+  "balance": [
+   "The Balance",
+   "<p>4 tokens at the table, reset each adventure. Start: 2 light (players) + 2 dark (GM).</p><h4>Spending</h4><ul><li>Converts a failed die into a success on the roll in question.</li><li>On an opposed roll it must be spent before the result is known.</li><li>Players spend a light token (it becomes dark); the GM spends a dark token (it becomes light).</li></ul><h4>Counter</h4><p>Spend 2 tokens of the opposite type to cancel a spend before it applies.</p><h4>Limits</h4><ul><li>Never creates successes beyond the dice rolled.</li><li>Once used on a roll, no other bonus or reroll applies to it.</li></ul>"
+  ],
+  "sub": [
+   "Mastery and Expertise",
+   "<p>Each skill has 3 sub-domains. Failures are counted from the start.</p><ul><li><b>Mastery</b> 3 failures give the right to buy it (1 Shard, 4 rerolls per day).</li><li><b>Expertise</b> 5 varied uses since Mastery give the right to buy it (2 Shards, 7 rerolls per day).</li></ul><h4>Rerolls</h4><ul><li>Reset at long rest (once per day); you always keep the new result.</li><li>Never apply to saving throws; in opposed rolls, only out of combat.</li></ul>"
+  ],
+  "frag": [
+   "Fragments",
+   "<p>A Fragment is the world recognizing a story in you.</p><ul><li>Granted and advanced by the GM. However many Stages it has (1 to 4), it counts as a single Fragment: the GM unlocks the Stages one by one.</li><li>You choose which unlocked Stage you use.</li><li>Equipped Fragments are limited by your slots: 2 at the start, the GM can unlock more or lock them again. Artifact Fragments take no slot. Swapped only at long rest.</li><li>Works only in its narrative context.</li></ul><h4>Activation</h4><ul><li>Costs the Stage you choose from the pool (starts at 2, refilled once per adventure), with no roll.</li><li>Beyond the pool: each point of overrun permanently removes 1 max Endurance (2 Shards per point to recover it).</li></ul>"
+  ],
+  "shards": [
+   "Shards",
+   "<h4>How to get them</h4><p>At the end of a session, the GM rewards what would have made a good moment to watch: a bold action, a good idea, a striking roleplay scene, pure drama. Everyone also receives Shards at the end of an adventure.</p><h4>Safeguard</h4><p>A Shard never rewards an isolated feat. A player who monopolizes the scene without advancing or enriching the group's story earns nothing for it.</p><p>What counts is what makes the story better for the whole table: reacting to others, making an ally shine, feeding a bond between characters, taking a risk that has consequences for the group. The GM is the sole judge.</p><h4>What to spend them on</h4><ul><li>Raising skills and Combat Styles.</li><li>Mastery and Expertise in sub-domains.</li><li>Perks.</li><li>Enlarging your Fragment activation pool.</li></ul>"
+  ],
+  "shield": [
+   "Shield",
+   "<h4>Blocking</h4><p>When an attack hits, roll Constitution.</p><ul><li><b>Success</b> the shield absorbs all the damage, up to its remaining Durability, which drops accordingly. Any overflow goes to the armor (Durability, then Absorption), then to Endurance.</li><li><b>Failure</b> the shield loses Durability equal to the full damage but absorbs nothing. The attack carries through normally to the armor, then to Endurance.</li></ul><h4>Destroyed</h4><p>At 0 Durability the shield is destroyed. Repair: a blacksmith in town, or the Field Smith Perk (one object per long rest, shared with armor and Sword sharpening).</p>"
+  ],
+  "mark": [
+   "Mark",
+   "<p>Your Mark is a keyword on your sheet: how the world sees your Origin. Only one Mark is active at a time.</p><h4>Triggering it</h4><p>Only you can trigger your Mark, never the GM. You inflict a concrete disadvantage on yourself and your group, validated by the GM in one sentence.</p><h4>Limit</h4><p>A Mark can be triggered only once per session for the whole group, not once per player.</p><h4>Outcome</h4><p>If the group succeeds despite the disadvantage (a triumph), you earn Shards. If it fails, the scene's objective is lost, but the fiction continues.</p><h4>Dramatic judgment</h4><p>A Mark played in an easy context earns nothing and may be sanctioned.</p><h4>Abuse</h4><p>The audience stays silent (no Shard), fate twists with a light complication, and once you have a Sponsor, it may withdraw a gift (a transmitted Fragment, a Sponsor artifact), permanently if the abuse continues. The GM judges by accumulation, never on a single act.</p>"
+  ],
+  "purse": [
+   "Purse",
+   "<p>1 <svg class=\"coin\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" role=\"img\" aria-label=\"Mina\"><title>Mina</title><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#9aa4b2\" stroke=\"#586170\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\" fill=\"#e4e8ee\" stroke=\"#586170\" stroke-width=\".9\"/><path d=\"M8.3 10.2a4.6 4.6 0 0 1 4.4-2.6\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg> mina = 100 <svg class=\"coin\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" role=\"img\" aria-label=\"Drachma\"><title>Drachma</title><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#a85a2a\" stroke=\"#5f2e10\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\" fill=\"#dd8a55\" stroke=\"#5f2e10\" stroke-width=\".9\"/><path d=\"M8.3 10.2a4.6 4.6 0 0 1 4.4-2.6\" fill=\"none\" stroke=\"#ffd9bd\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg> drachmas</p><p>1 <svg class=\"coin\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" role=\"img\" aria-label=\"Talent\"><title>Talent</title><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#c9962b\" stroke=\"#7a5510\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\" fill=\"#f0cd5a\" stroke=\"#7a5510\" stroke-width=\".9\"/><path d=\"M8.3 10.2a4.6 4.6 0 0 1 4.4-2.6\" fill=\"none\" stroke=\"#fff3bf\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg> talent = 100 <svg class=\"coin\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" role=\"img\" aria-label=\"Mina\"><title>Mina</title><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#9aa4b2\" stroke=\"#586170\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\" fill=\"#e4e8ee\" stroke=\"#586170\" stroke-width=\".9\"/><path d=\"M8.3 10.2a4.6 4.6 0 0 1 4.4-2.6\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg> minas</p>"
+  ],
+  "inv": [
+   "Inventory",
+   "<ul><li><b>Backpack</b> 10 slots: small 0.5, standard 1, bulky 2, heavy 3.</li><li><b>Rations</b> 1 slot = 3 days of food and water.</li><li><b>Worn equipment</b> does not count.</li><li><b>Bow</b> quiver of 2 slots.</li><li><b>Discus</b> 2 free, then 0.5 each.</li><li><b>Sling</b> no slot.</li></ul>"
+  ],
+  "sponsor": [
+   "Sponsor",
+   "<ul><li>One secret sponsor per player, never a living mortal.</li><li>Requests arrive as private visions.</li><li>The sponsor conditions access to Fragments; losing it is permanent.</li></ul>"
+  ],
+  "perks": [
+   "Perks",
+   "<p>Bought with Shards (2 / 4 / 6 by category). A perk that mentions a roll unlocks that action.</p><h4>Frequencies</h4><ul><li><b>/combat</b> uses come back after each combat.</li><li><b>/short rest</b> uses come back after a short rest.</li><li><b>/long rest</b> uses come back after a long rest.</li><li><b>/adventure</b> uses come back after a main quest.</li></ul><p class=\"n\">A perk can give several uses, for example 2/long rest. Tap the perk on your Primary page to open its window and tick a use.</p>"
+  ],
+  "sk_Strength": [
+   "Strength",
+   "<ul><li><b>Passive</b> +X m on Push/Pull.</li><li><b>Active</b> Push/Pull (Strength roll).</li></ul><p class=\"n\">X is your score.</p>"
+  ],
+  "sk_Constitution": [
+   "Constitution",
+   "<ul><li><b>Passive</b> +X HP recovered after each Wound (on top of half your Endurance).</li><li>Entirely passive: no roll at your initiative.</li><li>Also used to block with a shield.</li></ul><p class=\"n\">X is your score.</p>"
+  ],
+  "sk_Agility": [
+   "Agility",
+   "<ul><li><b>Passive</b> +X m on Dash.</li><li><b>Active</b> Restrain.</li></ul>"
+  ],
+  "sk_Aura": [
+   "Aura",
+   "<ul><li><b>Passive</b> none.</li><li><b>Active: Liberator</b> X times per long rest, roll your own Aura in place of an ally to break a control effect on them.</li></ul>"
+  ],
+  "sk_Knowledge": [
+   "Knowledge",
+   "<ul><li><b>Short rest healing</b> roll X dice; each 6 = 6 HP shared between you and allies, all dice consumed.</li><li><b>In combat</b> only used to stabilize a fallen ally (Medicine roll).</li></ul>"
+  ],
+  "sk_Instinct": [
+   "Instinct",
+   "<ul><li><b>Passive</b> +X to initiative.</li><li><b>Active</b> route roll when traveling.</li></ul>"
+  ],
+  "sk_Style": [
+   "Style",
+   "<p>Your combat skill. Attack with it.</p><p>Damage = weapon dice + Style ÷ 2.</p>"
+  ],
+  "sk_Talent": [
+   "Talent",
+   "<ul><li>8th skill, from your Origin.</li><li>Starts at 3, cap 10, no sub-domains.</li><li>Roll it instead of the base skill when the GM agrees it fits the action.</li></ul>"
+  ]
+ },
+ "SZ": {
+  "1": "Standard 1",
+  "2": "Bulky 2",
+  "3": "Heavy 3",
+  "0.5": "Small 0.5"
+ },
+ "ARM": {
+  "0": [
+   "None",
+   0,
+   []
+  ],
+  "1": [
+   "Light",
+   8,
+   [
+    [
+     6,
+     2
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  ],
+  "2": [
+   "Medium",
+   14,
+   [
+    [
+     10,
+     3
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  ],
+  "3": [
+   "Heavy",
+   20,
+   [
+    [
+     14,
+     4
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  ]
+ },
+ "STY": {
+  "Sword": "Slashing · melee",
+  "Discus": "Slashing · ranged",
+  "Spear": "Piercing · melee",
+  "Bow": "Piercing · ranged",
+  "Club": "Blunt · melee",
+  "Sling": "Blunt · ranged"
+ },
+ "W": {
+  "Sword": [
+   "Opening: the attack opens the target's guard; the next attack against it (anyone's) is critical if it hits, with weapon dice at maximum.",
+   "Dulling: after each combat where it was used, coin flip; heads = dulling +1, each level removes 1 damage per weapon die. Only a Field Smith can sharpen it."
+  ],
+  "Discus": [
+   "No disadvantage against a target in melee.",
+   "Range 10 m. 2 discuses free, then 0.5 slot each ."
+  ],
+  "Spear": [
+   "Ignores half of the target's armor Absorption (rounded down).",
+   "+1 required success in enclosed or narrow spaces."
+  ],
+  "Bow": [
+   "Range 40 m, the longest of the ranged weapons.",
+   "Needs both hands (no shield) and a quiver of 2 inventory slots."
+  ],
+  "Club": [
+   "Damage to armor Durability is doubled.",
+   "Dash costs both actions of the round."
+  ],
+  "Sling": [
+   "Range 20 m. Free, unlimited ammunition, no slot.",
+   "Alerts every enemy within earshot: no ambush or stealthy first attack."
+  ]
+ },
+ "keysSZ": [
+  "1",
+  "2",
+  "3",
+  "0.5"
+ ]
+}

@@ -104,10 +104,12 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 <header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
+/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 windows, pills and event binding · 13 sync and start-up */
 "use strict";
 /* Data layer: will be replaced by Supabase at deployment */
 /* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
+/* ===== 1 · STORAGE — store: window.storage, localStorage or the server API; table code; version-checked writes (merge3) ===== */
 const store=(()=>{
  if(window.storage||!/^https?:$/.test(location.protocol))return{
   async get(k){try{if(window.storage)return JSON.parse((await window.storage.get(k,true)).value);return JSON.parse(localStorage.getItem("kleos_"+k))}catch(e){return null}},
@@ -175,6 +177,7 @@ const store=(()=>{
 function svSet(st){S.sv=st;const e=$("#sv");if(!e)return;const T=st&&S.me?{saving:["⟳","Saving…"],saved:["✓","Saved "+tnow()],fail:["⚠","Not saved"],off:["⚠","Offline"]}[st]:null;
  if(!T){e.className="sv";e.innerHTML="";e.removeAttribute("title");return}e.className="sv "+st;e.title=T[1];e.setAttribute("aria-label",T[1]);e.innerHTML=`<span class="ic">${T[0]}</span><span class="tx">${T[1]}</span>`}
 {const _s=store.set.bind(store);store.set=async(k,v,o)=>{svSet("saving");let ok=false;try{ok=await _s(k,v,o)}finally{svSet(ok?"saved":"fail")}return ok}}
+/* ===== 2 · GAME DATA — perks, skills, frequencies, armor, rule texts, weapons, origins ===== */
 /* Perk catalog: [id,name,category,cost,frequency,option,prerequisite] */
 const AV=[["soin","Divine Heal",0,2,"","multi"],["xstyle","Extra Combat Style",0,4,"","multi"],["voix","Carrying Voice",1,2],["comedien","Actor",1,2],["linguiste","Linguist",1,2],["armleg","Light Armor",1,2],["messager","Messenger's Step",1,2,"day"],
 ["popote","Camp Cooking (Cook 1)",1,2],["marteau","Field Hammer (Smith 1)",1,2],["voyageur","Traveler's Instinct",1,2,"adventure"],["butin","Loot Sense",1,2,"adventure"],
@@ -290,6 +293,7 @@ const balHtml=()=>`<div>${"<span class='tok l'></span>".repeat(S.bal.l)}${"<span
 const balGM=()=>`<h2>The Balance ${I("balance")}</h2><div class="card">${balHtml()}<div class="row" style="margin-top:8px"><button class="alt" data-bal="ls">Light spent (players)</button><button class="alt" data-bal="ds">Dark spent (GM)</button></div>
  <div class="row" style="margin-top:8px"><input id="bn" placeholder="End-of-session note (optional)"><button class="fix" data-bal="note">Record end of session</button></div>${S.bal.h.slice(0,8).map(x=>`<div class="sm" style="margin-top:4px">${esc(x.t)} — ${x.l} light / ${x.d} dark${x.n?" — "+esc(x.n):""}</div>`).join("")}</div>`;
 const saveBal=()=>{S.rev=(S.rev||0)+1;return store.set("kbal",S.bal)};
+/* ===== 3 · HELPERS AND CHARACTER MATHS — sheet pieces, toasts, newChar/norm, effective skills, Shards ===== */
 const owned=n=>n?`<span class="ownmark">${n>1?n:"✔"}</span>`:"";
 const repRows=c=>`<div class="sk"><span>Max Endurance +1 <span class="sm">(now ${c.max}, cap ${K.hpcap})</span></span><button class="fix" data-b="endurance" ${bal(c)>=2&&c.max<K.hpcap&&canSpend()?"":"disabled"}>2 S</button></div>
  <div class="sk"><span>Activation pool +1 <span class="sm">(now ${c.pool.lvl})</span></span><button class="fix" data-pp ${PC[c.pool.lvl]&&bal(c)>=PC[c.pool.lvl]&&canSpend()?"":"disabled"}>${PC[c.pool.lvl]||"max"} S</button></div>
@@ -319,6 +323,7 @@ const STEP=(c,k)=>{const v=c.sk[k];if(v>=10)return null;
  const x=k.startsWith("Style")?(v<5?2:v<7?4:v<9?6:8):(v<2?1:v<4?2:v<6?4:v<8?5:6);return[v+1,x]};
 const stepBtn=(c,k)=>{const s=STEP(c,k);return s?`<button class="alt" data-sp="${k}" ${bal(c)>=s[1]&&canSpend()?"":"disabled"}>→${s[0]} · ${s[1]} S</button>`:`<span class="sm">max</span>`};
 const sb=(c,k,i)=>c.sub[k+"."+i]||(c.sub[k+"."+i]={f:0,u:0,l:0,r:0});
+/* ===== 4 · STATE, LOADING AND SAVING — S, load, saveGP, save, buy ===== */
 let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend:0},pk:{},cd:{},spy:null};
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -376,6 +381,7 @@ const purseCard=id=>{const c=S.ch[id];return `<div class="card"><div class="big 
  <div class="row" style="margin-top:8px"><button data-cc="${id}|1">+ Add</button><button data-cc="${id}|-1">− Remove</button></div></div>`};
 const hpCtl=id=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
  <button data-hc="${id}|1">+ Restore</button><button data-hc="${id}|-1">− Lose</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Bonus action −2 SP</button></div>`;
+/* ===== 5 · LOGIN AND ACCOUNTS — emblem, ACC, resume, login, GM Accounts tab (table code) ===== */
 const emblem=(z,small,ch)=>`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0c0f" stroke="#d3ab52" stroke-width="2"/><circle cx="50" cy="50" r="41" fill="none" stroke="#a8833a" stroke-width="5" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="36" fill="none" stroke="#d3ab52" stroke-width="1"/><text x="50" y="${small?66:66}" text-anchor="middle" font-family="Georgia,serif" font-size="${small?58:46}" fill="#d3ab52">${ch||"Κ"}</text></svg>`;
 const ACC={u:{}};
 const saveAcc=()=>{S.rev=(S.rev||0)+1;return store.set("kacc",ACC.u)};
@@ -451,6 +457,7 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
  on("[data-fd]",b=>b.onclick=()=>{const i=b.dataset.fd,c=S.ch[i];if(!c||Object.values(ACC.u).some(a=>a.id===i))return;confirmBox("Delete sheet",`Delete the character sheet of <b>${esc(c.name)}</b>? No account is linked to it. This cannot be undone.`,"Delete",async()=>{
   const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
+/* ===== 6 · NAVIGATION AND DRAWING — nav, draw ===== */
 function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
  const nn=nwCounts();e0.innerHTML=t.map(x=>{const nc=nn[x[0]];return `<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}${nc?`<b class="nwc">${nc}</b>`:""}</button>`}).join("")
  on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="back"){S.spy=null;S.me="mj";S.tab="table";window.scrollTo(0,0);return draw()}if(b.dataset.t==="out"){S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;return draw()}S.tab=b.dataset.t;draw()});
@@ -496,6 +503,7 @@ function openWound(i){const c=S.ch[S.me],m=$("#modal"),col=["#5fb36e","#e8933b",
  $("#wtg").onclick=async()=>{c.w[i]=c.w[i]?0:1;m.style.display="none";await save("Wound "+WN[i]+(c.w[i]?" ticked":" removed"));draw()};
  $("#wru").onclick=()=>{const w=ruleGet("wounds");openRule(w[0],w[1])};
  m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
+/* ===== 7 · PLAYER SCREENS — Combat, Shards, Powers, Inventory, Skills, Sheet ===== */
 function vCombat(){const c=S.ch[S.me],ab=absorb(c),lk=k=>ARMP[k]&&!c.av.includes(ARMP[k])&&+k!==c.arm,sh=c.av.includes("boucliers");
  $("#app").innerHTML=`<div class="card"><div class="row" style="align-items:flex-start;justify-content:space-between;margin-bottom:6px"><div style="flex:none"><span class="bal" data-rule="balance" role="button" title="The Balance">${"<i class='tk l'></i>".repeat(S.bal.l)}${"<i class='tk d'></i>".repeat(S.bal.d)}</span></div><span class="mvl fix" data-rule="move" role="button" title="Movement and initiative"><span><i>Move</i><b>8 m</b></span><span><i>Dash</i><b>+${eff(c,"Agility")} m</b></span><span><i>Push/Pull</i><b>+${eff(c,"Strength")} m</b></span><span><i>Init.</i><b>+${eff(c,"Instinct")}</b></span></span></div><div class="enr"><span class="enl"><span class="sm">Endurance ${I("hp")}</span>${wIcons(c)}</span><span class="enn"><b>${c.hp}</b><span class="enm">/ ${c.max}</span>${c.temp?`<span class="ent">+${c.temp} temp.</span>`:""}</span></div><div class="bar enb"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
  <div class="hpc">${hpCtl(S.me)}</div><div class="tri">
@@ -564,6 +572,7 @@ const fragStages=(f,r,all)=>(f.st||fixF(f),`<div class="row" style="margin-top:6
  ${f.st.filter(n=>all||n<=f.s).map(n=>`<div class="sm" style="margin-top:6px">Stage ${n}${n>f.s?' <span class="tag">locked</span>':""}</div><textarea rows="${taRows(f.lv[n-1],2)}" data-gft="${r}|${n-1}" placeholder="What it does at this Stage">${esc(f.lv[n-1]||"")}</textarea>`).join("")}`);
 const fragCtl=i=>{const c=S.ch[i],nq=c.fr.filter(f=>f.e&&f.o!=="artifact").length;return `<div class="sk"><span>Activation pool <span class="sm">· max, refilled each adventure</span></span><span class="slc"><input type="number" min="2" max="50" step="1" inputmode="numeric" value="${c.pool.lvl}" data-gpl="${i}" aria-label="Activation pool max" style="width:76px;text-align:center"><span class="sm">/ 50</span></span></div><div class="sk"><span>Equip slots <span class="sm">· ${nq} in use (artifact Fragments take none)</span></span><span class="slc"><button class="alt" data-gsl="${i}|-1" ${c.fs<=0?"disabled":""}>−</button><b>${c.fs}<span class="sm"> / 10</span></b><button class="alt" data-gsl="${i}|1" ${c.fs>=10?"disabled":""}>+</button></span></div>`};
 const crEnt=x=>{const u=uiGet("cr"),k="e|"+x.cat+"|"+(x.id||[x.pid,x.loc||"",x.j].join("|")),[n,tags,body,del]=crBody(x);return `<details class="cri" data-cr="${esc(k)}" ${u[k]===true?"open":""}><summary><span class="crn">${esc(n)}</span><span class="crt">${tags}</span></summary><div class="crb">${edBox(k,n,body,del)}</div></details>`};
+/* ===== 8 · GM: CHARACTER TOOLS — the tools shown when the GM opens a player sheet ===== */
 function vGmTools(){const i=S.spy,c=S.ch[i],all=crAll().filter(x=>x.pid===i||(x.cat==="prk"&&x.pid==="all")),of=k=>all.filter(x=>x.cat===k),
  sec=(key,t,xs,extra,empty)=>fh(key,t,xs.length)+(extra||"")+(xs.map(crEnt).join("")||`<p class="sm" style="margin:6px 2px">${empty}</p>`)+"</details>";
  $("#app").innerHTML=`${fh("gt_lock","Locks")}<div class="card">${lockRows(i)}</div>
@@ -578,6 +587,7 @@ const tbGet=()=>{if(!S.tbL){S.tbL=1;try{S.tb=JSON.parse(localStorage.getItem("kl
 const tbSet=()=>{try{localStorage.setItem("kleos_ui_tb",JSON.stringify(S.tb))}catch(e){}};
 /* ---- rules texts and game numbers editable by the GM (kcfg.rl, kcfg.k) ---- */
 const KD={hp0:10,hpcap:30,bag:10,bl:2,bd:2,mc:1,mf:3,mr:4,ec:2,eu:5,er:7};
+/* ===== 9 · GAME NUMBERS AND RULES TAB — K, KF, KG, applyK, rule texts editor, rules export ===== */
 const K=Object.assign({},KD);
 const KF={hp0:["Starting Endurance",1,100],hpcap:["Endurance cap",1,200],bag:["Backpack slots",1,50],bl:["Light tokens at the start (players)",0,10],bd:["Dark tokens at the start (GM)",0,10],mc:["Mastery: cost (Shards)",1,20],mf:["Mastery: failures needed",1,20],mr:["Mastery: rerolls per day",0,20],ec:["Expertise: cost (Shards)",1,20],eu:["Expertise: varied uses needed",1,20],er:["Expertise: rerolls per day",0,20]};
 const KG={hp:["Endurance",["hp0","hpcap"]],bag:["Backpack",["bag"]],sz:["Item sizes",["sz"]],arm:["Armor",["arm"]],sty:["Weapons",["sty"]],bal:["The Balance",["bl","bd"]],mas:["Mastery and Expertise",["mc","mf","mr","ec","eu","er"]]};
@@ -701,6 +711,7 @@ const lgOn=()=>{const f=S.lgf||{};return !!((f.q||"").trim()||Object.values(f.pl
 const lgMatch=x=>{const f=S.lgf||{},e=logEnt(x),q=(f.q||"").trim().toLowerCase();if(q&&!(e.who+" "+e.msg).toLowerCase().includes(q))return false;const sel=Object.keys(f.pl||{}).filter(k=>f.pl[k]);if(!sel.length)return true;return sel.some(k=>{if(k==="GM")return e.who==="GM";const n=S.ch[k]&&S.ch[k].name;return !!n&&(e.who===n||e.msg.includes(n))})};
 const lgF=arr=>lgOn()?arr.filter(lgMatch):arr;
 const BK_KEYS=["kch","klog","kbal","kacc","kcfg","klogarc"];let bkBusy=0;
+/* ===== 10 · BACKUP, EXPORT AND IMPORT — bkExport, bkParse, bkAsk, bkApply, automatic copies ===== */
 const bkStamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())};
 async function bkRead(){store.fresh&&store.fresh();const d={};for(const k of BK_KEYS){let v;try{v=await store.get(k)}catch(e){throw new Error("Could not read “"+k+"” from the server.")}d[k]=v===undefined?null:v}return d}
 async function bkBuild(){const o={app:"kleos",format:1,exported:new Date().toISOString(),data:await bkRead()};return{o,txt:JSON.stringify(o),name:"kleos-backup-"+bkStamp()+".json"}}
@@ -759,6 +770,7 @@ async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edi
  await save("backup restored: "+label+" (exported "+(isNaN(new Date(o.exported))?"?":dayL(new Date(o.exported).getTime())+" "+timeL(new Date(o.exported).getTime()))+")","GM");draw();info("Backup restored: "+label)}
 const rtOn=i=>!(S.rtSel&&S.rtSel[i]===false),rtIds=()=>Object.keys(S.ch).filter(rtOn);
 const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`};
+/* ===== 11 · GM: TABLE, PERKS, SHARDS, CREATIONS, LOG — Table tab, Perks, Award Shards, Create, Log and sessions, Creations list ===== */
 function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[i]!==false);
  $("#app").innerHTML=spendCard()+
  `<h2>Rests (GM only)</h2><div class="card"><div class="sm" id="rtc">Who rests · ${ids.filter(rtOn).length}/${ids.length} selected</div><div class="rtw" style="margin-top:8px">${ids.map(i=>`<button class="alt fix rtp ${rtOn(i)?"on":""}" data-rtp="${i}" aria-pressed="${rtOn(i)}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="row" style="margin-bottom:6px"><button class="alt fix" data-rtall="1">All</button><button class="alt fix" data-rtnone="1">None</button></div>
@@ -882,6 +894,7 @@ function vCre(){const all0=crAll(),q=(S.crq||"").trim().toLowerCase(),all=q?all0
  <div class="row" style="margin-top:8px"><button class="${v==="cat"?"":"alt"}" data-crv="cat">By category</button><button class="${v==="pl"?"":"alt"}" data-crv="pl">By player</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-crall="0">Collapse all</button><button class="alt" data-crall="1">Expand all</button></div></div>`+
  (all.length?list:q?`<div class="card sm">No creation matches “${esc(S.crq.trim())}”.</div>`:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, blessings, Fragments or items.</div>')}
+/* ===== 12 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function pillData(c,kind,ref){
  if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const m=a[4]&&c.av.includes(ref)?(a[7]||1):0,u0=c.pu[ref]||0;return{n:a[1],tags:a[4]?fTag({f:a[4],m:a[7]}):"",d:pkClean(PD[ref]||"",a[4]).replace(/^./,x=>x.toUpperCase()),m,u:Math.min(u0,m),set:k=>{c.pu[ref]=(k<u0)?k:k+1}}}
@@ -1119,6 +1132,7 @@ function bind(){
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
   if(k==="adventure"){S.bal.l=K.bl;S.bal.d=K.bd;await saveBal()}
   await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}
+/* ===== 13 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
 $("#logo").innerHTML=emblem(30,1);
 /* Refresh now: take the server version of everything (also used by the Server card) */
 async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;
