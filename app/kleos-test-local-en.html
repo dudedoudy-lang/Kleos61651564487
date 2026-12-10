@@ -618,6 +618,20 @@ const kObj=()=>{if(!S.cfg.k||typeof S.cfg.k!=="object"||Array.isArray(S.cfg.k))S
 const kOver=g=>{const o=S.cfg&&S.cfg.k&&typeof S.cfg.k==="object"?S.cfg.k:{};return KG[g][1].some(f=>o[f]!==undefined)};
 const szUse=v=>{let n=0;Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&+it.s===v)n++})});return n};
 function kSetSz(list){const o=kObj();list=list.map(x=>[x[0],x[1]]).sort((a,b)=>a[0]-b[0]);if(JSON.stringify(list)===JSON.stringify(KD0.sz))delete o.sz;else o.sz=list;applyK()}
+/* Export: every rule text and game number as the players see them now (numbers filled in), to copy or save as a .txt */
+function rlExport(){const coins=t=>t.replace(/\{g\}/g,"gold").replace(/\{s\}/g,"silver").replace(/\{c\}/g,"copper");
+ const out=["KLEOS RULES","Exported "+new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}),"Rule texts and game numbers as the players see them now.",""];
+ for(const k of Object.keys(RULES)){const cur=ruleCur(k),mk=cur!==null?cur:ruleDefMk(k);out.push("# "+RULES[k][0]+(cur!==null?" (edited)":""),"",coins(rkSub(mk)),"")}
+ out.push("# Game numbers","");for(const f of Object.keys(KF))out.push("- "+KF[f][0]+": "+K[f]);
+ out.push("","## Item sizes",...K.sz.map(x=>"- "+x[1]+": "+x[0]+" slot"+(x[0]===1?"":"s")));
+ out.push("","## Armor",...[1,2,3].map(lv=>{const a=ARM[lv];return "- Level "+lv+": "+a[0]+", maximum Durability "+a[1]+"; "+kArmSt(lv).map(x=>"Durability "+x[0]+"+ absorbs "+x[1]).join(", ")}));
+ out.push("","## Weapons",...Object.keys(STY).map(w=>"- "+w+" ("+STY[w]+"): Bonus: "+W[w][0]+" Penalty: "+W[w][1]));
+ return out.join("\n")}
+function rlExportAsk(){const t=rlExport(),m=$("#modal");
+ m.innerHTML=`<div class="card"><b>Export all rules</b><p class="sm" style="margin-top:6px">All rule texts and game numbers as the players see them now. Copy them or save them as a file.</p><textarea id="rlx" rows="12" readonly style="margin-top:8px;width:100%">${esc(t)}</textarea><div style="display:grid;gap:8px;margin-top:10px"><button id="rlxc">Copy</button><button class="alt" id="rlxd">Download .txt</button><button class="alt" id="cn">Close</button></div></div>`;m.style.display="flex";
+ m.onclick=async e=>{const id=e.target.id;if(e.target===m||id==="cn"){m.style.display="none";return}
+  if(id==="rlxc")await copyText(t);
+  if(id==="rlxd"){const b=new Blob([t],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kleos-rules-"+bkStamp()+".txt";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}}}
 function vRulesGM(){const R=S.cfg.rl||{},keys=Object.keys(RULES),core=keys.filter(k=>!k.startsWith("sk_")),skl=keys.filter(k=>k.startsWith("sk_"));
  const ruleBox=k=>{const cur=ruleCur(k),mk=cur!==null?cur:ruleDefMk(k),on=edOn("rl|"+k);
   return cri("rlt_"+k,RULES[k][0],cur!==null?'<span class="tag">edited</span>':"",edBox("rl|"+k,RULES[k][0],`<textarea rows="${taRows(mk,4)}" data-rle="${k}" aria-label="Rule text">${esc(mk)}</textarea>`)+(cur!==null&&!on?`<button class="alt fix" data-rlr="${k}" style="margin-top:8px">Reset to default</button>`:""))};
@@ -627,7 +641,7 @@ function vRulesGM(){const R=S.cfg.rl||{},keys=Object.keys(RULES),core=keys.filte
  const szB=K.sz.map((x,i)=>{const n=szUse(x[0]);return `<div class="row ksz"><input data-kz="${i}|n" value="${esc(x[1])}" maxlength="20" aria-label="Size name"><input type="number" data-kz="${i}|v" min="0.5" max="20" step="0.5" value="${x[0]}" aria-label="Slots"><span class="sm">${n} item${n===1?"":"s"}</span>${onz?`<button class="alt fix" data-kzd="${i}" ${n||K.sz.length<2?"disabled":""} aria-label="Remove this size">✕</button>`:""}</div>`}).join("")+(onz?'<button class="alt" data-kza="1" style="width:100%;margin-top:8px">Add a size</button>':"")+'<p class="sm">Changing the slots of a size updates every item of that size. A size that is in use cannot be removed.</p>';
  const armB=[1,2,3].map(lv=>{const a=ARM[lv];return `<div class="karm"><div class="sm">Armor level ${lv} · name and maximum Durability</div><div class="row"><input data-ka="${lv}|n" value="${esc(a[0])}" maxlength="20" aria-label="Armor name"><input type="number" data-ka="${lv}|d" min="1" max="99" value="${a[1]}" aria-label="Durability" style="max-width:96px"></div>${kArmSt(lv).map((x,j)=>`<div class="kf"><span>Durability from <input type="number" data-ka="${lv}|t${j}" min="0" max="99" value="${x[0]}" aria-label="From Durability"> absorbs</span><input type="number" data-ka="${lv}|v${j}" min="0" max="20" value="${x[1]}" aria-label="Absorption"></div>`).join("")}</div>`}).join("");
  const styB=Object.keys(STY).map(w=>`<div class="kw"><b>${w}</b><input data-kw="${w}|d" value="${esc(STY[w])}" maxlength="60" aria-label="${w}: type"><textarea rows="${taRows(W[w][0],2)}" data-kw="${w}|b" aria-label="${w}: bonus">${esc(W[w][0])}</textarea><textarea rows="${taRows(W[w][1],2)}" data-kw="${w}|p" aria-label="${w}: penalty">${esc(W[w][1])}</textarea></div>`).join("")+'<p class="sm">Type, then Bonus, then Penalty, for each weapon.</p>';
- $("#app").innerHTML=`<h2>Rules</h2><div class="card sm">Edit the rule texts and the game numbers from here. Changes apply at once for every player. “Reset to default” brings the original back.</div>`
+ $("#app").innerHTML=`<h2>Rules</h2><div class="card sm">Edit the rule texts and the game numbers from here. Changes apply at once for every player. “Reset to default” brings the original back.</div><button class="alt" data-rlx="1" style="width:100%;margin-bottom:10px">Export all rules…</button>`
  +fh("rl_h","How to write a rule text")+`<div class="card sm">A line starting with <b>##</b> is a heading, <b>-</b> a bullet, <b>&gt;</b> a small note, and <b>**words**</b> makes bold text. A blank line separates paragraphs. Numbers follow the game numbers when written as <b>{hp0} {hpcap} {bag} {sizes} {bl} {bd} {bt} {mf} {mcost} {mr} {eu} {ecost} {er}</b>. <b>{g} {s} {c}</b> show the coins.</div></details>`
  +fh("rl_n","Game numbers",Object.keys(KG).length)
  +kBox("hp",kn("hp0")+kn("hpcap")+'<p class="sm">The starting value only applies to characters created from now on.</p>')
@@ -1022,7 +1036,7 @@ function bind(){
   if(!S.cfg.rl||typeof S.cfg.rl!=="object"||Array.isArray(S.cfg.rl))S.cfg.rl={};
   if(v===ruleDefMk(k))delete S.cfg.rl[k];else S.cfg.rl[k]=v;
   await saveGP("Rule text edited: "+r[0]);const y=scrollY;draw();scrollTo(0,y)});
- on("[data-rlr]",b=>b.onclick=()=>{const k=b.dataset.rlr,r=RULES[k];if(!r)return;confirmBox("Reset this rule text?","The default text of “"+esc(r[0])+"” comes back. Your version is lost.","Reset",async()=>{if(S.cfg.rl)delete S.cfg.rl[k];await saveGP("Rule text reset: "+r[0]);const y=scrollY;draw();scrollTo(0,y)})});
+ on("[data-rlx]",b=>b.onclick=rlExportAsk);on("[data-rlr]",b=>b.onclick=()=>{const k=b.dataset.rlr,r=RULES[k];if(!r)return;confirmBox("Reset this rule text?","The default text of “"+esc(r[0])+"” comes back. Your version is lost.","Reset",async()=>{if(S.cfg.rl)delete S.cfg.rl[k];await saveGP("Rule text reset: "+r[0]);const y=scrollY;draw();scrollTo(0,y)})});
  on("[data-ke]",b=>b.onchange=async()=>{const f=b.dataset.ke,F=KF[f],v=Number(b.value);
   if(b.value.trim()===""||!Number.isInteger(v)||v<F[1]||v>F[2]){b.value=K[f];return msg(F[0]+": a whole number from "+F[1]+" to "+F[2]+".")}
   const nk=Object.assign({},K);nk[f]=v;
