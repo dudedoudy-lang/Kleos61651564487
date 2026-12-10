@@ -97,6 +97,8 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 #nav button{position:relative}
 .nwc{position:absolute;top:3px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:linear-gradient(#ecd081,#c49a3f);color:#1b1409;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 8px rgba(211,171,82,.6)}
 .rtw .rtp.fch:not(.on){opacity:.85}.xrw{margin-top:8px}
+.kf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.kf>span{flex:1;min-width:0}.kf>input{width:92px;flex:none;text-align:center}.kf>span input{width:64px;display:inline-block;margin:0 4px;text-align:center}
+.kw,.karm{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.kw input,.kw textarea,.karm input{margin-top:6px}.ksz input[type=number]{max-width:92px;flex:none}
 </style></head><body>
 <header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
@@ -195,7 +197,7 @@ const COIN={g:["Talent","#c9962b","#f0cd5a","#7a5510","#fff3bf"],s:["Mina","#9aa
 const coin=(k,z=22)=>{const[n,a,b,d,h]=COIN[k];return `<svg class="coin" viewBox="0 0 24 24" width="${z}" height="${z}" role="img" aria-label="${n}"><title>${n}</title><circle cx="12" cy="12" r="11" fill="${a}" stroke="${d}" stroke-width="1.5"/><circle cx="12" cy="12" r="7.4" fill="${b}" stroke="${d}" stroke-width=".9"/><path d="M8.3 10.2a4.6 4.6 0 0 1 4.4-2.6" fill="none" stroke="${h}" stroke-width="1.4" stroke-linecap="round"/></svg>`};
 const cashHtml=n=>{n=Math.max(0,Math.floor(+n)||0);const t=Math.floor(n/1e4),m=Math.floor(n%1e4/100),d=n%100,p=[];if(t)p.push(`<span class="cn">${t}${coin("g",26)}</span>`);if(m)p.push(`<span class="cn">${m}${coin("s",26)}</span>`);if(d||!p.length)p.push(`<span class="cn">${d}${coin("c",26)}</span>`);return p.join("")};
 const RULES={
-hp:["Endurance",`<ul><li><b>Start</b> 10 HP, cap 30.</li><li><b>Extra action</b> costs 2 HP.</li><li><b>At 0 Endurance</b> tick the next Wound and recover half of the effective pool (rounded down) plus your Constitution score, never above your maximum.</li></ul><h4>Resting</h4><ul><li><b>Short rest</b> roll X dice (X = Knowledge); each 6 = 6 HP, shared with allies.</li><li><b>Long rest</b> in a safe zone: full recovery.</li><li><b>Disrupted long rest</b> half of the long-rest resources, rounded down.</li></ul>`],
+hp:["Endurance",`<ul><li><b>Start</b> {hp0} HP, cap {hpcap}.</li><li><b>Extra action</b> costs 2 HP.</li><li><b>At 0 Endurance</b> tick the next Wound and recover half of the effective pool (rounded down) plus your Constitution score, never above your maximum.</li></ul><h4>Resting</h4><ul><li><b>Short rest</b> roll X dice (X = Knowledge); each 6 = 6 HP, shared with allies.</li><li><b>Long rest</b> in a safe zone: full recovery.</li><li><b>Disrupted long rest</b> half of the long-rest resources, rounded down.</li></ul>`],
 temp:["Temporary HP",`<ul><li>Absorbed before Endurance.</li><li>Last until the next long rest.</li><li>Do not stack: keep the highest.</li><li>Cannot pay for bonus actions.</li></ul>`],
 wounds:["Wounds",`<p>3 boxes, ticked when Endurance hits 0. While a box is free you cannot die in one blow.</p><h4>Each Wound</h4><p>Roll a die with as many faces as you have skills: that skill loses 1 / 2 / 3 Blood dice (<b>Hindered</b> / <b>Serious</b> / <b>Critical</b>).</p><h4>Critical</h4><ul><li>Out of combat: death roll d12 each round (natural 12 wakes you, 3 rounds = death).</li><li>Getting back up in combat gives a permanent −3 dice on the skill hit, and the next Wound means instant death.</li></ul><h4>Healing</h4><ul><li>Divine Heal removes 1 step.</li><li>Rest heals Hindered in a night, Serious in 2–3 days, Critical in a week.</li></ul>`],
 armor:["Armor",`<ul><li><b>Durability</b> each hit removes its raw damage from Durability.</li><li><b>Absorption</b> is subtracted from the damage reaching Endurance.</li><li>At 0 Durability the armor is destroyed until repaired (blacksmith, or Field Smith: one object per long rest).</li></ul>`],
@@ -203,16 +205,16 @@ style:["Combat Styles",`<ul><li>6 generic styles.</li><li><b>Damage</b> = weapon
 move:["Movement and initiative",`<ul><li><b>Move</b> 8 m per round, free.</li><li><b>Dash</b> adds your Agility score in meters.</li><li><b>Push/Pull</b> adds your Strength score in meters.</li><li><b>Initiative</b> roll your Instinct pool and add your Instinct score, once per combat. The order is fixed for the whole fight.</li></ul>`],
 actions:["Combat actions",`<ul><li>One <b>main action</b>.</li><li>One <b>extra action</b> for 2 HP.</li><li><b>8 m</b> of movement per round.</li></ul><p>See the list for the universal actions.</p>`],
 melee:["Melee contact",`<p>In melee, a fighter adjacent to an enemy may move, provided they stay adjacent to each of the enemies they are in contact with.</p>`],
-balance:["The Balance",`<p>4 tokens at the table, reset each adventure. Start: 2 light (players) + 2 dark (GM).</p><h4>Spending</h4><ul><li>Converts a failed die into a success on the roll in question.</li><li>On an opposed roll it must be spent before the result is known.</li><li>Players spend a light token (it becomes dark); the GM spends a dark token (it becomes light).</li></ul><h4>Counter</h4><p>Spend 2 tokens of the opposite type to cancel a spend before it applies.</p><h4>Limits</h4><ul><li>Never creates successes beyond the dice rolled.</li><li>Once used on a roll, no other bonus or reroll applies to it.</li></ul>`],
-sub:["Mastery and Expertise",`<p>Each skill has 3 sub-domains. Failures are counted from the start.</p><ul><li><b>Mastery</b> 3 failures give the right to buy it (1 Shard, 4 rerolls per day).</li><li><b>Expertise</b> 5 varied uses since Mastery give the right to buy it (2 Shards, 7 rerolls per day).</li></ul><h4>Rerolls</h4><ul><li>Reset at long rest (once per day); you always keep the new result.</li><li>Never apply to saving throws; in opposed rolls, only out of combat.</li></ul>`],
+balance:["The Balance",`<p>{bt} tokens at the table, reset each adventure. Start: {bl} light (players) + {bd} dark (GM).</p><h4>Spending</h4><ul><li>Converts a failed die into a success on the roll in question.</li><li>On an opposed roll it must be spent before the result is known.</li><li>Players spend a light token (it becomes dark); the GM spends a dark token (it becomes light).</li></ul><h4>Counter</h4><p>Spend 2 tokens of the opposite type to cancel a spend before it applies.</p><h4>Limits</h4><ul><li>Never creates successes beyond the dice rolled.</li><li>Once used on a roll, no other bonus or reroll applies to it.</li></ul>`],
+sub:["Mastery and Expertise",`<p>Each skill has 3 sub-domains. Failures are counted from the start.</p><ul><li><b>Mastery</b> {mf} failures give the right to buy it ({mcost}, {mr} rerolls per day).</li><li><b>Expertise</b> {eu} varied uses since Mastery give the right to buy it ({ecost}, {er} rerolls per day).</li></ul><h4>Rerolls</h4><ul><li>Reset at long rest (once per day); you always keep the new result.</li><li>Never apply to saving throws; in opposed rolls, only out of combat.</li></ul>`],
 frag:["Fragments",`<p>A Fragment is the world recognizing a story in you.</p><ul><li>Granted and advanced by the GM. However many Stages it has (1 to 4), it counts as a single Fragment: the GM unlocks the Stages one by one.</li><li>You choose which unlocked Stage you use.</li><li>Equipped Fragments are limited by your slots: 2 at the start, the GM can unlock more or lock them again. Artifact Fragments take no slot. Swapped only at long rest.</li><li>Works only in its narrative context.</li></ul><h4>Activation</h4><ul><li>Costs the Stage you choose from the pool (starts at 2, refilled once per adventure), with no roll.</li><li>Beyond the pool: each point of overrun permanently removes 1 max Endurance (2 Shards per point to recover it).</li></ul>`],
 shards:["Shards",`<h4>How to get them</h4><p>At the end of a session, the GM rewards what would have made a good moment to watch: a bold action, a good idea, a striking roleplay scene, pure drama. Everyone also receives Shards at the end of an adventure.</p><h4>Safeguard</h4><p>A Shard never rewards an isolated feat. A player who monopolizes the scene without advancing or enriching the group's story earns nothing for it.</p><p>What counts is what makes the story better for the whole table: reacting to others, making an ally shine, feeding a bond between characters, taking a risk that has consequences for the group. The GM is the sole judge.</p><h4>What to spend them on</h4><ul><li>Raising skills and Combat Styles.</li><li>Mastery and Expertise in sub-domains.</li><li>Perks.</li><li>Enlarging your Fragment activation pool.</li></ul>`],
 shield:["Shield",`<h4>Blocking</h4><p>When an attack hits, roll Constitution.</p><ul><li><b>Success</b> the shield absorbs all the damage, up to its remaining Durability, which drops accordingly. Any overflow goes to the armor (Durability, then Absorption), then to Endurance.</li><li><b>Failure</b> the shield loses Durability equal to the full damage but absorbs nothing. The attack carries through normally to the armor, then to Endurance.</li></ul><h4>Destroyed</h4><p>At 0 Durability the shield is destroyed. Repair: a blacksmith in town, or the Field Smith Perk (one object per long rest, shared with armor and Sword sharpening).</p>`],
 mark:["Mark",`<p>Your Mark is a keyword on your sheet: how the world sees your Origin. Only one Mark is active at a time.</p><h4>Triggering it</h4><p>Only you can trigger your Mark, never the GM. You inflict a concrete disadvantage on yourself and your group, validated by the GM in one sentence.</p><h4>Limit</h4><p>A Mark can be triggered only once per session for the whole group, not once per player.</p><h4>Outcome</h4><p>If the group succeeds despite the disadvantage (a triumph), you earn Shards. If it fails, the scene's objective is lost, but the fiction continues.</p><h4>Dramatic judgment</h4><p>A Mark played in an easy context earns nothing and may be sanctioned.</p><h4>Abuse</h4><p>The audience stays silent (no Shard), fate twists with a light complication, and once you have a Sponsor, it may withdraw a gift (a transmitted Fragment, a Sponsor artifact), permanently if the abuse continues. The GM judges by accumulation, never on a single act.</p>`],
 purse:["Purse",`<p>1 ${coin("s",18)} mina = 100 ${coin("c",18)} drachmas</p><p>1 ${coin("g",18)} talent = 100 ${coin("s",18)} minas</p>`],
-inv:["Inventory",`<ul><li><b>Backpack</b> 10 slots: small 0.5, standard 1, bulky 2, heavy 3.</li><li><b>Rations</b> 1 slot = 3 days of food and water.</li><li><b>Worn equipment</b> does not count.</li><li><b>Bow</b> quiver of 2 slots.</li><li><b>Discus</b> 2 free, then 0.5 each.</li><li><b>Sling</b> no slot.</li></ul>`],
+inv:["Inventory",`<ul><li><b>Backpack</b> {bag} slots: {sizes}.</li><li><b>Rations</b> 1 slot = 3 days of food and water.</li><li><b>Worn equipment</b> does not count.</li><li><b>Bow</b> quiver of 2 slots.</li><li><b>Discus</b> 2 free, then 0.5 each.</li><li><b>Sling</b> no slot.</li></ul>`],
 sponsor:["Sponsor",`<ul><li>One secret sponsor per player, never a living mortal.</li><li>Requests arrive as private visions.</li><li>The sponsor conditions access to Fragments; losing it is permanent.</li></ul>`],
-perks:["Perks",`<p>Bought with Shards (2 / 4 / 6 by category). A perk that mentions a roll unlocks that action.</p><h4>Frequencies</h4><ul><li><b>/combat</b> uses come back after each combat.</li><li><b>/short rest</b> uses come back after a short rest.</li><li><b>/long rest</b> uses come back after a long rest.</li><li><b>/adventure</b> uses come back after a main quest.</li></ul><p class="n">A perk can give several uses, for example 2/long rest. Tap the perk on your Primary page to open its window and tick a use.</p>`],
+perks:["Perks",`<p>Bought with Shards (2 / 4 / 6 by category). A perk that mentions a roll unlocks that action.</p><p class="n">A perk can give several uses, for example 2/long rest. Tap the perk on your Primary page to open its window and tick a use.</p>`],
 sk_Strength:["Strength",`<ul><li><b>Passive</b> +X m on Push/Pull.</li><li><b>Active</b> Push/Pull (Strength roll).</li></ul><p class="n">X is your score.</p>`],
 sk_Constitution:["Constitution",`<ul><li><b>Passive</b> +X HP recovered after each Wound (on top of half your Endurance).</li><li>Entirely passive: no roll at your initiative.</li><li>Also used to block with a shield.</li></ul><p class="n">X is your score.</p>`],
 sk_Agility:["Agility",`<ul><li><b>Passive</b> +X m on Dash.</li><li><b>Active</b> Restrain.</li></ul>`],
@@ -229,7 +231,7 @@ const DEFPK=AV.map(a=>({id:a[0],n:a[1],cat:a[2],cost:a[3],f:a[4]||"",m:1,mu:a[5]
 const LEGF={"1×/combat":"combat","1×/day":"day","1×/adventure":"adventure"};
 const normPk=p=>{let f=p.f||"";if(LEGF[f])f=LEGF[f];if(!FREQ[f]||f==="none")f="";p.f=f;p.m=Math.max(1,Math.min(10,Math.round(+p.m)||1));if(typeof p.d==="string")p.d=pkClean(p.d,f);return p};
 const pkList=()=>S.cfg&&Array.isArray(S.cfg.pk)?S.cfg.pk:DEFPK;
-function syncAV(cf){cf=cf||S.cfg;const L=cf&&Array.isArray(cf.pk)?cf.pk:DEFPK;AV.length=0;L.forEach(p=>{normPk(p);AV.push([p.id,p.n,p.cat,p.cost,p.f||"",p.mu?"multi":"",p.pre||"",p.m])});for(const k in PD)delete PD[k];L.forEach(p=>{PD[p.id]=p.d||""})}
+function syncAV(cf){cf=cf||S.cfg;applyK(cf);const L=cf&&Array.isArray(cf.pk)?cf.pk:DEFPK;AV.length=0;L.forEach(p=>{normPk(p);AV.push([p.id,p.n,p.cat,p.cost,p.f||"",p.mu?"multi":"",p.pre||"",p.m])});for(const k in PD)delete PD[k];L.forEach(p=>{PD[p.id]=p.d||""})}
 const pkMat=()=>{if(!Array.isArray(S.cfg.pk))S.cfg.pk=JSON.parse(JSON.stringify(DEFPK))};
 function purgePerk(c,id){c.av=c.av.filter(x=>x!==id);delete c.pu[id];c.led=c.led.filter(e=>!(e.k==="pk"&&e.a&&e.a.id===id));if(id==="boucliers")c.sd=0;fixArm(c)}
 const W={Sword:["Opening: the attack opens the target's guard; the next attack against it (anyone's) is critical if it hits, with weapon dice at maximum.","Dulling: after each combat where it was used, coin flip; heads = dulling +1, each level removes 1 damage per weapon die. Only a Field Smith can sharpen it."],
@@ -252,7 +254,7 @@ const balGM=()=>`<h2>The Balance ${I("balance")}</h2><div class="card">${balHtml
  <div class="row" style="margin-top:8px"><input id="bn" placeholder="End-of-session note (optional)"><button class="fix" data-bal="note">Record end of session</button></div>${S.bal.h.slice(0,8).map(x=>`<div class="sm" style="margin-top:4px">${esc(x.t)} — ${x.l} light / ${x.d} dark${x.n?" — "+esc(x.n):""}</div>`).join("")}</div>`;
 const saveBal=()=>{S.rev=(S.rev||0)+1;return store.set("kbal",S.bal)};
 const owned=n=>n?`<span class="ownmark">${n>1?n:"✔"}</span>`:"";
-const repRows=c=>`<div class="sk"><span>Max Endurance +1 <span class="sm">(now ${c.max}, cap 30)</span></span><button class="fix" data-b="endurance" ${bal(c)>=2&&c.max<30&&canSpend()?"":"disabled"}>2 S</button></div>
+const repRows=c=>`<div class="sk"><span>Max Endurance +1 <span class="sm">(now ${c.max}, cap ${K.hpcap})</span></span><button class="fix" data-b="endurance" ${bal(c)>=2&&c.max<K.hpcap&&canSpend()?"":"disabled"}>2 S</button></div>
  <div class="sk"><span>Activation pool +1 <span class="sm">(now ${c.pool.lvl})</span></span><button class="fix" data-pp ${PC[c.pool.lvl]&&bal(c)>=PC[c.pool.lvl]&&canSpend()?"":"disabled"}>${PC[c.pool.lvl]||"max"} S</button></div>
  <div class="pkh">Abilities</div>${skl(c).map(k=>`<div class="sk ab"><span>${k} <span class="sm">now ${c.sk[k]}</span></span>${stepBtn(c,k)}</div>`).join("")}`;
 const OLT={athens:"Α",sparta:"Σ",corinth:"Κ",rhodes:"Ρ",macedon:"Μ",egypt:"Α",celtic:"Κ",thrace:"Θ"};
@@ -268,7 +270,7 @@ function msg(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast" style
 function info(t){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(t)}</span></div>`;tt=setTimeout(()=>$("#toast").innerHTML="",2200)}
 const CASH_MAX=1e12;
 const cashTx=n=>{n=Math.max(0,Math.floor(+n)||0);const t=Math.floor(n/1e4),m=Math.floor(n%1e4/100),d=n%100,p=[];if(t)p.push(t+" talent"+(t>1?"s":""));if(m)p.push(m+" mina"+(m>1?"s":""));if(d||!p.length)p.push(d+" drachma"+(d===1?"":"s"));return p.join(" · ")};
-const newChar=n=>({name:n,hp:10,max:10,temp:0,arm:0,dur:0,w:[0,0,0],wsk:["Strength","Strength","Strength"],
+const newChar=n=>({name:n,hp:K.hp0,max:K.hp0,temp:0,arm:0,dur:0,w:[0,0,0],wsk:["Strength","Strength","Strength"],
  sk:{Strength:1,Constitution:1,Agility:1,Aura:1,Knowledge:1,Instinct:1,Style:3,Talent:3},bon:{},sp:"",fr:[],fs:2,inv:[],eq:{r:null,l:null,a:null},pool:{lvl:2,cur:2},sub:{},
  st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:3},()=>({l:"",v:""})),tot:0,spent:0,dl:0,sd:0,pu:{},av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[],led:[],cash:0,gu:{}});
 function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];while(c.spf.length>3&&!c.spf[c.spf.length-1].l&&!c.spf[c.spf.length-1].v)c.spf.pop();c.av=c.av.filter(id=>AV.some(a=>a[0]===id));fixArm(c);c.eq=fixEq(c.eq);c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>{f=Object.assign({o:"recognition",e:0},f);f.s=Math.floor(+f.s)||1;const lv=Array.isArray(f.lv)?f.lv.slice(0,4).map(x=>String(x||"")):[String(f.t||"")];while(lv.length<4)lv.push("");f.lv=lv;delete f.t;return fixF(f)});c.cash=Math.max(0,Math.min(CASH_MAX,Math.floor(+c.cash)||0));c.gu=(c.gu&&typeof c.gu==="object"&&!Array.isArray(c.gu))?c.gu:{};c.nwb=(c.nwb&&typeof c.nwb==="object"&&!Array.isArray(c.nwb))?c.nwb:{};[...c.inv,...Object.values(c.eq)].forEach(x=>{if(!x)return;if(x.f&&x.f!=="none"&&FREQ[x.f]){x.m=Math.max(1,Math.min(10,Math.floor(+x.m)||1));x.u=Math.max(0,Math.min(x.m,Math.floor(+x.u)||0))}else{delete x.f;delete x.m;delete x.u}});c.fs=Math.min(10,Math.max(0,Number.isFinite(+c.fs)?Math.floor(+c.fs):2));c.pool.lvl=Math.min(50,Math.max(1,Math.floor(+c.pool.lvl)||2));c.pool.cur=Math.min(c.pool.lvl,Math.max(0,Math.floor(+c.pool.cur)||0));let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>c.fs)f.e=0});return c}
@@ -284,7 +286,7 @@ let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const cf0=(await store.get("kcfg"))||{spend:0};syncAV(cf0);const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
- for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:2,d:2,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=cf0}
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=cf0}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,"GM"]);return}S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
@@ -311,7 +313,7 @@ async function undoSpend(i,eid){const c=S.ch[i],j=c.led.findIndex(e=>e.n===eid);
  if(!canSpend())return msg("Purchases are final once spending is locked.");if(w)return msg("Cannot undo: "+w.toLowerCase()+".");
  if(e.k==="sp")c.sk[a.k]=a.from;
  else if(e.k==="pp"){c.pool.lvl--;c.pool.cur=Math.min(c.pool.cur,c.pool.lvl);c.rep.pool=Math.max(0,c.rep.pool-1)}
- else if(e.k==="sy"){const d=sb(c,a.k,a.i);d.l--;d.u=a.u||0;d.r=d.l?Math.min(d.r||0,4):0}
+ else if(e.k==="sy"){const d=sb(c,a.k,a.i);d.l--;d.u=a.u||0;d.r=d.l?Math.min(d.r||0,K.mr):0}
  else if(e.k==="en"){c.max=Math.max(1,c.max-1);c.rep.endurance=Math.max(0,c.rep.endurance-1);c.hp=Math.min(c.hp,c.max)}
  else if(e.k==="pk")dropPerk(c,a.id);
  c.spent=Math.max(0,c.spent-e.x);c.led.splice(j,1);c.hist.unshift(`+${e.x} · undone: ${e.l}`);
@@ -391,7 +393,7 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
  on("[data-fd]",b=>b.onclick=()=>{const i=b.dataset.fd,c=S.ch[i];if(!c||Object.values(ACC.u).some(a=>a.id===i))return;confirmBox("Delete sheet",`Delete the character sheet of <b>${esc(c.name)}</b>? No account is linked to it. This cannot be undone.`,"Delete",async()=>{
   const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
-function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
+function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
  const nn=nwCounts();e0.innerHTML=t.map(x=>{const nc=nn[x[0]];return `<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}${nc?`<b class="nwc">${nc}</b>`:""}</button>`}).join("")
  on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="back"){S.spy=null;S.me="mj";S.tab="table";window.scrollTo(0,0);return draw()}if(b.dataset.t==="out"){S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;return draw()}S.tab=b.dataset.t;draw()});
  e0.scrollLeft=old;
@@ -399,7 +401,7 @@ function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ 
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
 function draw(){if(S.ed&&(!S.me||S.ed.tab!==S.tab||S.ed.spy!==S.spy))edCancel(true);$("#exit").style.display=S.me?"inline-block":"none";$("#rf").style.display=S.me&&!S.force?"inline-block":"none";$("#rf").onclick=refreshNow;$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
- ({pks:vPerksGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
+ ({pks:vPerksGM,rules:vRulesGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb" style="border-left:6px solid ${pcol(S.spy)[0]}"><span>Live sheet · ${pdot(S.spy)}<b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const avRep=id=>{const a=AV.find(x=>x[0]===id);return !!a&&a[2]===0};
 const pcl=(m,u)=>m?` <span class="tag">${Math.max(0,m-Math.min(u||0,m))}/${m}</span>`:"";
@@ -434,7 +436,7 @@ function openWound(i){const c=S.ch[S.me],m=$("#modal"),col=["#5fb36e","#e8933b",
  m.style.display="flex";
  $("#wsel").onchange=async e=>{c.wsk[i]=e.target.value;await save();draw()};
  $("#wtg").onclick=async()=>{c.w[i]=c.w[i]?0:1;m.style.display="none";await save("Wound "+WN[i]+(c.w[i]?" ticked":" removed"));draw()};
- $("#wru").onclick=()=>openRule(RULES.wounds[0],RULES.wounds[1]);
+ $("#wru").onclick=()=>{const w=ruleGet("wounds");openRule(w[0],w[1])};
  m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function vCombat(){const c=S.ch[S.me],ab=absorb(c),lk=k=>ARMP[k]&&!c.av.includes(ARMP[k])&&+k!==c.arm,sh=c.av.includes("boucliers");
  $("#app").innerHTML=`<div class="card"><div class="row" style="align-items:flex-start;justify-content:space-between;margin-bottom:6px"><div style="flex:none"><span class="bal" data-rule="balance" role="button" title="The Balance">${"<i class='tk l'></i>".repeat(S.bal.l)}${"<i class='tk d'></i>".repeat(S.bal.d)}</span></div><span class="mvl fix" data-rule="move" role="button" title="Movement and initiative"><span><i>Move</i><b>8 m</b></span><span><i>Dash</i><b>+${eff(c,"Agility")} m</b></span><span><i>Push/Pull</i><b>+${eff(c,"Strength")} m</b></span><span><i>Init.</i><b>+${eff(c,"Instinct")}</b></span></span></div><div class="enr"><span class="enl"><span class="sm">Endurance ${I("hp")}</span>${wIcons(c)}</span><span class="enn"><b>${c.hp}</b><span class="enm">/ ${c.max}</span>${c.temp?`<span class="ent">+${c.temp} temp.</span>`:""}</span></div><div class="bar enb"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -479,7 +481,7 @@ const dupAttr=del=>{const m=/data-(cpd|gfd|cid|gkd|pkd)="([^"]+)"/.exec(del||"")
 const edBox=(key,label,body,del)=>{const on=edOn(key),ek=esc(key);return `<div class="ed ${on?"edon":"edro"}">${body}<div class="row edr" style="margin-top:10px">${on?`<button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button>`:`<button class="alt fix" data-edmod="${ek}" data-edl="${esc(label)}">Modify</button>${dupAttr(del)?`<button class="alt fix" ${dupAttr(del)}>Duplicate${/pkd/.test(del)?"":"…"}</button>`:""}${del?`<button class="alt fix" ${del}>Delete</button>`:""}`}</div></div>`};
 async function edSave(){const e=S.ed;if(!e)return;e.commit=true;try{await saveGP();const ms=[];e.msgs.forEach(m=>{if(!ms.some(q=>q[0]===m[0]))ms.push(m)});if(ms.length){for(const m of ms)await save(m[0],m[1])}else await save()}finally{S.ed=null}const y=scrollY;draw();scrollTo(0,y);info("Saved")}
 function edCancel(quiet){const e=S.ed;if(!e)return;const o=JSON.parse(e.snap);S.ch=o.ch;S.cfg=o.cfg;S.ed=null;syncAV();if(!quiet){const y=scrollY;draw();scrollTo(0,y)}}
-const itemEditForm=(x,loc,j)=>{const r=loc+"|"+j;return `<div class="ed edon"><input data-pi="${r}|n" value="${esc(x.n)}"><textarea rows="${taRows(x.d,2)}" data-pi="${r}|d" style="margin-top:8px" placeholder="Description">${esc(x.d||"")}</textarea><div class="row" style="margin-top:8px">${crSel(Object.keys(SZ).map(k=>[k,SZ[k]]),String(x.s),`data-pi="${r}|s" aria-label="Size"`)}</div><div class="row" style="margin-top:10px"><button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button></div></div>`};
+const itemEditForm=(x,loc,j)=>{const r=loc+"|"+j;return `<div class="ed edon"><input data-pi="${r}|n" value="${esc(x.n)}"><textarea rows="${taRows(x.d,2)}" data-pi="${r}|d" style="margin-top:8px" placeholder="Description">${esc(x.d||"")}</textarea><div class="row" style="margin-top:8px">${crSel(szKeys().map(k=>[k,SZ[k]]),String(x.s),`data-pi="${r}|s" aria-label="Size"`)}</div><div class="row" style="margin-top:10px"><button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button></div></div>`};
 const invBody=(x,loc,j,c)=>{const k="pi|"+loc+"|"+j;if(!x.g&&edOn(k))return itemEditForm(x,loc,j);
  const first=loc==="inv"?`<select data-ie="${j}" aria-label="Equip this item"><option value="">Equip…</option>${Object.keys(EQN).map(q=>`<option value="${q}">${EQN[q]}${c.eq[q]?" (swap)":""}</option>`).join("")}</select>`:`<button class="alt" data-uq="${j}">Unequip</button>`,
  mod=x.g?"":`<button class="alt fix" data-edmod="${k}" data-edl="${esc(x.n)}">Modify</button>`,disc=`<button class="alt xs" ${loc==="inv"?'data-ir="'+j+'"':'data-ur="'+j+'"'} title="Discard">✕</button>`;
@@ -487,14 +489,14 @@ const invBody=(x,loc,j,c)=>{const k="pi|"+loc+"|"+j;if(!x.g&&edOn(k))return item
 const itemTx=(x,loc,j)=>`${esc(x.n)} <span class="tag">${x.s}</span>${x.g?' <span class="tag">GM</span>':""}${hasF(x)?` <span class="tag">${fTag(x)}</span>`:""}${x.d?`<br><span class="sm">${esc(x.d)}</span>`:""}${hasF(x)&&loc?tickRow(x.m||1,Math.min(x.u||0,x.m||1),"iu",loc+"|"+j):""}`;
 function vInv(){const c=S.ch[S.me],u=used(c);
  $("#app").innerHTML=`<h2>Purse ${I("purse")}</h2>${purseCard(S.me)}<h2>Worn equipment</h2>${Object.keys(EQN).map(k=>{const x=c.eq[k];return x?cri("ew_"+k,EQN[k]+" · "+x.n,itemTags(x),invBody(x,"eq",k,c),"ew|"+k):`<div class="sk"><span>${EQN[k]}</span><span class="sm">— empty —</span></div>`}).join("")}<p class="sm" style="margin:6px 2px">Worn items take no slots. Unequipping sends the item back to the backpack.</p>
- <div class="card"><div class="big">${u}<span class="sm"> / 10 slots</span> ${I("inv")}</div><div class="sm">${u>10?"Over capacity! ":""}Rations: 1 slot = 3 days of food and water · Bow: quiver = 2 slots · Discus: 2 free, then 0.5 each · Sling: no slot</div></div>
+ <div class="card"><div class="big">${u}<span class="sm"> / ${K.bag} slots</span> ${I("inv")}</div><div class="sm">${u>K.bag?"Over capacity! ":""}Rations: 1 slot = 3 days of food and water · Bow: quiver = 2 slots · Discus: 2 free, then 0.5 each · Sling: no slot</div></div>
  <h2>Backpack</h2>`+(c.inv.map((x,i)=>cri("iv_"+i,x.n,itemTags(x),invBody(x,"inv",i,c),"iv|"+i)).join("")||'<p class="sm">Empty.</p>')+
- `<h2>Add an item</h2><div class="card"><input id="in" placeholder="Item name"><textarea id="id" rows="2" placeholder="Description (what it is, what it does)" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px;gap:8px"><select id="is">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="iw"><option value="">To the backpack</option>${Object.keys(EQN).map(k=>`<option value="${k}">Worn · ${EQN[k]}</option>`).join("")}</select></div><button style="width:100%;margin-top:8px" id="iok">Add item</button></div>`}
+ `<h2>Add an item</h2><div class="card"><input id="in" placeholder="Item name"><textarea id="id" rows="2" placeholder="Description (what it is, what it does)" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px;gap:8px"><select id="is">${szKeys().map(k=>`<option value="${k}" ${k===szDef()?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="iw"><option value="">To the backpack</option>${Object.keys(EQN).map(k=>`<option value="${k}">Worn · ${EQN[k]}</option>`).join("")}</select></div><button style="width:100%;margin-top:8px" id="iok">Add item</button></div>`}
 function vSkills(){const c=S.ch[S.me];
  $("#app").innerHTML=`<div class="card"><div class="row"><span>Shards available</span><span class="fix big" style="font-size:28px">${bal(c)}</span></div></div>`+lockNote()+originCard(c)+Object.keys(SUB).map(k=>{const dice=eff(c,k),tags=c.w.map((x,j)=>x&&c.wsk[j]===k?`<span class="tag m">−${j+1} ${WN[j]}</span>`:"").join(" ")+(c.bon[k]?` <span class="tag">${c.bon[k]>0?"+":""}${c.bon[k]} GM bonus</span>`:"")+(c.pm[k]?` <span class="tag m">−${c.pm[k]} permanent</span>`:"");
-  return cri("sk_"+k,k,`<b style="font-size:15px">${dice}</b> dice`,`<div class="rl" data-rule="sk_${k}" data-rule2="sub" role="button" style="margin-bottom:8px"><div class="sm">${dice!==c.sk[k]?"base "+c.sk[k]+" · ":""}${tags||"Sub-domains"} · rules ⓘ</div></div>`+SUB[k].map((n,i)=>{const d=sb(c,k,i),ok=canSpend()&&bal(c)>=(d.l?2:1)&&(d.l?d.u>=5:d.f>=3),mx=d.l===2?7:4,r=d.r||0;
-   return `<div class="sd"><div class="sdn"><div class="sdl"><span class="dn">${dice}</span><div><div class="sdt">${n}</div>${d.l?`<span class="tag">${["","Mastery","Expertise"][d.l]}</span>`:""}</div></div>${d.l<2?`<button class="fix" ${ok?"":"disabled"} data-sy="${k}|${i}">${d.l?"Expertise 2 S":"Mastery 1 S"}</button>`:""}</div>
-   <div class="sdm"><span class="pill">Failures <b>${d.f}</b><button class="alt" data-sf="${k}|${i}|f">+</button></span><span class="pill">Uses <b>${d.u}</b><button class="alt" data-sf="${k}|${i}|u">+</button></span>${d.l?`<span class="pill">Rerolls <b>${mx-r}/${mx}</b><button class="alt" data-rr="${k}|${i}" ${r>=mx?"disabled":""}>Use</button></span>`:""}</div></div>`}).join(""))}).join("")+`<p class="sm">Mastery: 3 failures required · Expertise: 5 varied uses since Mastery.</p>`}
+  return cri("sk_"+k,k,`<b style="font-size:15px">${dice}</b> dice`,`<div class="rl" data-rule="sk_${k}" data-rule2="sub" role="button" style="margin-bottom:8px"><div class="sm">${dice!==c.sk[k]?"base "+c.sk[k]+" · ":""}${tags||"Sub-domains"} · rules ⓘ</div></div>`+SUB[k].map((n,i)=>{const d=sb(c,k,i),ok=canSpend()&&bal(c)>=(d.l?K.ec:K.mc)&&(d.l?d.u>=K.eu:d.f>=K.mf),mx=d.l===2?K.er:K.mr,r=d.r||0;
+   return `<div class="sd"><div class="sdn"><div class="sdl"><span class="dn">${dice}</span><div><div class="sdt">${n}</div>${d.l?`<span class="tag">${["","Mastery","Expertise"][d.l]}</span>`:""}</div></div>${d.l<2?`<button class="fix" ${ok?"":"disabled"} data-sy="${k}|${i}">${d.l?"Expertise "+K.ec+" S":"Mastery "+K.mc+" S"}</button>`:""}</div>
+   <div class="sdm"><span class="pill">Failures <b>${d.f}</b><button class="alt" data-sf="${k}|${i}|f">+</button></span><span class="pill">Uses <b>${d.u}</b><button class="alt" data-sf="${k}|${i}|u">+</button></span>${d.l?`<span class="pill">Rerolls <b>${Math.max(0,mx-r)}/${mx}</b><button class="alt" data-rr="${k}|${i}" ${r>=mx?"disabled":""}>Use</button></span>`:""}</div></div>`}).join(""))}).join("")+`<p class="sm">Mastery: ${K.mf} failures required · Expertise: ${K.eu} varied uses since Mastery.</p>`}
 const sponsorHtml=c=>fh("sh_sp",`Sponsor ${I("sponsor")}`)+`<input data-f="sp" placeholder="Sponsor (name / nature)" value="${esc(c.sp)}">${c.spf.slice(0,3).map((x,i)=>`<div class="card" style="margin-top:8px"><input data-f="spf.${i}.l" placeholder="Label (e.g. Requests, Visions, Register…)" value="${esc(x.l)}"><textarea data-f="spf.${i}.v" rows="3" style="margin-top:8px" placeholder="Free field">${esc(x.v)}</textarea></div>`).join("")}</details>`;
 function vSheet(){const c=S.ch[S.me],f=(k,l,r)=>fh("sh_"+k,l)+`<textarea data-f="bg.${k}" rows="${r}">${esc(c.bg[k])}</textarea></details>`;
  $("#app").innerHTML=fh("sh_name","Name")+`<input data-f="name" value="${esc(c.name)}"></details>`+sponsorHtml(c)+f("story","Story",6)+f("goals","Goals",3)+f("bonds","Friendships and bonds",3)+f("looks","Appearance",3)+f("notes","Notes",5)+`<p class="sm" style="margin-top:8px">${S.spy?"Visible to the player and the GM only.":"Visible to you and the GM only."}</p>`+(S.spy?"":fh("sh_acc","Account · "+esc(S.user||""))+pwForm(false)+"</details>");if(!S.spy)bindPw(false)}
@@ -516,6 +518,67 @@ function vGmTools(){const i=S.spy,c=S.ch[i],all=crAll().filter(x=>x.pid===i||(x.
 const miniCtl=(k,i,label,val,off)=>`<div style="${off?"opacity:.55":""}" ${off?'title="Shield Mastery not bought yet"':""}><div class="sm" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>${label}</span><b style="font-size:19px;color:var(--ink)">${val}</b></div><select id="m_${k}_${i}">${Array.from({length:20},(_,n)=>`<option>${n+1}</option>`).join("")}</select><div class="row" style="margin-top:6px;gap:6px"><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|-">−</button><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|+">+</button></div></div>`;
 const tbGet=()=>{if(!S.tbL){S.tbL=1;try{S.tb=JSON.parse(localStorage.getItem("kleos_ui_tb"))||{}}catch(e){S.tb={}}}return S.tb};
 const tbSet=()=>{try{localStorage.setItem("kleos_ui_tb",JSON.stringify(S.tb))}catch(e){}};
+/* ---- rules texts and game numbers editable by the GM (kcfg.rl, kcfg.k) ---- */
+const KD={hp0:10,hpcap:30,bag:10,bl:2,bd:2,mc:1,mf:3,mr:4,ec:2,eu:5,er:7};
+const K=Object.assign({},KD);
+const KF={hp0:["Starting Endurance",1,100],hpcap:["Endurance cap",1,200],bag:["Backpack slots",1,50],bl:["Light tokens at the start (players)",0,10],bd:["Dark tokens at the start (GM)",0,10],mc:["Mastery: cost (Shards)",1,20],mf:["Mastery: failures needed",1,20],mr:["Mastery: rerolls per day",0,20],ec:["Expertise: cost (Shards)",1,20],eu:["Expertise: varied uses needed",1,20],er:["Expertise: rerolls per day",0,20]};
+const KG={hp:["Endurance",["hp0","hpcap"]],bag:["Backpack",["bag"]],sz:["Item sizes",["sz"]],arm:["Armor",["arm"]],sty:["Weapons",["sty"]],bal:["The Balance",["bl","bd"]],mas:["Mastery and Expertise",["mc","mf","mr","ec","eu","er"]]};
+const KD0={sz:[[0.5,"Small"],[1,"Standard"],[2,"Bulky"],[3,"Heavy"]],arm:JSON.parse(JSON.stringify(ARM)),sty:JSON.parse(JSON.stringify(STY)),w:JSON.parse(JSON.stringify(W))};
+const kInt=(v,lo,hi,d)=>{const n=Number(v);return v!==""&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:d};
+const kHalf=v=>Number.isFinite(v)&&v>0&&v<=20&&Math.round(v*2)===v*2;
+const szKeys=()=>Object.keys(SZ).sort((a,b)=>a-b);
+const szDef=()=>szKeys().reduce((a,k)=>Math.abs(k-1)<=Math.abs(a-1)?k:a);
+function applyK(cf){cf=cf||S.cfg;const o=cf&&cf.k&&typeof cf.k==="object"&&!Array.isArray(cf.k)?cf.k:{};
+ for(const f in KD)K[f]=kInt(o[f],KF[f][1],KF[f][2],KD[f]);
+ if(K.hpcap<K.hp0)K.hpcap=K.hp0;if(K.bl+K.bd<1){K.bl=KD.bl;K.bd=KD.bd}
+ let sz=KD0.sz;if(Array.isArray(o.sz)&&o.sz.length){const seen=new Set(),t=o.sz.filter(x=>Array.isArray(x)&&kHalf(+x[0])&&typeof x[1]==="string"&&x[1].trim()).map(x=>[+x[0],x[1].trim().slice(0,20)]).filter(x=>!seen.has(x[0])&&seen.add(x[0]));if(t.length)sz=t.sort((a,b)=>a[0]-b[0])}
+ K.sz=sz;for(const k in SZ)delete SZ[k];sz.forEach(x=>{SZ[String(x[0])]=x[1]+" "+x[0]});
+ for(const lv of [1,2,3]){const d=KD0.arm[lv],a=o.arm&&o.arm[lv];let n=d[0],dur=d[1],st=d[2];
+  if(a&&typeof a==="object"){if(typeof a.n==="string"&&a.n.trim())n=a.n.trim().slice(0,20);dur=kInt(a.d,1,99,dur);
+   if(Array.isArray(a.a)&&a.a.length===3&&a.a.every(x=>Array.isArray(x)&&kInt(x[0],0,99,-1)>=0&&kInt(x[1],0,20,-1)>=0))st=a.a.map(x=>[+x[0],+x[1]])}
+  ARM[lv]=[n,dur,st.slice().sort((p,q)=>q[0]-p[0])]}
+ for(const w in KD0.sty){const e=o.sty&&o.sty[w],g=(v,m,d)=>typeof v==="string"&&v.trim()?v.trim().slice(0,m):d;STY[w]=g(e&&e.d,60,KD0.sty[w]);W[w]=[g(e&&e.b,400,KD0.w[w][0]),g(e&&e.p,400,KD0.w[w][1])]}}
+const rkMap=()=>({hp0:K.hp0,hpcap:K.hpcap,bag:K.bag,bl:K.bl,bd:K.bd,bt:K.bl+K.bd,mf:K.mf,mr:K.mr,eu:K.eu,er:K.er,mcost:K.mc+" Shard"+(K.mc===1?"":"s"),ecost:K.ec+" Shard"+(K.ec===1?"":"s"),sizes:K.sz.map(x=>(x[1]+" "+x[0]).toLowerCase()).join(", ")});
+const rkSub=h=>{const m=rkMap();return String(h).replace(/\{(\w+)\}/g,(a,k)=>k in m?m[k]:a)};
+const mkEsc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const mkInl=t=>mkEsc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([gsc])\}/g,(m,k)=>coin(k,18));
+function mkToHtml(mk){let out="",ul=false,m;const close=()=>{if(ul){out+="</ul>";ul=false}};
+ for(const raw of String(mk||"").replace(/\r/g,"").split("\n")){const l=raw.trim();if(!l){close();continue}
+  if(m=/^##\s+(.*)$/.exec(l)){close();out+="<h4>"+mkInl(m[1])+"</h4>"}
+  else if(m=/^[-•]\s+(.*)$/.exec(l)){if(!ul){out+="<ul>";ul=true}out+="<li>"+mkInl(m[1])+"</li>"}
+  else if(m=/^>\s?(.*)$/.exec(l)){close();out+='<p class="n">'+mkInl(m[1])+"</p>"}
+  else{close();out+="<p>"+mkInl(l)+"</p>"}}
+ close();return out}
+const htmlToMk=h=>String(h).replace(/<svg class="coin"[\s\S]*?aria-label="(Talent|Mina|Drachma)"[\s\S]*?<\/svg>/g,(m,n)=>"{"+({Talent:"g",Mina:"s",Drachma:"c"})[n]+"}")
+ .replace(/<h4>([\s\S]*?)<\/h4>/g,"\n\n## $1\n\n").replace(/<p class="n">([\s\S]*?)<\/p>/g,"\n\n> $1\n\n").replace(/<p>([\s\S]*?)<\/p>/g,"\n\n$1\n\n")
+ .replace(/<\/?ul>/g,"\n\n").replace(/<li>([\s\S]*?)<\/li>/g,"\n- $1").replace(/<b>([\s\S]*?)<\/b>/g,"**$1**").replace(/\n{3,}/g,"\n\n").trim();
+const ruleDefMk=k=>htmlToMk(RULES[k][1]);
+const ruleCur=k=>{const r=S.cfg&&S.cfg.rl&&typeof S.cfg.rl==="object"?S.cfg.rl[k]:null;return typeof r==="string"&&r.trim()?r:null};
+const ruleGet=k=>{const r=RULES[k];if(!r)return null;const t=ruleCur(k);return [r[0],rkSub(t!==null?mkToHtml(t):r[1])]};
+const kArmSt=lv=>{const a=S.cfg&&S.cfg.k&&S.cfg.k.arm&&S.cfg.k.arm[lv];return (a&&Array.isArray(a.a)&&a.a.length===3&&a.a.every(x=>Array.isArray(x))?a.a:KD0.arm[lv][2]).map(x=>[+x[0],+x[1]])};
+const kObj=()=>{if(!S.cfg.k||typeof S.cfg.k!=="object"||Array.isArray(S.cfg.k))S.cfg.k={};return S.cfg.k};
+const kOver=g=>{const o=S.cfg&&S.cfg.k&&typeof S.cfg.k==="object"?S.cfg.k:{};return KG[g][1].some(f=>o[f]!==undefined)};
+const szUse=v=>{let n=0;Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&+it.s===v)n++})});return n};
+function kSetSz(list){const o=kObj();list=list.map(x=>[x[0],x[1]]).sort((a,b)=>a[0]-b[0]);if(JSON.stringify(list)===JSON.stringify(KD0.sz))delete o.sz;else o.sz=list;applyK()}
+function vRulesGM(){const R=S.cfg.rl||{},keys=Object.keys(RULES),core=keys.filter(k=>!k.startsWith("sk_")),skl=keys.filter(k=>k.startsWith("sk_"));
+ const ruleBox=k=>{const cur=ruleCur(k),mk=cur!==null?cur:ruleDefMk(k),on=edOn("rl|"+k);
+  return cri("rlt_"+k,RULES[k][0],cur!==null?'<span class="tag">edited</span>':"",edBox("rl|"+k,RULES[k][0],`<textarea rows="${taRows(mk,4)}" data-rle="${k}" aria-label="Rule text">${esc(mk)}</textarea>`)+(cur!==null&&!on?`<button class="alt fix" data-rlr="${k}" style="margin-top:8px">Reset to default</button>`:""))};
+ const kn=f=>`<label class="kf"><span>${KF[f][0]}</span><input type="number" inputmode="numeric" min="${KF[f][1]}" max="${KF[f][2]}" step="1" value="${K[f]}" data-ke="${f}"></label>`;
+ const kBox=(g,body)=>cri("kg_"+g,KG[g][0],kOver(g)?'<span class="tag">edited</span>':"",edBox("k|"+g,KG[g][0],body)+(kOver(g)&&!edOn("k|"+g)?`<button class="alt fix" data-krs="${g}" style="margin-top:8px">Reset to default</button>`:""));
+ const onz=edOn("k|sz");
+ const szB=K.sz.map((x,i)=>{const n=szUse(x[0]);return `<div class="row ksz"><input data-kz="${i}|n" value="${esc(x[1])}" maxlength="20" aria-label="Size name"><input type="number" data-kz="${i}|v" min="0.5" max="20" step="0.5" value="${x[0]}" aria-label="Slots"><span class="sm">${n} item${n===1?"":"s"}</span>${onz?`<button class="alt fix" data-kzd="${i}" ${n||K.sz.length<2?"disabled":""} aria-label="Remove this size">✕</button>`:""}</div>`}).join("")+(onz?'<button class="alt" data-kza="1" style="width:100%;margin-top:8px">Add a size</button>':"")+'<p class="sm">Changing the slots of a size updates every item of that size. A size that is in use cannot be removed.</p>';
+ const armB=[1,2,3].map(lv=>{const a=ARM[lv];return `<div class="karm"><div class="sm">Armor level ${lv} · name and maximum Durability</div><div class="row"><input data-ka="${lv}|n" value="${esc(a[0])}" maxlength="20" aria-label="Armor name"><input type="number" data-ka="${lv}|d" min="1" max="99" value="${a[1]}" aria-label="Durability" style="max-width:96px"></div>${kArmSt(lv).map((x,j)=>`<div class="kf"><span>Durability from <input type="number" data-ka="${lv}|t${j}" min="0" max="99" value="${x[0]}" aria-label="From Durability"> absorbs</span><input type="number" data-ka="${lv}|v${j}" min="0" max="20" value="${x[1]}" aria-label="Absorption"></div>`).join("")}</div>`}).join("");
+ const styB=Object.keys(STY).map(w=>`<div class="kw"><b>${w}</b><input data-kw="${w}|d" value="${esc(STY[w])}" maxlength="60" aria-label="${w}: type"><textarea rows="${taRows(W[w][0],2)}" data-kw="${w}|b" aria-label="${w}: bonus">${esc(W[w][0])}</textarea><textarea rows="${taRows(W[w][1],2)}" data-kw="${w}|p" aria-label="${w}: penalty">${esc(W[w][1])}</textarea></div>`).join("")+'<p class="sm">Type, then Bonus, then Penalty, for each weapon.</p>';
+ $("#app").innerHTML=`<h2>Rules</h2><div class="card sm">Edit the rule texts and the game numbers from here. Changes apply at once for every player. “Reset to default” brings the original back.</div>`
+ +fh("rl_h","How to write a rule text")+`<div class="card sm">A line starting with <b>##</b> is a heading, <b>-</b> a bullet, <b>&gt;</b> a small note, and <b>**words**</b> makes bold text. A blank line separates paragraphs. Numbers follow the game numbers when written as <b>{hp0} {hpcap} {bag} {sizes} {bl} {bd} {bt} {mf} {mcost} {mr} {eu} {ecost} {er}</b>. <b>{g} {s} {c}</b> show the coins.</div></details>`
+ +fh("rl_n","Game numbers",Object.keys(KG).length)
+ +kBox("hp",kn("hp0")+kn("hpcap")+'<p class="sm">The starting value only applies to characters created from now on.</p>')
+ +kBox("bag",kn("bag")+'<p class="sm">Players cannot go over it. The GM can, with a warning.</p>')
+ +kBox("sz",szB)+kBox("arm",armB)+kBox("sty",styB)
+ +kBox("bal",kn("bl")+kn("bd")+'<p class="sm">Applied at each new adventure.</p>')
+ +kBox("mas",kn("mc")+kn("mf")+kn("mr")+kn("ec")+kn("eu")+kn("er"))+"</details>"
+ +fh("rl_t","Rule texts",core.length)+core.map(ruleBox).join("")+"</details>"
+ +fh("rl_s","Skill rules",skl.length)+skl.map(ruleBox).join("")+"</details>"}
 /* ---- "new" badges: the player sees what the GM just gave until they touch it */
 const nwCounts=()=>{const c=S.me&&S.ch[S.me];if(!c||(S.role==="mj"&&!S.spy))return{};const pw=c.ev.filter(e=>e.v!=="hidden"&&e.nw).length,fr=c.fr.filter(f=>f.nw).length,iv=c.inv.filter(x=>x.nw).length+Object.values(c.eq).filter(x=>x&&x.nw).length,eqp=eqF(c).filter(a=>a.x.nw).length,gb=gpFor(S.me).filter(g=>c.nwb&&c.nwb[g.id]).length;return{combat:pw+eqp+gb,powers:pw+fr,inv:iv}};
 function nwRef(){document.querySelectorAll("[data-nw]").forEach(e=>{if(nwIs(e.dataset.nw))return;e.classList.remove("isnew");e.removeAttribute("data-nw");e.querySelectorAll(".nw,.nwd").forEach(n=>n.remove())});
@@ -555,7 +618,7 @@ async function dupDo(t,ref,to){const src=dupSrc(t,ref);if(!src||!to.length)retur
  else if(t==="prk"){const g=(S.cfg.gp||[]).find(y=>y.id===ref);for(const k of to){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),o=JSON.parse(JSON.stringify(g));o.id=id;o.to=k;cp(o,k);S.cfg.gp.push(o);nwGive(id,k);names.push(gpWho(k))}}
  if(!names.length)return;const label={pow:"power",fra:"Fragment",itm:"item",prk:"Blessing"}[t],wh=names.join(", ");
  if(t==="prk")await saveGP(label+" duplicated: “"+src.n+"” → "+wh);else await save(label+" duplicated: “"+src.n+"” → "+wh,"GM");
- const over=t==="itm"?to.filter(k=>S.ch[k]&&used(S.ch[k])>10).map(k=>S.ch[k].name):[];draw();if(over.length)msg(over.join(", ")+(over.length>1?" are":" is")+" now over capacity.");else info("Duplicated “"+src.n+"” → "+wh)}
+ const over=t==="itm"?to.filter(k=>S.ch[k]&&used(S.ch[k])>K.bag).map(k=>S.ch[k].name):[];draw();if(over.length)msg(over.join(", ")+(over.length>1?" are":" is")+" now over capacity.");else info("Duplicated “"+src.n+"” → "+wh)}
 async function dupPerk(id){pkMat();const p0=S.cfg.pk.find(x=>x.id===id);if(!p0)return;const q=JSON.parse(JSON.stringify(p0));q.id="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);q.n=p0.n+" (copy)";S.cfg.pk.push(q);syncAV();await saveGP("Perk duplicated: “"+p0.n+"”");draw();info("Duplicated “"+p0.n+"”")}
 /* ---- search in Creations */
 const crTxt=x=>{const pn=x.pid==="all"?"whole table":(S.ch[x.pid]?S.ch[x.pid].name:"");let t="";if(x.cat==="pow"){const e=S.ch[x.pid].ev[x.j];t=e.n+" "+e.d}else if(x.cat==="fra"){const f=S.ch[x.pid].fr[x.j];t=f.n+" "+(f.lv||[]).join(" ")+" "+f.o}else if(x.cat==="itm"){const i=crItem(x);t=i.n+" "+(i.d||"")}else{const g=(S.cfg.gp||[]).find(y=>y.id===x.id);t=g?g.n+" "+(g.d||""):""}return (t+" "+pn+" "+CRC[x.cat]).toLowerCase()};
@@ -669,7 +732,7 @@ function vCreate(){$("#app").innerHTML=`${fh("cr_pow","Create a power or ability
  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="sm" style="flex:1">Starting Stage</span><select id="fs0" style="flex:none;width:110px">${[1,2,3,4].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select></div>
  <textarea id="ft" rows="2" placeholder="What it does at the starting Stage, and when it works" style="margin-top:8px"></textarea><select id="fp" style="margin-top:8px">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select>
  ${xrRow("fra")}<button style="width:100%;margin-top:10px" id="fok">Create</button><p class="sm" style="margin-top:6px">Pick the Stages it has (it can be just one, e.g. only Stage 4) and the Stage it starts at. Unlock further Stages, edit them, or delete the Fragment from the GM tab of the player's live sheet. Artifact Fragments take no slot.</p></div>
- </details>${fh("cr_itm","Create an item")}<div class="card"><input id="gn" placeholder="Item name"><textarea id="gd" rows="2" placeholder="Description" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><select id="gs">${Object.keys(SZ).map(k=>`<option value="${k}" ${k==="1"?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="gp">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select></div>
+ </details>${fh("cr_itm","Create an item")}<div class="card"><input id="gn" placeholder="Item name"><textarea id="gd" rows="2" placeholder="Description" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><select id="gs">${szKeys().map(k=>`<option value="${k}" ${k===szDef()?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="gp">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select></div>
  <div class="row" style="margin-top:8px"><select id="gf">${frOpts("none","No frequency")}</select><input id="gm" type="number" min="1" max="10" value="1" aria-label="Uses"></div>
  ${xrRow("itm")}<button style="width:100%;margin-top:10px" id="gok">Give item</button><p class="sm" style="margin-top:6px">The GM can go over capacity (a warning is shown); players cannot. With a frequency, the item also gets a uses counter in the Primary tab (Perks window, Equipment).</p></div></details>`}
 const uiM={};const uiGet=n=>{if(!uiM[n]){try{uiM[n]=JSON.parse(localStorage.getItem("kleos_ui_"+n))||{}}catch(e){uiM[n]={}}}return uiM[n]};const uiSet=n=>{try{localStorage.setItem("kleos_ui_"+n,JSON.stringify(uiM[n]))}catch(e){}};
@@ -723,7 +786,7 @@ function crBody(x){
  ${fragStages(f,r,true)}`,`data-gfd="${r}"`]}
  if(x.cat==="itm"){const it=crItem(x),r=[x.pid,x.loc,x.j].join("|");
   return[it.n,`<span class="tag">${it.s}</span>${hasF(it)?` <span class="tag">${fTag(it)}</span>`:""}${x.loc==="eq"?` <span class="tag">worn</span>`:""}`,`<input data-ci="${r}|n" value="${esc(it.n)}"><textarea rows="${taRows(it.d,2)}" data-ci="${r}|d" style="margin-top:8px">${esc(it.d)}</textarea>
- <div class="row" style="margin-top:8px">${crSel(Object.keys(SZ).map(k=>[k,SZ[k]]),String(it.s),`data-ci="${r}|s"`)}${crSel(crPl(),x.pid,`data-ci="${r}|to" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px">${crSel(szKeys().map(k=>[k,SZ[k]]),String(it.s),`data-ci="${r}|s"`)}${crSel(crPl(),x.pid,`data-ci="${r}|to" aria-label="Player"`)}</div>
  <div class="row" style="margin-top:8px">${crSel(Object.keys(FREQ).map(k=>[k,k==="none"?"No frequency":FREQ[k]]),it.f||"none",`data-ci="${r}|f"`)}<input type="number" min="1" max="10" value="${it.m||1}" data-ci="${r}|m" aria-label="Uses"></div>${hasF(it)?`<div class="row" style="margin-top:8px"><span class="sm">${it.u||0} / ${it.m||1} used</span>${it.u?`<button class="alt fix" data-cir="${r}">Reset uses</button>`:""}</div>`:""}
  <div class="row" style="margin-top:8px"><span class="sm">${x.loc==="inv"?"In the backpack":"Worn: "+EQN[x.j]}</span></div>`,`data-cid="${r}"`]}
  const g=(S.cfg.gp||[]).find(y=>y.id===x.id),id=x.id;
@@ -766,7 +829,7 @@ function bind(){
  on("[data-pi]",b=>b.onchange=async()=>{const[l,j,f]=b.dataset.pi.split("|"),c=S.ch[S.me],x=l==="inv"?c.inv[+j]:c.eq[j];if(!x||x.g)return;
   if(f==="n"){const v=b.value.trim();if(!v){b.value=x.n;return msg("Give the item a name.")}x.n=v}
   else if(f==="d")x.d=b.value.trim();
-  else if(f==="s"){const ns=+b.value;if(l==="inv"&&ns>x.s&&used(c)-x.s+ns>10){b.value=String(x.s);return msg(`Not enough room in the backpack for that size (${Math.max(0,10-used(c)+x.s)} slot(s) available).`)}x.s=ns}
+  else if(f==="s"){const ns=+b.value;if(l==="inv"&&ns>x.s&&used(c)-x.s+ns>K.bag){b.value=String(x.s);return msg(`Not enough room in the backpack for that size (${Math.max(0,K.bag-used(c)+x.s)} slot(s) available).`)}x.s=ns}
   await save("item edited: "+x.n,c.name)});
  on("[data-cc]",b=>b.onclick=async()=>{const[i,sg]=b.dataset.cc.split("|"),c=S.ch[i];if(!c)return;const inp=$("#cash_"+i),raw=inp.value.trim();
   if(!/^\d{1,9}$/.test(raw)||+raw<1)return msg("Enter a whole number of at least 1.");
@@ -787,7 +850,7 @@ function bind(){
  on("[data-d]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.dur=Math.max(0,Math.min(ARM[c.arm][1],c.dur+ +$("#n_dur").value*(b.dataset.d==="-"?-1:1)));await save();draw()});
  on("[data-wi]",b=>b.onclick=()=>openWound(+b.dataset.wi));
  on("[data-mw]",b=>b.onclick=async()=>{const[i,k]=b.dataset.mw.split("|"),c=S.ch[i];c.w[+k]=c.w[+k]?0:1;await save("Wound "+WN[+k]+" ("+c.name+")","GM");draw()});
- on("[data-rr]",b=>b.onclick=async()=>{const[k,i]=b.dataset.rr.split("|"),d=sb(S.ch[S.me],k,i),mx=d.l===2?7:4;if((d.r||0)<mx)d.r=(d.r||0)+1;await save();draw()});
+ on("[data-rr]",b=>b.onclick=async()=>{const[k,i]=b.dataset.rr.split("|"),d=sb(S.ch[S.me],k,i),mx=d.l===2?K.er:K.mr;if((d.r||0)<mx)d.r=(d.r||0)+1;await save();draw()});
  on("[data-sp]",b=>b.onclick=()=>{const c=S.ch[S.me],k=b.dataset.sp,st=STEP(c,k);if(!st)return;const from=c.sk[k];buy(c,st[1],"sp",k+" → "+st[0],{k,from,to:st[0]},()=>{c.sk[k]=st[0]})});
  on("[data-th]",b=>b.onclick=async()=>{const c=S.ch[S.me],n=+$("#n_th").value*(b.dataset.th==="-"?-1:1);c.temp=Math.max(0,c.temp+n);await save();draw()});
  on("[data-spy]",b=>b.onclick=()=>{S.spy=b.dataset.spy;S.me=S.spy;S.tab="combat";window.scrollTo(0,0);draw()});
@@ -797,23 +860,23 @@ function bind(){
  on("[data-cd]",d=>d.ontoggle=()=>{S.cd[d.dataset.cd]=d.open});
  on("[data-ir]",b=>b.onclick=()=>{const c=S.ch[S.me],i=+b.dataset.ir,x=c.inv[i];if(!x)return;confirmBox("Discard this item?",`“${esc(x.n)}” will be removed from your backpack. This cannot be undone.`,"Discard",async()=>{if(c.inv[i]!==x)return;c.inv.splice(i,1);await save("item discarded: "+x.n,c.name);draw()})});
  on("[data-ie]",b=>b.onchange=async()=>{const c=S.ch[S.me],i=+b.dataset.ie,k=b.value,x=c.inv[i];if(!k||!x)return;const old=c.eq[k],u=used(c),nu=u-x.s+(old?old.s:0);
-  if(nu>10&&nu>u){draw();return msg(`Not enough room to swap: "${old.n}" would take ${old.s} slot(s) in the backpack.`)}
+  if(nu>K.bag&&nu>u){draw();return msg(`Not enough room to swap: "${old.n}" would take ${old.s} slot(s) in the backpack.`)}
   c.inv.splice(i,1);if(old)c.inv.push(old);delete x.nw;c.eq[k]=x;await save("equipped: "+x.n+" → "+EQN[k]+(old?" (swapped with "+old.n+")":""),c.name);draw()});
  on("[data-uq]",b=>b.onclick=async()=>{const c=S.ch[S.me],k=b.dataset.uq,x=c.eq[k];if(!x)return;const u=used(c);
-  if(u+x.s>10)return msg(`Not enough room in the backpack: "${x.n}" takes ${x.s} slot(s), only ${Math.max(0,10-u)} free.`);
+  if(u+x.s>K.bag)return msg(`Not enough room in the backpack: "${x.n}" takes ${x.s} slot(s), only ${Math.max(0,K.bag-u)} free.`);
   c.eq[k]=null;c.inv.push(x);await save("unequipped: "+x.n+" ← "+EQN[k],c.name);draw()});
  on("[data-ur]",b=>b.onclick=()=>{const c=S.ch[S.me],k=b.dataset.ur,x=c.eq[k];if(!x)return;confirmBox("Discard this item?",`“${esc(x.n)}” (${EQN[k]}) will be removed. This cannot be undone.`,"Discard",async()=>{if(c.eq[k]!==x)return;c.eq[k]=null;await save("worn item discarded: "+x.n,c.name);draw()})});
  const iok=$("#iok");if(iok)iok.onclick=async()=>{const c=S.ch[S.me],n=$("#in").value.trim(),sz=+$("#is").value,dst=$("#iw").value;if(!n)return msg("Give the item a name.");const it={n,s:sz,d:$("#id").value.trim()};
   if(dst){if(c.eq[dst])return msg(EQN[dst]+" is already occupied. Unequip it first.");c.eq[dst]=it;await save("item added, worn ("+EQN[dst]+"): "+n,c.name);return draw()}
   const u=used(c);
-  if(u+sz>10)return msg(`Not enough room: "${n}" takes ${sz} slot(s), only ${10-u} free.`);c.inv.push(it);await save("item added: "+n,c.name);draw()};
+  if(u+sz>K.bag)return msg(`Not enough room: "${n}" takes ${sz} slot(s), only ${K.bag-u} free.`);c.inv.push(it);await save("item added: "+n,c.name);draw()};
  ["pow","itm","fra","prk"].forEach(xrRef);
  on("[data-xr]",b=>b.onclick=()=>{const q=b.dataset.xr.split("|");S.xr=S.xr||{};S.xr[q[0]]=S.xr[q[0]]||{};S.xr[q[0]][q[1]]=!S.xr[q[0]][q[1]];xrRef(q[0])});
  Object.keys(xrBase).forEach(c=>{const e=$(xrBase[c]);if(e)e.onchange=()=>xrRef(c)});
  const gok=$("#gok");if(gok)gok.onclick=async()=>{const n=$("#gn").value.trim(),p=$("#gp").value,sz=+$("#gs").value;if(!n)return msg("Give the item a name.");if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const ps=[p,...xrList("itm")],fq=$("#gf").value;
   ps.forEach(q=>{const it={n,s:sz,d:$("#gd").value.trim(),g:1,nw:1};if(fq!=="none"){it.f=fq;it.m=Math.max(1,Math.min(10,Math.round(+$("#gm").value||1)));it.u=0}S.ch[q].inv.push(it)});const wh=ps.map(q=>S.ch[q].name).join(", ");
-  await save("item given: “"+n+"” → "+wh,"GM");const over=ps.filter(q=>used(S.ch[q])>10);if(over.length)msg(ps.length===1?S.ch[p].name+" is now over capacity ("+used(S.ch[p])+"/10).":over.map(q=>S.ch[q].name+" ("+used(S.ch[q])+"/10)").join(", ")+" over capacity.");else info("Given “"+n+"” → "+wh);xrClr("itm");$("#gn").value="";$("#gd").value="";$("#gf").value="none";$("#gm").value=1};
- on("[data-rule]",b=>b.onclick=()=>{const r=RULES[b.dataset.rule],r2=RULES[b.dataset.rule2];if(r)openRule(r[0],r[1]+(r2?"<h4>"+r2[0]+"</h4>"+r2[1]:""))});
+  await save("item given: “"+n+"” → "+wh,"GM");const over=ps.filter(q=>used(S.ch[q])>K.bag);if(over.length)msg(ps.length===1?S.ch[p].name+" is now over capacity ("+used(S.ch[p])+"/"+K.bag+").":over.map(q=>S.ch[q].name+" ("+used(S.ch[q])+"/"+K.bag+")").join(", ")+" over capacity.");else info("Given “"+n+"” → "+wh);xrClr("itm");$("#gn").value="";$("#gd").value="";$("#gf").value="none";$("#gm").value=1};
+ on("[data-rule]",b=>b.onclick=()=>{const r=ruleGet(b.dataset.rule),r2=ruleGet(b.dataset.rule2);if(r)openRule(r[0],r[1]+(r2?"<h4>"+r2[0]+"</h4>"+r2[1]:""))});
  on("[data-gperk]",b=>b.onclick=()=>winPill("gb",b.dataset.gperk));
  on("[data-pw]",b=>b.onclick=()=>winPill("pw",b.dataset.pw));
  on("[data-pe]",b=>b.onclick=()=>winPill("pe",b.dataset.pe));
@@ -892,6 +955,42 @@ function bind(){
  const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return msg("Give the Fragment a name.");const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const st=fxs.filter(x=>x.checked).map(x=>+x.value),s0=+$("#fs0").value;if(!st.length)return msg("Pick at least one Stage.");if(!st.includes(s0))return msg("Pick the Stage it starts at.");const lv=["","","",""];lv[s0-1]=$("#ft").value;const ps=[p,...xrList("fra")];ps.forEach(q=>S.ch[q].fr.push(fixF({n,s:s0,u:s0,st:[...st],o:$("#fo").value,lv:[...lv],e:0,nw:1})));const wh=ps.map(q=>S.ch[q].name).join(", ");await save("Fragment created: “"+n+"” → "+wh,"GM");$("#fn").value="";$("#ft").value="";xrClr("fra");info("Created “"+n+"” → "+wh)};
  on("#crq",b=>b.oninput=()=>{S.crq=b.value;clearTimeout(S.crqT);S.crqT=setTimeout(()=>{const p=b.selectionStart;draw();const n=$("#crq");if(n){n.focus();n.setSelectionRange(p,p)}},140)});
  on("#crqx",b=>b.onclick=()=>{S.crq="";draw()});
+ on("[data-rle]",b=>b.onchange=async()=>{const k=b.dataset.rle,r=RULES[k];if(!r)return;const v=b.value.replace(/\r/g,"").trim(),cur=ruleCur(k)!==null?ruleCur(k):ruleDefMk(k);
+  if(!v){b.value=cur;return msg("A rule text cannot be empty. Use “Reset to default” to restore it.")}
+  if(v.length>6000){b.value=cur;return msg("This rule text is too long (6000 characters at most).")}
+  if(!S.cfg.rl||typeof S.cfg.rl!=="object"||Array.isArray(S.cfg.rl))S.cfg.rl={};
+  if(v===ruleDefMk(k))delete S.cfg.rl[k];else S.cfg.rl[k]=v;
+  await saveGP("Rule text edited: "+r[0]);const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-rlr]",b=>b.onclick=()=>{const k=b.dataset.rlr,r=RULES[k];if(!r)return;confirmBox("Reset this rule text?","The default text of “"+esc(r[0])+"” comes back. Your version is lost.","Reset",async()=>{if(S.cfg.rl)delete S.cfg.rl[k];await saveGP("Rule text reset: "+r[0]);const y=scrollY;draw();scrollTo(0,y)})});
+ on("[data-ke]",b=>b.onchange=async()=>{const f=b.dataset.ke,F=KF[f],v=Number(b.value);
+  if(b.value.trim()===""||!Number.isInteger(v)||v<F[1]||v>F[2]){b.value=K[f];return msg(F[0]+": a whole number from "+F[1]+" to "+F[2]+".")}
+  const nk=Object.assign({},K);nk[f]=v;
+  if(nk.hp0>nk.hpcap){b.value=K[f];return msg("The starting Endurance cannot be above the cap.")}
+  if(nk.bl+nk.bd<1){b.value=K[f];return msg("The Balance needs at least one token.")}
+  const o=kObj();if(v===KD[f])delete o[f];else o[f]=v;applyK();await saveGP("Game numbers edited: "+KG[Object.keys(KG).find(g=>KG[g][1].includes(f))][0]);const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kz]",b=>b.onchange=async()=>{const[i,f]=b.dataset.kz.split("|"),cur=K.sz.map(x=>x.slice()),x=cur[+i];if(!x)return;
+  if(f==="n"){const n=b.value.trim().slice(0,20);if(!n){b.value=x[1];return msg("Give the size a name.")}x[1]=n}
+  else{const v=Number(b.value);if(b.value.trim()===""||!kHalf(v)){b.value=x[0];return msg("Slots: a multiple of 0.5, from 0.5 to 20.")}
+   if(cur.some((y,j)=>j!==+i&&y[0]===v)){b.value=x[0];return msg("Another size already uses "+v+" slots.")}
+   const old=x[0];x[0]=v;Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&+it.s===old)it.s=v})})}
+  kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kza]",b=>b.onclick=async()=>{const cur=K.sz.map(x=>x.slice());if(cur.length>=10)return msg("Ten sizes at most.");const have=new Set(cur.map(x=>x[0]));let v=Math.min(20,Math.max(...have)+1);while(have.has(v)&&v>0.5)v-=0.5;if(have.has(v))return msg("No free slot value left.");cur.push([v,"New size"]);kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kzd]",b=>b.onclick=async()=>{const cur=K.sz.map(x=>x.slice()),i=+b.dataset.kzd,x=cur[i];if(!x||cur.length<2)return;if(szUse(x[0]))return msg("Items still use this size.");cur.splice(i,1);kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-ka]",b=>b.onchange=async()=>{const[lvs,f]=b.dataset.ka.split("|"),lv=+lvs,a=ARM[lv];if(!a)return;let n=a[0],d=a[1];const st=kArmSt(lv),v=Number(b.value);
+  if(f==="n"){n=b.value.trim().slice(0,20);if(!n){b.value=a[0];return msg("Give the armor a name.")}}
+  else if(f==="d"){if(b.value.trim()===""||!Number.isInteger(v)||v<1||v>99){b.value=a[1];return msg("Durability: a whole number from 1 to 99.")}d=v}
+  else{const j=+f.slice(1),t=f[0]==="t";if(b.value.trim()===""||!Number.isInteger(v)||v<0||v>(t?99:20)){b.value=st[j][t?0:1];return msg(t?"Durability: a whole number from 0 to 99.":"Absorption: a whole number from 0 to 20.")}st[j][t?0:1]=v}
+  const o=kObj();o.arm=o.arm&&typeof o.arm==="object"?o.arm:{};const df=KD0.arm[lv];
+  if(n===df[0]&&d===df[1]&&JSON.stringify(st)===JSON.stringify(df[2]))delete o.arm[lv];else o.arm[lv]={n,d,a:st};if(!Object.keys(o.arm).length)delete o.arm;
+  applyK();Object.values(S.ch).forEach(c=>{if(c.arm===lv)c.dur=Math.min(c.dur,ARM[lv][1])});await saveGP("Game numbers edited: Armor");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kw]",b=>b.onchange=async()=>{const[w,f]=b.dataset.kw.split("|");if(!(w in KD0.sty))return;const v=b.value.trim(),cur={d:STY[w],b:W[w][0],p:W[w][1]};
+  if(!v){b.value=cur[f];return msg("This text cannot be empty.")}
+  cur[f]=v.slice(0,f==="d"?60:400);const o=kObj();o.sty=o.sty&&typeof o.sty==="object"?o.sty:{};
+  if(cur.d===KD0.sty[w]&&cur.b===KD0.w[w][0]&&cur.p===KD0.w[w][1])delete o.sty[w];else o.sty[w]=cur;if(!Object.keys(o.sty).length)delete o.sty;
+  applyK();await saveGP("Game numbers edited: Weapons");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-krs]",b=>b.onclick=()=>{const g=b.dataset.krs;if(!KG[g])return;
+  if(g==="sz"){const ok=new Set(KD0.sz.map(x=>x[0])),bad=new Set();Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&!ok.has(+it.s))bad.add(+it.s)})});if(bad.size)return msg("Some items use sizes the default list does not have ("+[...bad].sort((a,c)=>a-c).join(", ")+" slots). Change those items first.")}
+  confirmBox("Reset to default?","“"+esc(KG[g][0])+"” goes back to the original values.","Reset",async()=>{const o=kObj();KG[g][1].forEach(f=>delete o[f]);applyK();if(g==="arm")Object.values(S.ch).forEach(c=>{c.dur=Math.min(c.dur,ARM[c.arm][1])});await saveGP("Game numbers reset: "+KG[g][0]);const y=scrollY;draw();scrollTo(0,y)})});
  on("[data-dup]",b=>b.onclick=()=>{const i=b.dataset.dup.indexOf("|");dupAsk(b.dataset.dup.slice(0,i),b.dataset.dup.slice(i+1))});
  on("[data-bkx]",b=>b.onclick=()=>bkExport(false));
  on("[data-bks]",b=>b.onclick=()=>bkExport(true));
@@ -907,7 +1006,7 @@ function bind(){
   confirmBox("Force the Fragment?",`Your pool only has ${c.pool.cur} point(s) left and “${esc(f.n)}” at Stage ${lv} costs ${lv}. Forcing it <b>permanently removes ${over} max Endurance</b> (${c.max} → ${Math.max(1,c.max-over)}). Recovering each point later costs 2 Shards.`,"Force it (−"+over+" max Endurance)",go)});
  on("[data-pp]",b=>b.onclick=()=>{const c=S.ch[S.me],x=PC[c.pool.lvl];if(!x)return;buy(c,x,"pp","Activation pool "+(c.pool.lvl+1),{to:c.pool.lvl+1},()=>{c.pool.lvl++;c.pool.cur++;c.rep.pool++})});
  on("[data-sf]",b=>b.onclick=async()=>{const[k,i,w]=b.dataset.sf.split("|"),d=sb(S.ch[S.me],k,i);d[w]++;await save();draw()});
- on("[data-sy]",b=>b.onclick=()=>{const[k,i]=b.dataset.sy.split("|"),c=S.ch[S.me],d=sb(c,k,i),x=d.l?2:1;if(d.l?d.u<5:d.f<3)return;buy(c,x,"sy",(d.l?"Expertise ":"Mastery ")+SUB[k][i],{k,i,to:d.l+1,u:d.u},()=>{d.l++;d.u=0})});
+ on("[data-sy]",b=>b.onclick=()=>{const[k,i]=b.dataset.sy.split("|"),c=S.ch[S.me],d=sb(c,k,i),x=d.l?K.ec:K.mc;if(d.l?d.u<K.eu:d.f<K.mf)return;buy(c,x,"sy",(d.l?"Expertise ":"Mastery ")+SUB[k][i],{k,i,to:d.l+1,u:d.u},()=>{d.l++;d.u=0})});
  on("[data-pm]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.pm.split("|"),c=S.ch[i];c.pm[k]=Math.max(0,Math.min(10,(c.pm[k]||0)+ +d));await save("permanent malus "+k+" −"+c.pm[k]+" → "+c.name,"GM");draw()});
  on("[data-og]",b=>b.onchange=async()=>{const c=S.ch[S.me];if(c.origin.l)return;c.origin.o=b.value;await save("Origin chosen: "+(b.value?ORI[b.value][0]:"none"));draw()});
  on("[data-ol]",b=>b.onclick=()=>{const c=S.ch[S.me],t=ORI[c.origin.o];confirmBox("Lock your Origin?","<b>"+t[0]+"</b> · Talent <b>"+t[1]+"</b> · Mark <b>"+t[2]+"</b>.<br>Once confirmed you cannot change them. Only the GM can unlock them.","Confirm",async()=>{c.origin.l=1;await save("Origin locked: "+t[0],c.name);draw()})});
@@ -915,7 +1014,7 @@ function bind(){
  on("[data-bn]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.bn.split("|"),c=S.ch[i];c.bon[k]=Math.max(-5,Math.min(5,(c.bon[k]||0)+ +d));await save("GM bonus "+k+" "+(c.bon[k]>0?"+":"")+c.bon[k]+" → "+c.name,"GM");draw()});
  on("[data-f]",b=>b.oninput=()=>{const p=b.dataset.f.split("."),c=S.ch[S.me];let o=c;for(let j=0;j<p.length-1;j++)o=o[p[j]];o[p[p.length-1]]=b.value;window._pend=1;clearTimeout(window._t);window._t=setTimeout(async()=>{await save();window._pend=0},600)});
  on("[data-b]",b=>b.onclick=()=>{const c=S.ch[S.me],id=b.dataset.b;
-  if(id==="endurance"){if(c.max>=30)return;return buy(c,2,"en","Max Endurance +1",{},()=>{c.max+=1;c.rep.endurance++})}
+  if(id==="endurance"){if(c.max>=K.hpcap)return;return buy(c,2,"en","Max Endurance +1",{},()=>{c.max+=1;c.rep.endurance++})}
   const a=AV.find(x=>x[0]===id);if(!a||(a[5]!=="multi"&&c.av.includes(id))||(a[6]&&!c.av.includes(a[6])))return;
   buy(c,a[3],"pk",a[1],{id},()=>{c.av.push(id);if(id==="xstyle"){c.xs.push({t:"Sword",n:1,d:6});c.sk["Style "+(c.xs.length+1)]=3}},id==="xstyle"?"agree the narrative investment with your GM":"")});
  on("[data-un]",b=>b.onclick=()=>{const[i,eid]=b.dataset.un.split("|");undoSpend(i,eid)});
@@ -942,7 +1041,7 @@ function bind(){
    for(const id in c.pu){const a=AV.find(x=>x[0]===id);if(!a||!a[4])continue;const o={f:a[4],m:a[7]||1,u:c.pu[id]||0};rst(k,o);if(o.u)c.pu[id]=o.u;else delete c.pu[id]}
    if(k==="long")c.temp=0;
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
-  if(k==="adventure"){S.bal.l=2;S.bal.d=2;await saveBal()}
+  if(k==="adventure"){S.bal.l=K.bl;S.bal.d=K.bd;await saveBal()}
   await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}
 $("#logo").innerHTML=emblem(30,1);
 /* Refresh now: take the server version of everything (also used by the Server card) */
