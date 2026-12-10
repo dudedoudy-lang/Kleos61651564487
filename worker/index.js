@@ -6,6 +6,7 @@
 //   SUPABASE_SERVICE_KEY  the secret key (or legacy service_role)  (Secret, never in the repo)
 //   TABLE_CODE           optional: the code of the table (Secret). When it is set, every /api request must carry it
 //                         (header x-table-code, URL-encoded); without it the API is open, as before.
+//   BACKUP                optional KV namespace binding: the daily cron copies the whole database into it (kept 14 days)
 
 const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg"]); // the data sets every visitor polls
 const SOLO = new Set(["klogarc"]);                              // archived session logs: read and written on request only, never part of the poll
@@ -43,7 +44,7 @@ async function underLimit(req, env) {
   const ip = ipKey(req.headers.get("cf-connecting-ip") || "unknown");
   if (!(await allowed(env, "LIMIT_ALL", "all"))) return false;
   if (!(await allowed(env, "LIMIT_IP", ip))) return false;
-  return req.method !== "PUT" || (await allowed(env, "LIMIT_WRITE", ip));
+  return (req.method !== "PUT" && req.method !== "POST") || (await allowed(env, "LIMIT_WRITE", ip));
 }
 
 const json = (obj, status = 200) =>
@@ -122,6 +123,24 @@ function gateOk(req, env) {
   return safeEq(got.trim(), want);
 }
 
+// ---- backups --------------------------------------------------------------------------------------
+// Every day the cron copies the whole database (all rows) into Cloudflare KV (free), kept KEEP_DAYS days.
+// "Back up now" on the GM page does the same on demand. Without the BACKUP binding everything reports "not set up".
+const KEEP_DAYS = 14;
+const SNAP_ID = /^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}-[0-9]{2}-[0-9]{2}Z)?$/;
+export async function snapshotNow(env, manual) {
+  if (!env.BACKUP) throw new Error("BACKUP binding missing");
+  const now = new Date();
+  const res = await must(await sb(env, "kv?select=key,value,updated_at&order=key"), "backup read");
+  const rows = (await res.json()).filter((r) => !r.key.startsWith("_")); // _keepalive is not data
+  if (rows.length >= 1000) throw new Error("backup: too many rows for one request");
+  const id = manual ? now.toISOString().slice(0, 19).replace(/:/g, "-") + "Z" : now.toISOString().slice(0, 10);
+  const body = JSON.stringify({ id, at: now.toISOString(), rows });
+  const meta = { at: now.toISOString(), n: rows.length, bytes: body.length, manual: !!manual };
+  await env.BACKUP.put("snap:" + id, body, { expirationTtl: KEEP_DAYS * 86400, metadata: meta });
+  return { id, ...meta };
+}
+
 async function api(req, env, url) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({ error: "Server not configured" }, 500);
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
@@ -141,6 +160,23 @@ async function api(req, env, url) {
     const revs = await revisions(env);
     const changed = Object.keys(revs).filter((k) => seen[k] !== revs[k]);
     return json({ revs, data: await values(env, changed) });
+  }
+
+  if (path === "/api/backups" && req.method === "GET") {
+    if (!env.BACKUP) return json({ enabled: false, list: [] });
+    const l = await env.BACKUP.list({ prefix: "snap:", limit: 100 });
+    const list = l.keys.map((k) => ({ id: k.name.slice(5), ...(k.metadata || {}) })).sort((a, b) => (a.id < b.id ? 1 : -1));
+    return json({ enabled: true, keepDays: KEEP_DAYS, list });
+  }
+  if (path === "/api/backups" && req.method === "POST") {
+    if (!env.BACKUP) return json({ error: "Backups are not set up" }, 501);
+    return json({ ok: true, ...(await snapshotNow(env, true)) });
+  }
+  const bm = path.match(/^\/api\/backups\/([0-9TZ-]+)$/);
+  if (bm && req.method === "GET" && SNAP_ID.test(bm[1])) {
+    const text = env.BACKUP ? await env.BACKUP.get("snap:" + bm[1]) : null;
+    if (text === null || text === undefined) return json({ error: "Not found" }, 404);
+    return new Response(text, { headers: { "content-type": "application/json", "cache-control": "no-store", "content-disposition": 'attachment; filename="kleos-backup-' + bm[1] + '.json"' } });
   }
 
   const m = path.match(/^\/api\/store\/([a-z]+)$/);
@@ -210,6 +246,13 @@ export default {
     }
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(keepAlive(env).then((t) => console.log("keep-alive ok", t)));
+    ctx.waitUntil((async () => {
+      const errs = [];
+      try { console.log("keep-alive ok", await keepAlive(env)); } catch (e) { errs.push(e); console.error("keep-alive failed:", e && e.message); }
+      if (env.BACKUP) {
+        try { console.log("backup ok", JSON.stringify(await snapshotNow(env, false))); } catch (e) { errs.push(e); console.error("backup failed:", e && e.message); }
+      }
+      if (errs.length) throw errs[0]; // the run is reported as failed, after both jobs were tried
+    })());
   },
 };

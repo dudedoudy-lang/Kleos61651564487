@@ -17,6 +17,7 @@
 //
 // The cron below rewrites one row in Supabase every day, which keeps the free project from
 // being paused after 7 days of inactivity (that pause comes from Supabase, not Cloudflare).
+// The same daily run copies the whole database into the KV namespace BACKUP (kept 14 days).
 {
   "name": "kleos",
   "main": "worker/index.js",
@@ -32,6 +33,7 @@
     { "name": "LIMIT_WRITE", "namespace_id": "4102", "simple": { "limit": 120,  "period": 60 } },
     { "name": "LIMIT_ALL",   "namespace_id": "4103", "simple": { "limit": 1200, "period": 60 } }
   ],
+  "kv_namespaces": [{ "binding": "BACKUP", "id": "e0fafc39323244a79e7487413f2ad2a8" }], // nightly copy of the database (see snapshotNow in worker/index.js)
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true }
 }

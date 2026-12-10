@@ -139,7 +139,7 @@ const store=(()=>{
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
    return JSON.parse(raw[k])},
   /* called when the page adopts what it just read: the baseline for "what did I change" */
-  api:true,gcode:()=>gcode,gon:()=>gon,ginfo,
+  api:true,gcode:()=>gcode,gon:()=>gon,ginfo,af,
   adopt(k,v){if(k!=="kch")return;if(v)last.kch=Object.fromEntries(Object.keys(v).map(i=>[i,canon(v[i])]));else if(pend.kch)last.kch=pend.kch},
   fresh(){snapP=null;snapT=0},
   async set(k,v){try{let body,nl;
@@ -397,6 +397,19 @@ function tcFill(){const b=$("#tcb");if(!b)return;
   if(!g.on){b.innerHTML='<p>No table code is set: anyone who has the site address can open it.</p><p class="sm" style="margin-top:6px">To set one: Cloudflare → Workers &amp; Pages → <b>kleos</b> → Settings → Variables and Secrets → add a <b>Secret</b> named <b>TABLE_CODE</b> (at least 8 characters). Everyone is then asked for it at their next request.</p>';return}
   b.innerHTML=c?`<div class="row"><div><span class="sm">Code used on this device</span><div style="font-size:18px;letter-spacing:.04em;margin-top:2px;word-break:break-all">${tcShow?esc(c):"•".repeat(Math.min(c.length,12))}</div></div><button class="alt" id="tcs" style="flex:none">${tcShow?"Hide":"Show"}</button></div>${c.length<8?'<p class="sm" style="margin-top:6px;color:var(--blood)">Short code: use at least 8 characters.</p>':""}<p class="sm" style="margin-top:8px">To change it, edit the <b>TABLE_CODE</b> secret in Cloudflare (same place). Everyone, you included, is asked for the new code at the next request.</p>`:'<p>A table code is required, but this device has not stored it. Reload the page and enter it.</p>';
   const t=$("#tcs");if(t)t.onclick=()=>{tcShow=!tcShow;tcFill()}})}
+let bkP=null,bkT=0;
+/* a server copy (rows) becomes the same file "Export backup" makes, so "Import a backup…" accepts it */
+const bkConv=snap=>{const d={kch:{},klog:null,kbal:null,kacc:null,kcfg:null,klogarc:null};for(const r of snap.rows||[]){if(r.key.startsWith("kch/"))d.kch[r.key.slice(4)]=r.value;else if(r.key!=="kch"&&r.key in d)d[r.key]=r.value}return{app:"kleos",format:1,exported:snap.at,data:d}};
+const bkLoad=force=>{if(!force&&bkP&&Date.now()-bkT<30000)return bkP;bkT=Date.now();
+ bkP=store.af("/api/backups",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);bkP.then(j=>{if(!j)bkP=null});return bkP};
+function bkFill(force){if(!$("#bkb"))return;
+ bkLoad(force).then(j=>{const b=$("#bkb");if(!b)return;
+  if(!j){b.innerHTML='<p class="sm">Could not read the backups. Try again later.</p>';return}
+  if(!j.enabled){b.innerHTML="<p>Automatic backups are not set up on the server.</p>";return}
+  const kb=n=>Math.max(1,Math.round(n/1024))+" KB",when=a=>a?new Date(a).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  b.innerHTML=`<p class="sm">A copy of all data is saved automatically every day and kept ${j.keepDays} days. To restore one, download it, then use “Import a backup…” in the Backup card above.</p><button id="bkn" style="width:100%;margin-top:8px">Back up now</button>`+(j.list.length?j.list.map(x=>`<div class="row" style="margin-top:8px"><div><b>${esc(when(x.at)||x.id)}</b><div class="sm">${x.manual?"Manual":"Automatic"} · ${x.n??"?"} rows · ${kb(x.bytes||0)}</div></div><button class="alt" data-bd="${esc(x.id)}" style="flex:none">Download</button></div>`).join(""):'<p class="sm" style="margin-top:8px">No copy yet. The first one is made at the next daily run, or use the button.</p>');
+  $("#bkn").onclick=async e=>{const t=e.currentTarget;t.disabled=true;try{const r=await store.af("/api/backups",{method:"POST"});if(!r.ok)throw 0;info("Backup saved.")}catch(x){msg("Could not back up. Try again.")}bkFill(true)};
+  on("[data-bd]",t=>t.onclick=async()=>{const id=t.dataset.bd;try{const r=await store.af("/api/backups/"+encodeURIComponent(id));if(!r.ok)throw 0;bkDownload({txt:JSON.stringify(bkConv(await r.json())),name:"kleos-backup-"+id+".json"})}catch(x){msg("Could not download this copy.")}})})}
 function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),free=Object.keys(S.ch).filter(i=>!Object.values(ACC.u).some(a=>a.id===i));
  $("#app").innerHTML=(accMsg?`<div class="card own">${accMsg}</div>`:"")+fh("ac_pl","Player accounts",rows.length,1)+'<p class="sm" style="margin-bottom:6px">Disable logs the player out within a few seconds. Nothing more from them is saved, so your version stays.</p>'+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${S.ch[a.id]?pdot(a.id):""}${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+"</details>"+
  (free.length?fh("ac_fr","Sheets without an account",free.length,1)+free.map(i=>`<div class="card"><b>${pdot(i)}${esc(S.ch[i].name)}</b><div class="sm">No account linked</div><div class="row" style="margin-top:8px"><button class="alt" data-fd="${i}">Delete sheet</button></div></div>`).join("")+"</details>":"")+
@@ -719,6 +732,7 @@ function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[
  <div class="card"><b>Backup</b><p class="sm" style="margin-top:6px">Export saves everything the server holds in one file: sheets, log and archive, Balance, accounts (passwords are hashed) and settings. Keep the file private. Import restores it and you choose what.</p>
  <div class="row" style="margin-top:8px"><button class="fix" data-bkx="1" style="flex:1">Export backup</button>${bkCanShare()?'<button class="alt fix" data-bks="1" style="flex:1">Share…</button>':""}</div>
  <button class="alt" data-bki="1" style="width:100%;margin-top:8px">Import a backup…</button><input type="file" id="bkin" accept=".json,application/json" style="display:none"></div></details>`+
+ (store.api?fh("tb_bka","Automatic copies")+'<div class="card" id="bkb"><p class="sm">Loading…</p></div></details>':"")+
  balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Accounts tab.</div>')+
  ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" style="border-left:6px solid ${pcol(i)[0]}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${pdot(i)}${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -1016,7 +1030,8 @@ function bind(){
   if(g==="sz"){const ok=new Set(KD0.sz.map(x=>x[0])),bad=new Set();Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&!ok.has(+it.s))bad.add(+it.s)})});if(bad.size)return msg("Some items use sizes the default list does not have ("+[...bad].sort((a,c)=>a-c).join(", ")+" slots). Change those items first.")}
   confirmBox("Reset to default?","“"+esc(KG[g][0])+"” goes back to the original values.","Reset",async()=>{const o=kObj();KG[g][1].forEach(f=>delete o[f]);applyK();if(g==="arm")Object.values(S.ch).forEach(c=>{c.dur=Math.min(c.dur,ARM[c.arm][1])});await saveGP("Game numbers reset: "+KG[g][0]);const y=scrollY;draw();scrollTo(0,y)})});
  on("[data-dup]",b=>b.onclick=()=>{const i=b.dataset.dup.indexOf("|");dupAsk(b.dataset.dup.slice(0,i),b.dataset.dup.slice(i+1))});
- on("[data-bkx]",b=>b.onclick=()=>bkExport(false));
+ if(store.api){const d=document.querySelector('[data-fold="tb_bka"]');if(d){if(d.open)bkFill();d.addEventListener("toggle",()=>{if(d.open)bkFill()})}}
+  on("[data-bkx]",b=>b.onclick=()=>bkExport(false));
  on("[data-bks]",b=>b.onclick=()=>bkExport(true));
  on("[data-bki]",b=>b.onclick=()=>{if(S.ed)return msg("Save or Cancel the open edit first.");const f=$("#bkin");f.value="";f.click()});
  on("#bkin",b=>b.onchange=async()=>{const f=b.files&&b.files[0];if(!f)return;if(f.size>5000000)return msg("This file is too large to be a Kleos backup.");let o;try{o=bkParse(await f.text())}catch(e){return msg(e.message)}bkAsk(o)});
