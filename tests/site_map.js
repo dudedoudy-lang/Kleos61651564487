@@ -34,14 +34,15 @@ ok(await G.evaluate(()=>!document.body.classList.contains('onmap')&&getComputedS
 ok(await F.evaluate(()=>paused===true),'…and the map stops polling');
 await G.click('#nav [data-t="map"]');await sl(300);
 ok(await F.evaluate(()=>paused===false)&&await G.evaluate(()=>document.body.classList.contains('onmap')),'coming back shows it again and resumes');
-ok(await F.evaluate(()=>S.layers.length>=7),'the map has its content (starter map)');
+ok(await F.evaluate(()=>S.layers.length>=9),'the map has its content (starter map and places)');
 // ---- player
 const P=await mk(390,780);await login(P,'bob','bobpassword1');
 ok(await P.evaluate(()=>[...document.querySelectorAll('#nav button')].some(b=>b.dataset.t==='map')),'a player has the Map tab');
 await P.evaluate(()=>{const n=document.querySelector('#nav');n.querySelector('[data-t="map"]').click()});
 ok(await until(()=>!!frame(P)),'player opens the map');
 const FP=frame(P);await FP.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:12000});
-ok(await FP.evaluate(()=>ME.id==='p1'&&ME.gm===false&&S.items.length===23),'logged in as the player, sees 23 of 28 elements');
+const rows=[...srv.mapdb.ent.values()],pubL=new Set(rows.filter(r=>r.kind==='layer'&&r.data.pub).map(r=>r.data.id)),NV=rows.filter(r=>r.kind==='item'&&pubL.has(r.data.layer)&&r.data.vis==='all').length,NA=rows.filter(r=>r.kind==='item').length;
+ok(await FP.evaluate(n=>ME.id==='p1'&&ME.gm===false&&S.items.length===n,NV)&&NV<NA,'logged in as the player, sees '+NV+' of '+NA+' elements');
 ok(await P.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone width: no horizontal overflow on the site');
 // ---- logout
 await G.evaluate(()=>document.querySelector('#exit').click());await sl(500);

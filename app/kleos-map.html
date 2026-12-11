@@ -698,7 +698,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--red);vertical-ali
 #legend{position:absolute;z-index:900;right:10px;bottom:24px;background:#efe2c2ee;border:1px solid var(--red);border-radius:6px;padding:6px 10px;font-size:14px;display:none;max-width:60%}
 #legend div{display:flex;gap:6px;align-items:center}
 .leaflet-popup-content-wrapper{background:var(--par);color:var(--ink);border-radius:8px}
-.leaflet-popup-content{font-family:Georgia,serif;min-width:190px}
+.far .mk{transform:scale(.62)}
+.leaflet-popup-content textarea{resize:vertical}
+.leaflet-popup-content{font-family:Georgia,serif;min-width:250px}
 .leaflet-popup-content input[type=text],.leaflet-popup-content textarea{width:100%;margin:3px 0}
 @media(max-width:760px){
  #panel{position:absolute;z-index:1100;left:0;right:0;bottom:0;width:auto;max-height:62%;border-right:0;border-top:2px solid var(--red);padding-bottom:60px;display:none}
@@ -1000,12 +1002,14 @@ const icon=(ch,color,hid)=>L.divIcon({className:'',html:`<div class="mk${hid?' h
 const hiddenForTable=(it,l)=>!l.pub||it.vis!=='all';
 let moving=null;
 function render(){
- group.clearLayers();const z=map.getZoom(),boxes=[];
+ group.clearLayers();const z=map.getZoom(),boxes=[];map.getContainer().classList.toggle('far',z<6.5);
  const labelFits=(it,z)=>{const p=map.project(it.pts[0],z),w=it.name.length*7.5,b=[p.x-w/2,p.y+11,p.x+w/2,p.y+27];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return false;boxes.push(b);return true};
- for(const it of S.items){
+ const spots=[],rank={cities:0,poi:1};
+ for(const it of [...S.items].sort((a,b)=>(rank[a.layer]??2)-(rank[b.layer]??2))){
   if(it.type==='zone')continue;
   const l=S.layers.find(l=>l.id===it.layer);if(!l||pref().offLayer[l.id]||!canSee(it))continue;
   const hid=isGM()&&hiddenForTable(it,l);let m;
+  if(it.type==='point'&&z<8&&moving!==it.id){const q=map.project(it.pts[0],z),gap=z<6.5?19:15;if(spots.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<gap))continue;spots.push(q)}
   if(it.type==='point'){m=L.marker(it.pts[0],{icon:icon(l.icon,l.color,hid),draggable:moving===it.id&&!mode});
    m.on('dragend',e=>{const q=e.target.getLatLng();it.pts=[[q.lat,q.lng]];moved()});
    if(z>=(it.layer==='cities'?4:7)&&labelFits(it,z))m.bindTooltip(esc(it.name),{permanent:true,direction:'bottom',className:'lbl',offset:[0,10]});
@@ -1038,14 +1042,15 @@ map.on('click',e=>{if(mode||moving)return;const pt=[e.latlng.lat,e.latlng.lng];c
  L.popup().setLatLng(e.latlng).setContent(isGM()?gmPopup(it):readPopup(it.name,it.desc,(l.legend.find(c=>c.id===it.cat)||{}).label||l.name)).openOn(map)});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function readPopup(name,desc,sub){return h('div',{},h('b',{},name),h('div',{class:'hint'},sub),h('div',{style:'white-space:pre-wrap'},desc))}
-function fields(o){return [h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;save()}}),h('textarea',{rows:3,placeholder:'Description',value:o.desc,oninput:e=>{o.desc=e.target.value;save()}})]}
+function fields(o,ph){return [h('input',{type:'text',value:o.name,oninput:e=>{o.name=e.target.value;save()}}),h('textarea',{rows:4,placeholder:ph||'Description',value:o.desc,oninput:e=>{o.desc=e.target.value;save()}})]}
 function done(){map.closePopup();refresh()}
 map.on('popupclose',()=>{notesPanel();setTimeout(tryApply,0)});
 function delBtn(list,o){const b=h('button',{onclick:()=>{if(b.dataset.sure){S[list]=S[list].filter(x=>x!==o);save();done()}else{b.dataset.sure=1;b.textContent='Confirm delete'}}},'Delete');return b}
 function gmPopup(it){
  const l=S.layers.find(l=>l.id===it.layer);let cat=null;
  if(it.type==='zone'){cat=h('select',{onchange:e=>{it.cat=e.target.value;save();drawZones()}},...l.legend.map(c=>h('option',{value:c.id},c.label)));cat.value=it.cat}
- const nm=fields(it);
+ const nm=fields(it,'Description (players can read it)');
+ nm.push(h('div',{class:'hint'},'GM notes (never shown to players)'),h('textarea',{rows:5,value:it.gm||'',oninput:e=>{it.gm=e.target.value;save()}}));
  return h('div',{},...nm,cat&&h('div',{class:'row'},'Category',cat),h('div',{class:'row'},moveBtn(it),delBtn('items',it),h('button',{class:'primary',onclick:done},'Done')));
 }
 function notePopup(n){
@@ -1203,7 +1208,7 @@ $('#logo').innerHTML=emblem(30,1);
 
 /* ---------- server: login, live sync, saving ---------- */
 const TOKK='kleos_map_tok',GATEK='kleos-gate';
-let TOKEN=null,REV=-1,PV='',pending=null,syncing=false,paused=false,hold=0,inflight=false,saveT=null,SSIDX=new Map(),SSCOL='',seeded=false,discard=false;
+let TOKEN=null,REV=-1,PV='',pending=null,syncing=false,paused=false,hold=0,inflight=false,saveT=null,SSIDX=new Map(),SSCOL='',seeded=false,loreAsked=false,discard=false;
 const gate=()=>{try{return(localStorage.getItem(GATEK)||'').trim()}catch(e){return''}};
 function loadTok(){try{const o=JSON.parse(localStorage.getItem(TOKK)||'null');if(o&&o.t&&o.e>Date.now())TOKEN=o.t}catch(e){}}
 function clearTok(){TOKEN=null;try{localStorage.removeItem(TOKK)}catch(e){}}
@@ -1259,6 +1264,8 @@ function tryApply(){if(!pending)return;if(!discard&&busy())return;const j=pendin
 function apply(j){
  const first=!ME;if(first||ME.id!==j.me.id){ME=j.me;who=ME.gm?'gm':ME.id;pvm=false;loadPrefs()}
  GMP=j.players.find(p=>p.id==='gm')||GMP;
+ /* a map that already exists gets the places from the vault once (the server adds them without touching anything entered) */
+ if(ME.gm&&!pvm&&j.lore===0&&j.layers.length&&!loreAsked){loreAsked=1;api('/api/map/lore',{method:'POST'}).then(()=>setTimeout(()=>sync(true),100)).catch(()=>{loreAsked=0})}
  const nx={players:j.players.filter(p=>p.id!=='gm'),layers:j.layers,items:j.items,notes:j.notes,pawns:j.pawns,fog:j.fog};
  const same=sig(nx)===sig(S);REV=j.rev;PV=j.pv;
  if(same&&!first){indexState();return}

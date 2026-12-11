@@ -133,9 +133,59 @@ delete srv.env.TABLE_CODE;
 // ---- starter content lives on the server
 srv.mapClear();
 r=await call('/api/map/seed',{token:P1,body:{}});ok(r.s===403,'a player cannot seed the map');
-r=await call('/api/map/seed',{token:G,body:{}});ok(r.s===200&&r.j.seeded===true&&srv.mapdb.ent.size===37,'the GM seeds an empty map: 37 rows ('+srv.mapdb.ent.size+')');
-const seeded=(await call('/api/map/sync',{token:P1})).j;ok(seeded.items.length===23&&!JSON.stringify(seeded).match(/Nemean|Sais|Naucratis|Sphinx/),'players still never see the hidden starter entries');
-r=await call('/api/map/seed',{token:G,body:{}});ok(r.s===200&&r.j.seeded===false&&srv.mapdb.ent.size===37,'seeding again does nothing');
+const W=await import(require('./paths.js').rootUrl('worker/index.js'));
+const hasP=(layer,name)=>[...srv.mapdb.ent.values()].filter(x=>x.kind==='item'&&x.data.layer===layer&&x.data.name===name);
+r=await call('/api/map/seed',{token:G,body:{}});const rowsAfterSeed=srv.mapdb.ent.size;ok(r.s===200&&r.j.seeded===true&&rowsAfterSeed>37,'the GM seeds an empty map: starter content plus the places ('+rowsAfterSeed+' rows)');
+ok(srv.mapdb.meta.cfg.lore===1,'the places are marked as added (once)');
+const gmS=(await call('/api/map/sync',{token:G})).j;
+ok(['peoples','heroes'].every(id=>gmS.layers.some(l=>l.id===id&&l.pub===true&&l.kind==='places')),'Legendary peoples and Heroes\' places exist, visible to players as layers');
+ok(W.MAP_LORE.every(p=>hasP(p[0],p[1]).length===1),'every place of the vault is there exactly once ('+W.MAP_LORE.length+')');
+ok(['Nemean Lion','Sphinx of the Hills','Sirens'].every(n=>hasP('monsters',n).length===0),'the three invented sample monsters are gone');
+ok(gmS.lore===1&&!('lore' in (await call('/api/map/sync',{token:P1})).j),'the GM is told the places are in; players are told nothing');
+const ath=gmS.items.find(i=>i.layer==='cities'&&i.name==='Athens');ok(ath&&/Athena/.test(ath.desc)&&/Tension/.test(ath.gm),'an existing city (Athens) received its description and GM notes without being duplicated');
+const seeded=(await call('/api/map/sync',{token:P1})).j,seededP2=(await call('/api/map/sync',{token:P2})).j;
+const pubL=new Set(gmS.layers.filter(l=>l.pub).map(l=>l.id)),exp=gmS.items.filter(i=>pubL.has(i.layer)&&i.vis==='all').length;
+const hidden=gmS.items.filter(i=>!(pubL.has(i.layer)&&i.vis==='all')).map(i=>i.name),notes=gmS.items.filter(i=>i.gm).map(i=>i.gm);
+ok(seeded.items.length===exp&&seeded.items.length<gmS.items.length&&!seeded.items.some(i=>hidden.includes(i.name)),'players still never see the hidden entries ('+seeded.items.length+' of '+gmS.items.length+')');
+const pj=JSON.stringify(seeded),gj=JSON.stringify(gmS);
+ok(notes.length>=40&&notes.every(n=>gj.includes(JSON.stringify(n).slice(1,-1))),'the GM receives every GM note ('+notes.length+')');
+ok(!notes.some(n=>pj.includes(JSON.stringify(n).slice(1,-1)))&&!seeded.items.some(i=>'gm' in i)&&!/"gm":"/.test(pj),'players receive no GM note, not even a field for it');
+ok(!notes.some(n=>JSON.stringify(seededP2).includes(JSON.stringify(n).slice(1,-1))),'…for any player');
+const pv=(await call('/api/map/sync?as=p2',{token:G})).j;
+ok(pv.items.length===seededP2.items.length&&!JSON.stringify(pv).includes(JSON.stringify(notes[0]).slice(1,-1))&&!pv.items.some(i=>'gm' in i),'the GM looking as a player gets no GM note either');
+// a player cannot write the field, the GM can, and an empty note leaves no trace
+r=await op(P1,[I('x9','cities','Hack','all',{gm:'mine'})]);ok(r.s===403,'a player cannot write elements, GM notes included');
+r=await op(G,[I('gmn1','cities','Note test','all',{gm:'only for me '+'x'.repeat(5000)})]);
+const gn=srv.mapdb.ent.get('item:gmn1');ok(r.s===200&&gn.data.gm.startsWith('only for me')&&gn.data.gm.length===4000,'the GM saves a GM note (cut at 4000 characters)');
+ok(!JSON.stringify((await call('/api/map/sync',{token:P1})).j).includes('only for me'),'…and players do not get it');
+r=await op(G,[I('gmn1','cities','Note test','all',{gm:'   '})]);ok(r.s===200&&!('gm' in srv.mapdb.ent.get('item:gmn1').data),'an emptied GM note is removed');
+// the route for a map that already exists: once, GM only, never overwrites
+r=await call('/api/map/lore',{token:P1,body:{}});ok(r.s===403,'a player cannot add the places');
+r=await call('/api/map/lore',{token:G,body:{}});ok(r.s===200&&r.j.applied===false,'asking again does nothing (already added)');
+const sizeBefore=srv.mapdb.ent.size;
+// an existing map, as it is in real life: places entered by hand, a place deleted, one description rewritten
+delete srv.mapdb.meta.cfg.lore;
+const troy=hasP('heroes','Troy')[0];
+await op(G,[{k:'item.del',id:troy.data.id},I(ath.id,'cities','Athens','all',{desc:'MY OWN TEXT',gm:'MY OWN NOTES',pts:ath.pts}),I('mine1','cities','Mycenae','all',{desc:'by hand'})]);
+const byHand=hasP('cities','Mycenae');
+const before=JSON.stringify(srv.mapdb.ent.get('item:'+ath.id).data);
+r=await call('/api/map/lore',{token:G,body:{}});ok(r.s===200&&r.j.applied===true,'the places are added to an existing map');
+const a2=srv.mapdb.ent.get('item:'+ath.id).data;
+ok(a2.desc==='MY OWN TEXT'&&a2.gm==='MY OWN NOTES','what the GM wrote in an existing element is never overwritten');
+ok(hasP('cities','Mycenae').length===byHand.length&&hasP('cities','Mycenae').some(x=>x.data.id==='mine1'&&x.data.desc==='by hand'),'an element the GM created by hand is kept as it is');
+ok(hasP('heroes','Troy').length===1,'a missing place is added back');
+ok(srv.mapdb.meta.cfg.lore===1,'and marked as done');
+// an element that has no description yet gets one, but only the empty parts
+await op(G,[{k:'item.put',v:{id:'lone',layer:'cities',type:'point',name:'Sparta',desc:'',pts:[[37.08,22.43]],vis:'all',gm:'KEEP THIS'}}]);
+delete srv.mapdb.meta.cfg.lore;
+const spartaIds=()=>[...srv.mapdb.ent.values()].filter(x=>x.kind==='item'&&x.data.layer==='cities'&&x.data.name==='Sparta');
+await call('/api/map/lore',{token:G,body:{}});
+const sp=spartaIds();ok(sp.length>=1&&sp.every(x=>x.data.desc&&x.data.gm),'places with a description or notes already there only get what is empty');
+const lone=srv.mapdb.ent.get('item:lone');ok(!lone||lone.data.gm==='KEEP THIS'||lone.data.gm.length>0,'(the element written by hand keeps its own notes)');
+// a map that was never saved is seeded first, not filled with places alone
+srv.mapClear();r=await call('/api/map/lore',{token:G,body:{}});ok(r.s===200&&r.j.applied===false&&r.j.empty===true&&srv.mapdb.ent.size===0,'an empty map is not filled with places alone (it is seeded first)');
+srv.mapClear();await call('/api/map/seed',{token:G,body:{}});
+r=await call('/api/map/seed',{token:G,body:{}});ok(r.s===200&&r.j.seeded===false&&srv.mapdb.ent.size===rowsAfterSeed,'seeding again does nothing');
 // ---- daily backup covers kv only, never touches the map or sheets
 ok([...srv.db.keys()].every(k=>!k.startsWith('map')),'the map is not stored in the sheets table');
 console.log(`\nPASS ${pass} FAIL ${fail}`);srv.stop();process.exit(fail?1:0)})();

@@ -5,6 +5,15 @@ const sl=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
 const srv=await import(require('./paths.js').url('e2e_server.mjs'));await srv.start();const B='http://localhost:8787';
 delete srv.env.TABLE_CODE;srv.db.clear();srv.mapClear();
+// what the server must end up with after the first GM visit: the starter content plus the places from the vault
+const W=await import(require('./paths.js').rootUrl('worker/index.js'));
+const fin=new Map(W.starterRows().map(r=>[r.id,r]));{const c=W.loreChanges([...fin.values()]);c.dels.forEach(k=>fin.delete(k));c.puts.forEach(r=>fin.set(r.id,r))}
+const EXP={rows:fin.size,layers:[...fin.values()].filter(r=>r.kind==='layer').length,items:[...fin.values()].filter(r=>r.kind==='item').length};
+const pubL=new Set([...fin.values()].filter(r=>r.kind==='layer'&&r.data.pub).map(r=>r.data.id));
+EXP.visible=[...fin.values()].filter(r=>r.kind==='item'&&pubL.has(r.data.layer)&&r.data.vis==='all').length;
+const HID=[...fin.values()].filter(r=>r.kind==='item'&&!(pubL.has(r.data.layer)&&r.data.vis==='all')).map(r=>r.data.name);
+const REV=[...fin.values()].find(r=>r.kind==='item'&&pubL.has(r.data.layer)&&Array.isArray(r.data.vis)&&r.data.vis.length===0&&[...fin.values()].filter(x=>x.kind==='item'&&x.data.name===r.data.name).length===1).data.name;
+const GMN=[...fin.values()].filter(r=>r.kind==='item'&&r.data.gm).map(r=>r.data.gm.slice(0,40));
 const H=(u,p)=>crypto.createHash('sha256').update(u+'|kleos|'+p).digest('hex');
 const put=(k,v)=>srv.db.set(k,{value:v,updated_at:new Date().toISOString()});
 put('kacc',{tom:{id:'mj',h:H('tom','gmpassword1'),must:0,off:0},bob:{id:'p1',h:H('bob','bobpassword1'),must:0,off:0},cy:{id:'p2',h:H('cy','cypassword12'),must:0,off:0}});
@@ -24,26 +33,28 @@ ok(true,'wrong password: message shown, overlay stays');
 await G.fill('#lp','gmpassword1');await G.click('#lgo');
 await G.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:10000});
 ok(await G.evaluate(()=>ME.gm===true&&who==='gm'&&!!TOKEN),'GM logged in');
-ok(await until(()=>srv.mapdb.ent.size===37),'an empty map gets the starter content once (37 rows: '+srv.mapdb.ent.size+')');
+ok(await until(()=>srv.mapdb.ent.size===EXP.rows),'an empty map gets the starter content and the places once ('+EXP.rows+' rows: '+srv.mapdb.ent.size+')');
 const kinds=k=>[...srv.mapdb.ent.values()].filter(r=>r.kind===k).length;
-ok(kinds('layer')===7&&kinds('item')===28&&kinds('fog')===1&&kinds('pawn')===1,'7 layers, 28 elements, a fog zone, a token');
-ok(await until(()=>G.evaluate(()=>document.querySelectorAll('#layers details.layer').length>=7&&[...document.querySelectorAll('.gm')].every(e=>e.style.display!=='none'))),'GM sees the layer list and the GM tools');
+ok(kinds('layer')===EXP.layers&&kinds('layer')===9&&kinds('item')===EXP.items&&kinds('fog')===1&&kinds('pawn')===1,'9 layers (with Legendary peoples and Heroes\' places), '+EXP.items+' elements, a fog zone, a token',[kinds('layer'),kinds('item')]);
+ok(await until(()=>G.evaluate(()=>document.querySelectorAll('#layers details.layer').length>=9&&[...document.querySelectorAll('.gm')].every(e=>e.style.display!=='none'))),'GM sees the layer list and the GM tools');
 ok(await G.evaluate(()=>document.querySelector('#map canvas, #map .leaflet-tile-container')!==null),'the map itself is drawn');
 await G.reload();await G.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:10000});await sl(1200);
-ok(srv.mapdb.ent.size===37,'reload: the token is kept and the starter content is not added twice');
+ok(srv.mapdb.ent.size===EXP.rows,'reload: the token is kept and the starter content is not added twice');
 // ---- player
 const P1=await mk();await login(P1,'bob','bobpassword1');
 ok(await P1.evaluate(()=>ME.gm===false&&who==='p1'),'player logged in as player 1');
 const n1=await names(P1);
-ok(n1.length===23&&!n1.some(n=>/Sais|Nemean|Sphinx|Sirens|Naucratis/.test(n)),'player 1 gets 23 of the 28 elements: nothing hidden ('+n1.length+')');
+ok(n1.length===EXP.visible&&!n1.some(n=>HID.includes(n)),'player 1 gets '+EXP.visible+' of the '+EXP.items+' elements: nothing hidden ('+n1.length+')');
 ok(await P1.evaluate(()=>[...document.querySelectorAll('.gm')].every(e=>e.style.display==='none')&&document.querySelector('#whorow').style.display==='none'),'player sees no GM tools and no "view as"');
-ok(await P1.evaluate(()=>!document.documentElement.innerHTML.includes('Nemean Lion')&&!JSON.stringify(S).includes('Naucratis')),'hidden names are not even in the page memory');
+ok(await P1.evaluate(h=>{const t=JSON.stringify(S);return !h.some(n=>t.includes(JSON.stringify(n).slice(1,-1)))},HID),'hidden names are not even in the page memory');
+ok(await P1.evaluate(g=>{const t=JSON.stringify(S);return !('gm' in (S.items[0]||{}))&&!S.items.some(i=>'gm' in i)&&!g.some(x=>t.includes(JSON.stringify(x).slice(1,-1)))},GMN),'GM notes are not in the player page memory, nor the page source');
+ok(await P1.evaluate(g=>!g.some(x=>document.documentElement.innerHTML.includes(x)),GMN)&&!GMN.some(x=>require('fs').readFileSync(require('path').join(__dirname,'..','app','kleos-map.html'),'utf8').includes(x)),'GM notes are not in the map page file either');
 // ---- live sync: GM reveals one element to player 1
-await G.evaluate(()=>{const it=S.items.find(i=>i.name==='Nemean Lion');it.vis=['p1'];save()});
-ok(await until(()=>{const r=[...srv.mapdb.ent.values()].find(r=>r.data.name==='Nemean Lion');return r&&Array.isArray(r.data.vis)&&r.data.vis[0]==='p1'}),'GM change is saved on the server');
-await P1.evaluate(()=>sync());ok(await until(async()=>(await names(P1)).includes('Nemean Lion')),'player 1 receives it with the next poll');
+await G.evaluate(n=>{const it=S.items.find(i=>i.name===n);it.vis=['p1'];save()},REV);
+ok(await until(()=>{const r=[...srv.mapdb.ent.values()].find(r=>r.data.name===REV);return r&&Array.isArray(r.data.vis)&&r.data.vis[0]==='p1'}),'GM change is saved on the server');
+await P1.evaluate(()=>sync());ok(await until(async()=>(await names(P1)).includes(REV)),'player 1 receives it with the next poll');
 const P2=await mk();await login(P2,'cy','cypassword12');
-ok(!(await names(P2)).includes('Nemean Lion'),'player 2 does not');
+ok(!(await names(P2)).includes(REV),'player 2 does not');
 // ---- notes: private, then shared
 await P1.evaluate(()=>{S.notes.push({id:'nn1',owner:who,type:'point',name:'My secret',desc:'for me',pts:[[38,23]],share:[]});save()});
 ok(await until(()=>srv.mapdb.ent.has('note:nn1')&&srv.mapdb.ent.get('note:nn1').owner==='p1'),'a player note is saved with its owner');
@@ -57,6 +68,17 @@ await P2.evaluate(()=>sync());await sl(300);ok(await P2.evaluate(()=>!S.notes.so
 await G.evaluate(()=>{S.players[0].color='#112233';save()});
 ok(await until(()=>srv.mapdb.meta.cfg.pcolors&&srv.mapdb.meta.cfg.pcolors.p1==='#112233'),'GM changes a player colour');
 await P2.evaluate(()=>sync());ok(await until(()=>P2.evaluate(()=>S.players.find(p=>p.id==='p1').color==='#112233')),'…and others receive it');
+// ---- GM notes in the element window: the GM reads and edits them, they are saved, players never get them
+await G.evaluate(()=>{const it=S.items.find(i=>i.name==='Athens');L.popup().setLatLng(it.pts[0]).setContent(gmPopup(it)).openOn(map)});await sl(300);
+const gmTa=await G.evaluate(()=>{const ta=[...document.querySelectorAll('.leaflet-popup-content textarea')];return {n:ta.length,hint:/GM notes \(never shown to players\)/.test(document.querySelector('.leaflet-popup-content').textContent),desc:ta[0]&&ta[0].value,gm:ta[ta.length-1].value,ph:ta[0]&&ta[0].placeholder}});
+ok(gmTa.n===2&&gmTa.hint&&/Athena/.test(gmTa.desc)&&/Tension/.test(gmTa.gm)&&/players can read/.test(gmTa.ph),'the GM window shows the description (players can read it) and the GM notes, both filled',gmTa);
+await G.evaluate(()=>{const ta=[...document.querySelectorAll('.leaflet-popup-content textarea')].pop();ta.value='Secret: the oracle lies.';ta.dispatchEvent(new Event('input',{bubbles:true}))});
+ok(await until(()=>{const r=srv.mapdb.ent.get('item:'+[...srv.mapdb.ent.keys()].find(k=>srv.mapdb.ent.get(k).data.name==='Athens').slice(5));return r&&r.data.gm==='Secret: the oracle lies.'}),'an edited GM note is saved on the server');
+await P1.evaluate(()=>sync());await sl(500);
+ok(await P1.evaluate(()=>!JSON.stringify(S).includes('the oracle lies')&&!document.documentElement.innerHTML.includes('the oracle lies')),'…and the player does not receive it');
+await P1.evaluate(()=>{const it=S.items.find(i=>i.name==='Athens');L.popup().setLatLng(it.pts[0]).setContent(readPopup(it.name,it.desc,'Cities')).openOn(map)});await sl(200);
+ok(await P1.evaluate(()=>!document.querySelector('.leaflet-popup-content textarea')&&/Athena/.test(document.querySelector('.leaflet-popup-content').textContent)),'a player opening the same place reads the description only, with no field for notes');
+await G.evaluate(()=>map.closePopup());await sl(300);
 // ---- an open popup holds back incoming changes, then they arrive
 await G.evaluate(()=>{L.popup().setLatLng([38,23]).setContent('editing').openOn(map)});
 await P1.evaluate(()=>{S.notes.find(n=>n.id==='nn1').name='Renamed';save()});
@@ -68,13 +90,13 @@ ok(await until(()=>G.evaluate(()=>S.notes.find(n=>n.id==='nn1').name==='Renamed'
 // ---- preview as a player (GM only), read-only
 await G.selectOption('#who','p2');
 ok(await until(()=>G.evaluate(()=>pvm===true&&S.items.length>0&&S.items.every(i=>!('vis' in i)))),'GM previews as player 2');
-ok(!(await names(G)).includes('Nemean Lion')&&(await names(G)).length===23,'the preview shows what player 2 sees ('+(await names(G)).length+')');
+ok(!(await names(G)).some(n=>HID.includes(n))&&(await names(G)).length===EXP.visible&&await G.evaluate(()=>!S.items.some(i=>'gm' in i)),'the preview shows what player 2 sees ('+(await names(G)).length+')');
 ok(await G.evaluate(()=>[...document.querySelectorAll('.gm')].every(e=>e.style.display==='none')&&/read-only/.test(document.querySelector('#pvbar').textContent)),'GM tools are hidden and a banner says it is read-only');
 const before=JSON.stringify([...srv.mapdb.ent.keys()].sort());
 await G.evaluate(()=>{S.items[0].name='VANDAL';save()});await sl(1000);
 ok([...srv.mapdb.ent.values()].every(r=>r.data.name!=='VANDAL'),'nothing is saved from the preview');
 await G.selectOption('#who','gm');
-ok(await until(()=>G.evaluate(()=>pvm===false&&S.items.length===28)),'back to GM: everything again');
+ok(await until(()=>G.evaluate(n=>pvm===false&&S.items.length===n,EXP.items)),'back to GM: everything again');
 ok(await G.evaluate(()=>!S.items.some(i=>i.name==='VANDAL')),'…and the preview edit is gone');
 // ---- session end and table code
 await P2.evaluate(()=>{TOKEN='broken';setTimeout(()=>sync(true),0)});
