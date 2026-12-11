@@ -118,6 +118,9 @@ const M=await ctx.newPage();M.on('pageerror',e=>{errs.push(e.message);console.lo
 await M.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:10000});
 ok(await M.evaluate(()=>ME.id==='p2'&&!document.querySelector('.ov')),'a token left by the site opens the map straight away, no second login');
 ok(await M.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone width: no horizontal overflow');
+await M.click('#toggle');ok(await M.evaluate(()=>document.querySelector('#panel').classList.contains('open')),'phone: the menu button opens the menu');
+await M.mouse.click(195,60);await sl(250);
+ok(await M.evaluate(()=>!document.querySelector('#panel').classList.contains('open')),'phone: tapping the map puts the open menu away');
 // ---- pause message from the site
 await M.evaluate(()=>postMessage({kleosMap:'hide'},location.origin));await sl(100);
 const reads0=srv.st.mapReads;await sl(4600);ok(srv.st.mapReads===reads0,'while the site hides the map tab, it stops polling');
