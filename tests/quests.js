@@ -99,7 +99,8 @@ ok(T+"an empty category can be deleted",!(await st('kqm')).cats.some(c=>c.id===r
 // ===== Player p1
 await PL("p1");
 let txt=await p.innerText('#app');
-ok(T+"player nav has a Quests tab",await p.evaluate(()=>[...document.querySelectorAll('nav button')].some(b=>/Quests/.test(b.textContent))));
+ok(T+"player nav has no Quests tab: the quests are a section of Sheet, below Sponsor",await p.evaluate(()=>![...document.querySelectorAll('nav button')].some(b=>/Quests/.test(b.textContent))&&S.tab==="sheet"&&!!document.querySelector('details[data-fold="sh_quests"]')));
+await openAll();txt=await p.innerText('#app');
 ok(T+"player sees the quest assigned to them",/Recover the Aegis/.test(txt));
 ok(T+"…but not the hidden one, nor the one for another player",!/SECRET/.test(txt)&&!/Only for Brienne/.test(txt),txt.slice(0,300));
 ok(T+"player cannot edit the GM's quests (no GM control in the shared part)",await p.evaluate(()=>!document.querySelector('[data-qf^="m|"],[data-qx^="m|"]')));
@@ -128,7 +129,7 @@ await click(`[data-qx="p|st|${pq.id}/${ps}/${po}"]`);await sl(250);
 k=await st('kch');
 ok(T+"personal quest with sub-quest and objective, edited by the player",k.p1.pq[0].n==="Avenge my brother"&&k.p1.pq[0].o[0].n==="Find the killer"&&k.p1.pq[0].o[0].o[0].n==="Ask at the harbour"&&k.p1.pq[0].o[0].o[0].st===1);
 ok(T+"player's own quests have no hide or assign controls",await p.evaluate(()=>!document.querySelector('[data-qx^="m|"]')&&!document.querySelector('[aria-label="Hide"],[aria-label="Reveal"]')));
-ok(T+"no horizontal overflow on the player Quests tab",await noScroll());
+ok(T+"no horizontal overflow on the player Sheet with Quests",await noScroll());
 // ===== Player p2 does not see p1's notes or quests
 await PL("p2");await openAll();
 txt=await p.innerText('#app');
@@ -137,7 +138,7 @@ ok(T+"the other player sees their own quest but not p1's quest, notes or persona
 await p.evaluate(()=>{S.role="mj";S.me="p1";S.user="tom";S.spy="p1";S.tab="quests";draw()});await sl(300);await openAll();
 txt=await p.innerText('#app');
 ok(T+"GM, in the player's sheet, sees what the player sees plus their notes and own quests",/Recover the Aegis/.test(txt)&&/Avenge my brother/.test(await p.evaluate(()=>[...document.querySelectorAll('#app input')].map(i=>i.value).join('|')))&&(await p.evaluate(()=>[...document.querySelectorAll('#app textarea')].map(i=>i.value).join('|'))).includes("The Aegis is in the north."));
-ok(T+"spy nav has a Quests tab",await p.evaluate(()=>[...document.querySelectorAll('nav button')].some(b=>/Quests/.test(b.textContent))));
+ok(T+"spy nav has no Quests tab either (Sheet holds them)",await p.evaluate(()=>![...document.querySelectorAll('nav button')].some(b=>/Quests/.test(b.textContent))&&S.tab==="sheet"));
 // ===== reveal
 await GM();await openAll();await click(`[data-qx="m|hid|${q2}"]`);await sl(250);
 ok(T+"revealing publishes the quest",(await st('kq')).q.some(x=>x.n==="SECRET: the traitor"));

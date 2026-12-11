@@ -120,7 +120,7 @@ await p.evaluate(async()=>{for(const i of ["p1","p2","p3"]){const c=S.ch[i];c.ev
  await saveGP();await save()});
 await PL("powers");
 ok(T+"Powers tab: new cards have the gold flag and the NEW tag, old ones don't",await p.evaluate(()=>{const g=n=>[...document.querySelectorAll("details.cri")].find(d=>d.querySelector(".crn").textContent===n);return g("NewPow").classList.contains("isnew")&&!!g("NewPow").querySelector(".nw")&&g("NewFrag").classList.contains("isnew")&&!g("OldPow").classList.contains("isnew")&&!g("OldFrag").classList.contains("isnew")&&!g("OldPow").querySelector(".nw")}));
-ok(T+"nav counters: Powers 2, Inventory 2, Primary 3",await p.evaluate(()=>{const n=t=>{const b=document.querySelector(`#nav [data-t="${t}"] .nwc`);return b?+b.textContent:0};return n("powers")===2&&n("inv")===2&&n("combat")===3&&!document.querySelector('#nav [data-t="skills"] .nwc')}),await p.evaluate(()=>JSON.stringify(nwCounts())));
+ok(T+"nav counters: Skills (powers) 2, Inventory 2, Primary 3",await p.evaluate(()=>{const n=t=>{const b=document.querySelector(`#nav [data-t="${t}"] .nwc`);return b?+b.textContent:0};return n("skills")===2&&n("inv")===2&&n("combat")===3&&!document.querySelector('#nav [data-t="powers"]')}),await p.evaluate(()=>JSON.stringify(nwCounts())));
 // spy never clears
 await p.evaluate(()=>{S.role="mj";S.me="p1";S.user="tom";S.spy="p1";S.tab="powers";draw();document.querySelectorAll('#app details').forEach(d=>d.open=false)});await sl(150);
 ok(T+"GM spy view shows the badge",await p.evaluate(()=>!!document.querySelector("details.cri.isnew .nw")));
@@ -135,11 +135,11 @@ await p.evaluate(()=>{document.querySelectorAll('#app details').forEach(d=>d.ope
 await p.evaluate(()=>{[...document.querySelectorAll("details.cri")].find(d=>d.querySelector(".crn").textContent==="NewPow").querySelector("summary").click()});await sl(300);
 ok(T+"player opening the power clears its badge in place (no redraw needed)",await p.evaluate(()=>{const d=[...document.querySelectorAll("details.cri")].find(x=>x.querySelector(".crn").textContent==="NewPow");return !d.classList.contains("isnew")&&!d.querySelector(".nw")&&!d.dataset.nw}));
 ok(T+"flag removed on the sheet and saved",await p.evaluate(()=>S.ch.p1.ev[0].nw===undefined&&JSON.parse(window.storage._m["kch:p1"]||window.storage._m["kch"]||"{}")!==null));
-ok(T+"counters update: Powers 1, Primary 2",await p.evaluate(()=>{const n=t=>{const b=document.querySelector(`#nav [data-t="${t}"] .nwc`);return b?+b.textContent:0};return n("powers")===1&&n("combat")===2}));
+ok(T+"counters update: Skills (powers) 1, Primary 2",await p.evaluate(()=>{const n=t=>{const b=document.querySelector(`#nav [data-t="${t}"] .nwc`);return b?+b.textContent:0};return n("skills")===1&&n("combat")===2}));
 const lg0=await p.evaluate(()=>S.log.length);
 ok(T+"clearing a badge writes no log line",lg0===await p.evaluate(()=>S.log.length));
 await p.evaluate(()=>{[...document.querySelectorAll("details.cri")].find(d=>d.querySelector(".crn").textContent==="NewFrag").querySelector("summary").click()});await sl(250);
-ok(T+"Fragment badge cleared by opening it, Powers counter gone",await p.evaluate(()=>S.ch.p1.fr[0].nw===undefined&&!document.querySelector('#nav [data-t="powers"] .nwc')));
+ok(T+"Fragment badge cleared by opening it, Powers counter gone",await p.evaluate(()=>S.ch.p1.fr[0].nw===undefined&&!document.querySelector('#nav [data-t="skills"] .nwc')));
 // stays after reload of the sheet (server side)
 await p.evaluate(async()=>{await pull()});
 ok(T+"cleared state persists after a pull",await p.evaluate(()=>S.ch.p1.ev[0].nw===undefined&&S.ch.p1.fr[0].nw===undefined));

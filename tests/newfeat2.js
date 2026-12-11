@@ -54,7 +54,7 @@ ok(await p.evaluate(()=>$("#modal").style.display==="flex"),T+'perk pill opens i
 await p.screenshot({path:`nf2_primary_${W}.png`,fullPage:true});
 // ===== B. skills
 await p.evaluate(()=>{S.tab="skills";draw()});await sleep(200);
-const sk=await p.$$eval('#app details.cri',x=>({n:x.length,open:x.filter(d=>d.open).length,t:x.map(d=>d.querySelector('summary').innerText.replace(/\s+/g,' ').toUpperCase())}));
+const sk=await p.$$eval('#app details.cri[data-fold^="sk_"]',x=>({n:x.length,open:x.filter(d=>d.open).length,t:x.map(d=>d.querySelector('summary').innerText.replace(/\s+/g,' ').toUpperCase())}));
 ok(sk.n===6&&sk.open===0&&/STRENGTH/.test(sk.t[0])&&/DICE/.test(sk.t[0]),T+'6 abilities = 6 closed dropdowns showing dice '+sk.t[0]);
 await p.click('#app details.cri>summary');await sleep(150);
 ok(await p.$$eval('#app details.cri[open] [data-sy]',x=>x.length)>0||await p.$$eval('#app details.cri[open] .sd',x=>x.length)>0,T+'opened skill shows its sub-domains');

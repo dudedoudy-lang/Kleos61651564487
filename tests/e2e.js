@@ -110,7 +110,7 @@ await login(G,'tom','gmpassword1');
 ok(await G.evaluate(()=>S.role==='mj'),'GM logs in on a site with no sheets');
 ok(!/local test/i.test(await G.innerText('header'))&&!/local test/i.test(await G.title()),'header and title no longer say "local test"');
 const e0=errs;
-for(const t of ['table','shards','create','acc','log']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
+for(const t of ['table','quests','map','create','cre','pks','acc','log']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
 ok(errs===e0,'every GM tab opens with zero sheets without errors');
 await G.click('[data-t="table"]');ok(/No player sheets yet/.test(await G.innerText('#app')),'Table tab explains there are no sheets yet');
 await G.click('[data-t="create"]');await G.fill('#cn','Test');await G.click('#cok');await G.waitForTimeout(200);
@@ -120,7 +120,7 @@ await G.fill('#nu','alice');await G.fill('#nn','Alice');await G.click('#nok');aw
 const rowsKch=()=>[...srv.db.keys()].filter(k=>k.startsWith('kch/'));
 ok(rowsKch().length===1&&srv.db.get('kacc').value.alice,'account + new sheet created: '+rowsKch());
 await G.evaluate(async()=>{S.ch.o1=newChar("Orphan 1");S.ch.o2=newChar("Orphan 2");await save()});await G.waitForTimeout(400);
-await G.click('[data-t="shards"]');await G.click('[data-t="acc"]');
+await G.click('[data-t="table"]');await G.click('[data-t="acc"]');
 ok(/sheets without an account/i.test(await G.innerText('#app'))&&(await G.$$('[data-fd]')).length===2,'sheets without an account are listed (2) and Alice\'s sheet is not');
 // a second GM screen, to check that deletions propagate
 const G2=await mk();await G2.goto(B+'/');await G2.waitForTimeout(500);await login(G2,'tom','gmpassword1');
@@ -184,11 +184,11 @@ srv.db.set('kch/L2',{value:{name:'Legacy 2',hp:9,max:10},updated_at:nowIso});
 const M2=await mk();await M2.goto(B+'/');await M2.waitForTimeout(700);await login(M2,'tom','gmpassword1');
 ok(await M2.evaluate(()=>S.ch.L1.cash===0&&S.ch.L2.cash===0),'legacy sheets load with an empty purse');
 await M2.evaluate(()=>{S.role="mj";S.me="L1";S.spy="L1";S.tab="inv";draw()});await M2.waitForTimeout(200);
-await M2.fill('#cash_L1','3');await M2.selectOption('#cu_L1','100');await M2.click('[data-cc="L1|1"]');await M2.waitForTimeout(700);
+await M2.click('[data-purse="L1"]');await M2.waitForTimeout(100);await M2.fill('#cash_L1','3');await M2.selectOption('#cu_L1','100');await M2.click('[data-cc="L1|1"]');await M2.waitForTimeout(700);
 ok(srv.db.get('kch/L1').value.cash===300,'purse saved to the database through the API: '+srv.db.get('kch/L1').value.cash);
 ok(!('cash' in srv.db.get('kch/L2').value),'the other legacy sheet was NOT rewritten by that save');
-await M2.fill('#cash_L1','5');await M2.selectOption('#cu_L1','100');await M2.click('[data-cc="L1|-1"]');await M2.waitForTimeout(400);
-ok(srv.db.get('kch/L1').value.cash===300&&/Not enough money/.test(await M2.innerText('#toast')),'removing more than the purse holds is refused (nothing sent)');
+await M2.click('[data-purse="L1"]');await M2.waitForTimeout(100);await M2.fill('#cash_L1','5');await M2.selectOption('#cu_L1','100');await M2.click('[data-cc="L1|-1"]');await M2.waitForTimeout(400);
+ok(srv.db.get('kch/L1').value.cash===300&&/Not enough money/.test(await M2.innerText('#pmerr')),'removing more than the purse holds is refused (nothing sent)');
 await M2.fill('#cash_L1','1');await M2.selectOption('#cu_L1','100');await M2.click('[data-cc="L1|-1"]');await M2.waitForTimeout(700);
 ok(srv.db.get('kch/L1').value.cash===200,'GM removes 1 mina from the live view: '+srv.db.get('kch/L1').value.cash);
 await M.evaluate(()=>{S.me=null;S.role=null;draw()});
@@ -251,7 +251,7 @@ await login(PZ,'zoe','zoepassword1');
 // deleted account
 await GA.waitForTimeout(100);
 // reload from server (the GM screen takes the server version; nothing is written)
-await GA.evaluate(()=>{S.tab="acc";draw()});await GA.waitForTimeout(250);
+await GA.evaluate(()=>{uiGet("adm").t="srv";S.tab="acc";draw()});await GA.waitForTimeout(250);
 await GA.evaluate(()=>{document.querySelector('details[data-fold="tb_srv"]').open=true});
 ok(!(await GA.evaluate(()=>!!document.querySelector('[data-fpush]'))),'no push-to-server button any more');
 const srvHp=srv.db.get('kch/zc').value.hp,srvName=srv.db.get('kch/zc').value.name,logBefore=JSON.stringify(srv.db.get('klog').value),putsBefore=JSON.stringify([...srv.db.entries()].map(([k,v])=>[k,v.updated_at]));

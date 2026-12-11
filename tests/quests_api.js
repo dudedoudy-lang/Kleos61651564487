@@ -40,12 +40,15 @@ const ctx2=await b.newContext({viewport:{width:390,height:844}});const Q=await c
 await Q.goto(B+'/');await Q.waitForTimeout(800);
 await Q.fill('#lu','bob');await Q.fill('#lp','bobpassword1');await Q.click('#lgo');await Q.waitForTimeout(1000);
 ok(await Q.evaluate(()=>S.role==='player'&&S.me==='p1'),'a player logs in on another device');
-await Q.evaluate(()=>{S.tab='quests';draw()});await Q.waitForTimeout(400);
+await Q.evaluate(()=>{S.tab='sheet';draw()});await Q.waitForTimeout(400);
+const openQ=()=>Q.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>d.open=true));
+await openQ();
 let t=await Q.innerText('#app');
 ok(/Open quest/i.test(t)&&!/SECRET/.test(t),'the player sees the visible quest only',t.slice(0,200));
 // reveal the hidden quest: the player gets it with the next poll
 await open(A);await click(A,`[data-qx="m|hid|${q2}"]`);await A.waitForTimeout(600);
 await Q.waitForTimeout(6000);
+await openQ();
 t=await Q.innerText('#app');
 ok(/SECRET quest/i.test(t),'a revealed quest reaches the player by the poll',t.slice(0,200));
 // the player adds a private note and a personal quest, saved with their own sheet

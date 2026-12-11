@@ -36,7 +36,7 @@ ok(T+"unknown {tokens} stay as typed, known ones are replaced",await p.evaluate(
 await p.evaluate(()=>{S.role="mj";S.me="mj";S.user="tom";S.spy=null;S.tab="rules";draw()});await sl(200);
 ok(T+"folds start closed (nothing forced open)",await p.evaluate(()=>{const d=[...document.querySelectorAll("#app details.cdd")];return d.length>=4&&d.every(x=>!x.open)}));
 await GM("rules");
-ok(T+"GM nav has a Rules tab and the page renders",await p.evaluate(()=>[...document.querySelectorAll("#nav button")].some(b=>b.dataset.t==="rules")&&/Rules/.test(document.querySelector("h2").textContent)));
+ok(T+"GM nav has an Admin tab, its Rules sub-tab renders, and there is no separate Rules tab",await p.evaluate(()=>[...document.querySelectorAll("#nav button")].some(b=>b.dataset.t==="acc"&&b.textContent==="Admin")&&![...document.querySelectorAll("#nav button")].some(b=>b.dataset.t==="rules")&&document.querySelector("#app .subt .on").dataset.adm==="rules"&&/Rules/.test(document.querySelector("#app h2").textContent)));
 ok(T+"folds: How to write, Game numbers (7), Rule texts (18), Skill rules (8)",await p.evaluate(()=>{const t=[...document.querySelectorAll("details.cdd>summary")].map(e=>e.textContent.replace(/\s+/g," ").trim());return t.some(x=>/How to write/.test(x))&&t.some(x=>/Game numbers\s*7/.test(x))&&t.some(x=>/Rule texts\s*18/.test(x))&&t.some(x=>/Skill rules\s*8/.test(x))}),await p.evaluate(()=>[...document.querySelectorAll("details.cdd>summary")].map(e=>e.textContent)));
 ok(T+"no horizontal overflow with everything open",await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
 

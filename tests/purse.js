@@ -10,11 +10,19 @@ await p.fill('#gu','tom');await p.fill('#g1','gmpassword1');await p.fill('#g2','
 await p.evaluate(async()=>{ACC.u.x={id:'p1',h:'x',must:0,off:0};await saveAcc()});
 await p.evaluate(()=>{S.user="x";S.me="p1";S.role="player";S.tab="inv";draw()});await p.waitForTimeout(150);
 const cash=()=>p.evaluate(()=>S.ch.p1.cash);
-const add=async(v,u,sg)=>{await p.fill('#cash_p1',String(v));await p.selectOption('#cu_p1',String(u));await p.click(`[data-cc="p1|${sg}"]`);await p.waitForTimeout(250)};
+const winOpen=()=>p.evaluate(()=>getComputedStyle(document.querySelector("#modal")).display==="flex");
+const open=async()=>{if(!(await winOpen()))await p.click('[data-purse="p1"]');await p.waitForTimeout(80)};
+const closeW=async()=>{if(await winOpen())await p.click('#pmc');await p.waitForTimeout(60)};
+const add=async(v,u,sg)=>{await open();await p.fill('#cash_p1',String(v));await p.selectOption('#cu_p1',String(u));await p.click(`[data-cc="p1|${sg}"]`);await p.waitForTimeout(250)};
 ok(W+" default cash 0",await cash()===0,await cash());
 const lab=()=>p.getAttribute('#app .pc','aria-label');
 ok(W+" purse card shown: 0 drachmas + copper coin",await lab()==="0 drachmas"&&(await p.$$('#app .pc svg.coin')).length===1&&/0 drachmas in total/.test(await p.textContent('#app')));
 ok(W+" no 'coins take no space' text",!/take no space/i.test(await p.textContent('#app')));
+ok(W+" the purse card shows the picture only (no input on the page itself)",(await p.$$('#app #cash_p1')).length===0&&(await p.$$('#app [data-cc]')).length===0);
+await p.click('[data-purse="p1"]');await p.waitForTimeout(100);
+ok(W+" tapping the purse opens the window with amount, unit, Add and Remove",await winOpen()&&(await p.$$('#modal #cash_p1')).length===1&&(await p.$$('#modal #cu_p1')).length===1&&(await p.$$('#modal [data-cc]')).length===2);
+await p.click('#pmc');await p.waitForTimeout(80);
+ok(W+" Close shuts the window",!(await winOpen()));
 ok(W+" no conversion text on the card",!/1 mina = 100/.test(await p.textContent('#app .card')));
 await p.click('#app [data-rule="purse"]');await p.waitForTimeout(150);
 const pop=await p.innerHTML('#modal');
@@ -29,18 +37,18 @@ ok(W+" order gold, silver, copper",await p.evaluate(()=>[...document.querySelect
 // cannot go below zero
 await add(1,10000,-1);ok(W+" -1 talent ok",await cash()===205,await cash());
 await add(3,100,-1);ok(W+" refuse -3 minas (only 205)",await cash()===205,await cash());
-ok(W+" error toast",/Not enough money/.test(await p.textContent('body')));
+ok(W+" error shown in the window, which stays open",/Not enough money/.test(await p.textContent('#pmerr'))&&await winOpen());
 // invalid inputs
-await p.fill('#cash_p1','0');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(150);ok(W+" 0 refused",await cash()===205);
+await open();await p.fill('#cash_p1','0');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(150);ok(W+" 0 refused",await cash()===205);
 await p.fill('#cash_p1','-4');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(150);ok(W+" negative refused",await cash()===205);
 await p.fill('#cash_p1','2.5');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(150);ok(W+" decimal refused",await cash()===205);
 await p.click('[data-cc="p1|1"]');await p.waitForTimeout(150);ok(W+" empty refused",await cash()===205);
 // huge amount
-await p.fill('#cash_p1','999999999');await p.selectOption('#cu_p1','10000');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(200);
+await open();await p.fill('#cash_p1','999999999');await p.selectOption('#cu_p1','10000');await p.click('[data-cc="p1|1"]');await p.waitForTimeout(200);
 ok(W+" cap respected",(await cash())<=1e12,await cash());
 await p.evaluate(()=>{S.ch.p1.cash=205});
 // Undo
-await p.evaluate(()=>{S.tab="inv";draw()});await p.waitForTimeout(100);
+await closeW();await p.evaluate(()=>{S.tab="inv";draw()});await p.waitForTimeout(100);
 await add(10,1,-1);ok(W+" -10 dr",await cash()===195,await cash());
 await p.click('#un');await p.waitForTimeout(300);ok(W+" undo restores",await cash()===205,await cash());
 // log
@@ -55,7 +63,7 @@ ok(W+" norm clamps",JSON.stringify(bad)==="[0,0,0,3,1000000000000,0]",bad);
 // GM live view
 await p.evaluate(async()=>{S.role="mj";S.me="p1";S.spy="p1";S.ch.p1.cash=500;S.tab="inv";draw()});await p.waitForTimeout(150);
 ok(W+" GM sees purse",await lab()==="5 minas"&&(await p.$$('#app .pc svg.coin')).length===1);
-await p.fill('#cash_p1','2');await p.selectOption('#cu_p1','100');await p.click('[data-cc="p1|-1"]');await p.waitForTimeout(250);
+await add(2,100,-1);
 ok(W+" GM removes 2 minas",await cash()===300,await cash());
 const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);ok(W+" no overflow",!ov);
 if(W===390)await p.screenshot({path:'purse_390.png'});

@@ -61,7 +61,7 @@ ok(!(await A.$('#gate')),'after a reload no code is asked again');
 // GM setup then GM sheet
 await A.fill('#gu','tom');await A.fill('#g1','gmpassword1');await A.fill('#g2','gmpassword1');await A.click('#ggo');await A.waitForTimeout(600);
 await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900);
-await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
+await A.evaluate(()=>{uiGet('adm').t='srv';uiSet('adm');S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
 let tx=await A.innerText('#tcb');
 ok(/Code used on this device/.test(tx)&&!/Zephyr/.test(tx)&&/•/.test(tx),'GM sheet: code shown masked by default');
 ok(/table code/i.test(await A.innerText('#app')),'GM sheet has a "Table code" section');
@@ -71,8 +71,8 @@ await A.click('#tcs');await A.waitForTimeout(200);ok(!/Zephyr/.test(await A.inne
 ok(/TABLE_CODE/.test(await A.innerText('#tcb')),'change instructions mention the TABLE_CODE secret');
 ok(/Short code/.test(await A.innerText('#tcb'))===false,'11-character code: no weak-code warning');
 // account creation message carries the code
-await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(300);await openTC(A);
-await A.fill('#nu','alice');await A.fill('#nn','Alice');await A.click('#nok');await A.waitForTimeout(700);
+await A.evaluate(()=>{uiGet('adm').t='srv';uiSet('adm');S.tab='acc';draw()});await A.waitForTimeout(300);await openTC(A);
+await A.evaluate(()=>{uiGet('adm').t='acc';uiSet('adm');draw()});await A.waitForTimeout(300);await A.fill('#nu','alice');await A.fill('#nn','Alice');await A.click('#nok');await A.waitForTimeout(700);
 const am=await A.innerText('#app');ok(/Account created/.test(am)&&/Table code: Zephyr-9731/.test(am),'"Account created" message includes the table code');
 await A.click('[data-ar="alice"]');await A.waitForTimeout(700);
 ok(/Password reset for/.test(await A.innerText('#app'))&&/Table code: Zephyr-9731/.test(await A.innerText('#app')),'"Password reset" message includes the table code');
@@ -95,21 +95,21 @@ ok((await A.$$('#gate')).length===1,'only one code screen at a time');
 await A.fill('#gc','Troisieme-Code-3');await A.click('#gok');await A.waitForTimeout(1500);
 ok(!(await A.$('#gate')),'back to normal after the third code');
 // gate switched off again → the app keeps working, the sheet says no code set
-srv.env.TABLE_CODE='';await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(400);await openTC(A);
+srv.env.TABLE_CODE='';await A.evaluate(()=>{uiGet('adm').t='srv';uiSet('adm');S.tab='acc';draw()});await A.waitForTimeout(400);await openTC(A);
 await A.evaluate(()=>{return store.fresh&&store.fresh()});
 // (ginfo is cached 60 s: force a fresh read by reloading)
 await A.reload();await A.waitForTimeout(900);
 ok(!(await A.$('#gate')),'gate off: no screen even with a stored code');
 // login as GM again after reload (session not kept) → open accounts tab
 await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900);
-await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
+await A.evaluate(()=>{uiGet('adm').t='srv';uiSet('adm');S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
 ok(/No table code is set/.test(await A.innerText('#tcb')),'gate off: GM sheet explains how to set one');
-await A.fill('#nu','bob');await A.fill('#nn','Bob');await A.click('#nok');await A.waitForTimeout(700);
+await A.evaluate(()=>{uiGet('adm').t='acc';uiSet('adm');draw()});await A.waitForTimeout(300);await A.fill('#nu','bob');await A.fill('#nn','Bob');await A.click('#nok');await A.waitForTimeout(700);
 ok(!/Table code:/.test(await A.innerText('#app')),'gate off: no table code line in the account message');
 // weak code warning
 srv.env.TABLE_CODE='abc123';await A.evaluate(()=>localStorage.setItem('kleos-gate','abc123'));await A.reload();await A.waitForTimeout(900);
 await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900);
-await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
+await A.evaluate(()=>{uiGet('adm').t='srv';uiSet('adm');S.tab='acc';draw()});await A.waitForTimeout(500);await openTC(A);
 ok(/Short code/.test(await A.innerText('#tcb')),'6-character code → weak-code warning');
 ok(errs===0,'no page errors ('+errs+')');
 console.log(`\nPASS ${pass} FAIL ${fail}`);

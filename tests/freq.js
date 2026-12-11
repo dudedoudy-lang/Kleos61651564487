@@ -99,7 +99,7 @@ ok(T+"origin: 'Chosen once…' removed",!(await p.innerText('#app')).includes("C
 // ---- Sheet tab dropdowns
 await p.evaluate(()=>{S.tab="sheet";draw()});await p.waitForTimeout(150);
 const sh=await p.$$eval('#app>details.cdd>summary',x=>x.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('.nw').forEach(n=>n.remove());return c.textContent.replace(/\s+/g," ").trim()}));
-ok(T+"Sheet: every window is a dropdown (8), all closed",sh.length===8&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0,sh);
+ok(T+"Sheet: every window is a dropdown (9, Quests included), all closed",sh.length===9&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0,sh);
 await p.click('summary:has-text("Story")');await p.fill('textarea[data-f="bg.story"]','Born under a blue moon.');await p.press('textarea[data-f="bg.story"]','Tab');await p.waitForTimeout(250);
 ok(T+"Sheet: typing inside a dropdown saves",await p.evaluate(()=>S.ch.p1.bg.story)==="Born under a blue moon.");
 await p.evaluate(()=>draw());await p.waitForTimeout(100);
@@ -112,13 +112,15 @@ const ac=await p.$$eval('#app>details.cdd',x=>x.map(e=>[e.querySelector("summary
 ok(T+"Accounts: dropdowns (lists + new account open, GM password closed)",ac.length>=3&&ac.find(a=>/New account/.test(a[0]))[1]&&!ac.find(a=>/My GM password/.test(a[0]))[1],ac);
 if(await p.$('summary:has-text("Sheets without an account")')){await p.click('summary:has-text("Sheets without an account")');await p.waitForTimeout(150);await p.click('summary:has-text("Sheets without an account")');await p.waitForTimeout(150);
  ok(T+"Accounts: clicking a dropdown title never opens the delete-sheet popup",await p.evaluate(()=>getComputedStyle(document.querySelector("#modal")).display==="none"))}
-await p.evaluate(()=>{S.tab="shards";draw()});await p.waitForTimeout(150);
+await p.evaluate(()=>{S.tab="table";draw()});await p.waitForTimeout(150);
 const np=await p.evaluate(()=>Object.keys(S.ch).length);
-ok(T+"Shards (GM): one open dropdown per player",await p.$$eval('#app>details.cdd[open]',x=>x.length)===np&&await p.$$eval('[data-g$="|1"]',x=>x.length)===np);
+await p.click('[data-sh]');await p.waitForTimeout(150);
+ok(T+"Table: the shard icon opens the window with one choice per player",await p.$$eval('#modal [data-shp]',x=>x.length)===np&&await p.evaluate(()=>getComputedStyle(document.querySelector("#modal")).display==="flex"));
+await p.click('#shc');await p.waitForTimeout(100);
 await p.evaluate(()=>{S.role="mj";S.me="p1";S.spy="p1";S.tab="gmt";draw()});await p.waitForTimeout(150);
 ok(T+"GM tools tab: 7 dropdowns, closed",await p.$$eval('#app>details.cdd',x=>x.length)===7&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0);
 // ---- no overflow with everything open
-for(const [role,tab] of [["mj","create"],["mj","acc"],["mj","shards"],["mj","gmt"],["player","combat"],["player","inv"],["player","sheet"],["player","powers"]]){
+for(const [role,tab] of [["mj","create"],["mj","acc"],["mj","table"],["mj","gmt"],["player","combat"],["player","inv"],["player","sheet"],["player","skills"]]){
  await p.evaluate(([role,tab])=>{if(role==="mj"){S.role="mj";S.me=tab==="gmt"?"p1":"mj";S.spy=tab==="gmt"?"p1":null}else{S.role="player";S.me="p1";S.spy=null}S.tab=tab;S.cd.perks=true;draw();document.querySelectorAll("#app details").forEach(d=>d.open=true)},[role,tab]);await p.waitForTimeout(120);
  const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);ok(T+"no overflow "+role+"/"+tab,!ov);
 }
