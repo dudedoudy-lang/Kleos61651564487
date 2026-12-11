@@ -95,7 +95,7 @@ ok(await p.evaluate(()=>S.ch.p1.fr.length===3&&!S.ch.p1.fr.some(f=>f.n==="Third"
 await p.evaluate(async()=>{S.tab="powers";draw()});await p.waitForTimeout(200);
 ok(await p.$$eval('[data-fu^="1|"]',x=>x.length===3),'Dawn has 3 stage buttons for the player');
 // ---- Create tab
-await p.evaluate(async()=>{S.spy=null;S.tab="create";draw()});await p.waitForTimeout(200);
+await p.evaluate(async()=>{S.spy=null;S.tab="create";uiGet("sub").crt="fra";uiSet("sub");draw()});await p.waitForTimeout(200);
 ok(await p.evaluate(()=>document.querySelectorAll('.fsx').length===4&&!!document.querySelector('#fs0')),'Create form: stage checkboxes + starting stage');
 await p.fill('#fn','Echo');await p.fill('#ft','First stage text');await p.selectOption('#fp','p1');await p.click('#fok');await p.waitForTimeout(300);
 const ech=await p.evaluate(()=>S.ch.p1.fr.find(f=>f.n==="Echo"));console.log(JSON.stringify(ech));

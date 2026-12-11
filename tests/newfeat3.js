@@ -65,8 +65,7 @@ ok(T+"square colour (index 12) accepted; dot is square",await p.evaluate(()=>S.c
 // dots in GM views
 await p.evaluate(async()=>{S.cfg.gp=[{id:"gb1",n:"Blessing One",d:"x",to:"p1"}];await saveGP();S.tab="cre";draw()});await sl(250);await openAll();
 ok(T+"Creations: group title carries the player's dot",await p.$$eval('#app summary .pdot, #app .crw .pdot',x=>x.length)>=1);
-await p.evaluate(()=>{S.tab="create";draw()});await sl(250);await openAll();
-const opts=await p.$$eval('#gp option, #gkt option',x=>x.map(o=>o.textContent));
+let opts=[];for(const k of ["itm","bls"]){await p.evaluate(k=>{S.tab="create";uiGet("sub").crt=k;uiSet("sub");draw()},k);await sl(200);opts=opts.concat(await p.$$eval('#gp option, #gkt option',x=>x.map(o=>o.textContent)))}
 ok(T+"Create forms: player options start with a coloured emoji",opts.some(t=>/Alexios/.test(t)&&/^[🔴🟠🟡🟢🔵🟣🟤⚪🟥🟧🟨🟩🟦🟪🟫⬜]/u.test(t.trim())),opts);
 await p.evaluate(()=>{S.tab="acc";draw()});await sl(250);await openAll();
 ok(T+"Accounts tab shows dots",await p.$$eval('#app .pdot',x=>x.length)>=1);
@@ -78,8 +77,8 @@ const c4=await p.evaluate(()=>{const e=document.createElement('i');e.style.color
 ok(T+"Log colour equals the colour chosen in the picker",await p.evaluate(c=>[...document.querySelectorAll('.lg span')].some(e=>getComputedStyle(e).color===c),c4));
 
 // ===== D. Create tab has no Blessings list; Creations holds it
-await p.evaluate(()=>{S.tab="create";draw()});await sl(250);await openAll();
-ok(T+"Create tab: no blessings list",await p.$$eval('[data-gk$="|n"]',x=>x.length)===0);
+let nbl=0;for(const k of ["pow","prk","bls","fra","itm"]){await p.evaluate(k=>{S.tab="create";uiGet("sub").crt=k;uiSet("sub");draw()},k);await sl(150);nbl+=await p.$$eval('[data-gk$="|n"]',x=>x.length)}
+ok(T+"Create tab: no blessings list",nbl===0);
 await p.evaluate(()=>{S.tab="cre";draw()});await sl(250);await openAll();
 ok(T+"Creations tab: blessing is listed (read-only until Modify)",await p.$$eval('[data-gk="gb1|n"]',x=>x.length)===1&&await p.$eval('[data-gk="gb1|n"]',e=>e.disabled||e.readOnly));
 

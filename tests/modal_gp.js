@@ -36,7 +36,7 @@ ok(await p.evaluate(()=>getComputedStyle(document.querySelector('#modal')).displ
 await p.click('.wic.w1');await p.waitForTimeout(200);await p.click('#wtg');await p.waitForTimeout(250);
 ok(await p.evaluate(()=>S.ch.p1.w.join('')==='000'),'Remove works');
 // ===== GM perks
-await p.evaluate(async()=>{S.role='mj';S.me='mj';S.spy=null;S.tab='create';await save();draw()});await p.waitForTimeout(250);
+await p.evaluate(async()=>{S.role='mj';S.me='mj';S.spy=null;S.tab='create';uiGet('sub').crt='bls';uiSet('sub');await save();draw()});await p.waitForTimeout(250);
 ok(/create blessings/i.test(await p.innerText('#app'))&&!/no blessings yet/i.test(await p.innerText('#app')),'Create tab: blessings form, no list (lists live in Creations)');
 await p.click('#gkok');await p.waitForTimeout(150);
 ok(await p.evaluate(()=>!(S.cfg.gp||[]).length),'empty name refused');

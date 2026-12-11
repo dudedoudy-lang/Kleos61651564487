@@ -117,7 +117,7 @@ const pre=await p.evaluate(()=>AV.find(a=>a[6])||null);
 if(pre){await openAll();await mod(p,`[data-pke="${pre[6]}|pre"]`);await p.selectOption(`[data-pke="${pre[6]}|pre"]`,pre[0]);await sleep(250);
  ok(await p.evaluate(a=>{const q=S.cfg.pk.find(x=>x.id===a[6]);return !q.pre},pre)&&/loop/i.test(await p.innerText('#toast')),T+'circular prerequisite refused');await cx(p)}
 // ===== F. create a shop perk
-await p.evaluate(()=>{S.tab="create";draw()});await sleep(200);await openAll();
+await p.evaluate(()=>{S.tab="create";uiGet("sub").crt="prk";uiSet("sub");draw()});await sleep(200);await openAll();
 await p.fill('#spn','Gift of Hermes');await p.fill('#spd','Move twice in a round.');await p.selectOption('#spc','2');await p.fill('#spk','5');await p.selectOption('#spf','day');await p.fill('#spu','2');await p.click('#spok');await sleep(300);
 ok(await p.evaluate(()=>{const a=AV.find(x=>x[1]==="Gift of Hermes");return !!a&&a[2]===2&&a[3]===5&&a[4]==="day"&&PD[a[0]]==="Move twice in a round."&&/^x/.test(a[0])})&&await p.evaluate(()=>S.tab)==="create"&&await p.$eval('#spn',e=>e.value)==="",T+'shop perk created, stays on Create page');
 ok(await p.evaluate(()=>S.cfg.gp.length)===1,T+'blessings untouched by the shop perk');
@@ -158,8 +158,8 @@ const preId=await p.evaluate(()=>{const a=AV.find(x=>x[6]);return a?a[0]:null});
 if(preId){const par=await p.evaluate(i=>AV.find(x=>x[0]===i)[6],preId);await p.evaluate(()=>{draw()});await sleep(150);await openAll();await p.click(`[data-pkd="${par}"]`);await sleep(200);await p.click('#modal button:has-text("Delete")');await sleep(400);
  ok(await p.evaluate(i=>(AV.find(x=>x[0]===i)||[])[6]==="",preId),T+'prerequisite on a deleted perk is cleared')}
 // blessings rename in Create
-await p.evaluate(()=>{S.tab="create";draw()});await sleep(200);
-const ct=await p.innerText('#app');
+await p.evaluate(()=>{S.tab="create";uiGet("sub").crt="prk";uiSet("sub");draw()});await sleep(200);
+const ct=await p.innerText('#app')+" "+await p.evaluate(()=>{uiGet("sub").crt="bls";uiSet("sub");draw();return document.querySelector("#app").innerText});
 ok(/create blessings/i.test(ct)&&/create a perk/i.test(ct)&&!/GM perk/i.test(ct),T+'Create tab: "Create a perk" (shop) + "Create blessings"');
 ok(errs.length===0,T+'no JS errors '+errs.join(';'));
 await ctx.close()}

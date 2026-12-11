@@ -18,7 +18,7 @@ const q=s=>p.evaluate(s);
 if(W===390){
  const t=await p.innerText('#app');
  ok(/CREATIONS/i.test(t)&&/7 in total/.test(t)&&/2 powers/.test(t)&&/2 blessings/.test(t)&&/1 Fragment/.test(t)&&/2 items/.test(t),'counts: 7 creations (own rope excluded): '+t.split('\n')[1]);
- ok(await q(()=>[...document.querySelectorAll('#nav button')].some(b=>b.textContent==='Creations')),'Creations tab in the GM bar');
+ ok(await q(()=>S.tab==='create'&&document.querySelector('#app .subt .on').textContent==='Creations'&&![...document.querySelectorAll('#nav button')].some(b=>b.textContent==='Creations')),'Creations is a sub-tab of Create, not a tab of its own');
  ok(await q(()=>[...document.querySelectorAll('#app>details>summary .tbn')].map(e=>e.textContent).join()==='Powers & abilities,Blessings,Fragments,Items'),'top level = categories');
  ok(await q(()=>[...document.querySelectorAll('details[data-cr="g|prk"] details summary .tbn')].map(e=>e.textContent).join()==='Whole table,Alexios'),'perks grouped by recipient (whole table first)');
  ok(await q(()=>!document.querySelector('details.cri').open),'individual creations are closed by default');

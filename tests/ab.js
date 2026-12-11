@@ -16,7 +16,7 @@ await p.evaluate(()=>{document.querySelector('[data-cd="abil"]').scrollIntoView(
 await p.screenshot({path:`ab_combat_${W}.png`});
 // Perks tab via nav
 await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(150);
-await p.click('nav button:has-text("Perks")');await p.waitForTimeout(250);
+await p.click('nav button:has-text("Aptitude")');await p.waitForTimeout(200);await p.click('[data-sub="apt|pk"]');await p.waitForTimeout(250);
 ok(await p.$$eval('[data-sp]',x=>x.length)>=8,'Perks tab has ability buttons (in closed Repeatable)');
 ok(await p.evaluate(()=>!document.querySelector('details.pkc[data-pk="0"]').open),'Repeatable closed by default');
 await p.click('details.pkc[data-pk="0"] summary');await p.waitForTimeout(200);

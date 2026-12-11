@@ -110,7 +110,7 @@ await login(G,'tom','gmpassword1');
 ok(await G.evaluate(()=>S.role==='mj'),'GM logs in on a site with no sheets');
 ok(!/local test/i.test(await G.innerText('header'))&&!/local test/i.test(await G.title()),'header and title no longer say "local test"');
 const e0=errs;
-for(const t of ['table','quests','map','create','cre','pks','acc','log']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
+for(const t of ['table','quests','map','create','pks','acc']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
 ok(errs===e0,'every GM tab opens with zero sheets without errors');
 await G.click('[data-t="table"]');ok(/No player sheets yet/.test(await G.innerText('#app')),'Table tab explains there are no sheets yet');
 await G.click('[data-t="create"]');await G.fill('#cn','Test');await G.click('#cok');await G.waitForTimeout(200);
@@ -147,7 +147,7 @@ ok(errs===e0,'no page error during the whole block');
 
 // ---- session log archive through the real API (own key, never in the poll snapshot)
 const e1=errs;
-await G.click('[data-t="log"]');await G.waitForTimeout(700);
+await G.click('[data-t="acc"]');await G.click('[data-adm="log"]');await G.waitForTimeout(700);
 ok(/Previous sessions/.test(await G.innerText('#app')),'archive section loads from the server');
 await G.evaluate(async()=>{await save("first note","GM");await save("second note","GM")});await G.waitForTimeout(300);
 await G.fill('#sln','Test session');await G.click('#slnew');await G.click('#cy');await G.waitForTimeout(800);
@@ -156,7 +156,7 @@ ok(srv.db.get('klog').value.length===1,'live log restarted with a single entry')
 const snapA=await (await fetch(B+'/api/snapshot')).json();ok(!('klogarc' in snapA.data)&&!('klogarc' in snapA.revs),'archive never part of the poll snapshot');
 r=await fetch(B+'/api/store/klogarc');ok(r.status===200&&(await r.json()).value.length===1,'archive readable on request');
 r=await fetch(B+'/api/store/klogarcx');ok(r.status===404,'other keys still refused');
-await G.reload();await G.waitForTimeout(600);await login(G,'tom','gmpassword1');await G.click('[data-t="log"]');await G.waitForTimeout(800);
+await G.reload();await G.waitForTimeout(600);await login(G,'tom','gmpassword1');await G.click('[data-t="acc"]');await G.click('[data-adm="log"]');await G.waitForTimeout(800);
 ok(await G.evaluate(()=>S.arc&&S.arc.length===1&&S.arc[0].n==='Test session'&&/Previous sessions\s*1/.test(document.querySelector('details[data-lg="arc"]').innerText)),'archive survives a page reload');
 await G.evaluate(async()=>{S.log=[];await save();draw()});await G.waitForTimeout(300);
 ok(errs===e1,'no page error during the archive checks');

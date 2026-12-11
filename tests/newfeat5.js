@@ -12,13 +12,14 @@ const T=W+" ";
 await p.evaluate(async()=>{ACC.u.x={id:'p1',h:'hx',must:0,off:0};await saveAcc();S.role="mj";S.me="mj";S.user="tom";S.spy=null;S.ch.p1.name="Alexios";S.ch.p2.name="Brienne";S.ch.p3=JSON.parse(JSON.stringify(S.ch.p2));S.ch.p3.name="Chiron";S.tab="table";await save();draw()});
 const clk=sel=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error("no "+s);e.click()},sel);
 const val=(sel,v)=>p.evaluate(([s,v])=>{const e=document.querySelector(s);if(!e)throw new Error("no "+s);e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))},[sel,v]);
+const CR=k=>p.evaluate(k=>{uiGet("sub").crt=k;uiSet("sub");draw()},k);
 const GM=async tab=>{await p.evaluate(t=>{S.role="mj";S.me="mj";S.user="tom";S.spy=null;S.tab=t;draw();document.querySelectorAll('#app details').forEach(d=>d.open=true)},tab);await sl(200)};
 const PL=async(tab,me="p1")=>{await p.evaluate(([t,m])=>{S.role="player";S.me=m;S.user="x";S.spy=null;S.tab=t;draw();document.querySelectorAll('#app details').forEach(d=>d.open=true)},[tab,me]);await sl(200)};
 const logLast=()=>p.evaluate(()=>S.log[0]?S.log[0][2]:"");
 
 // ===== B1 create for several players
 await GM("create");
-ok(T+"Also-give-to rows exist for the four forms",await p.evaluate(()=>["pow","itm","fra","prk"].every(c=>document.querySelector(`[data-xrc="${c}"] [data-xr]`))));
+ok(T+"Also-give-to rows exist for the four forms",await (async()=>{let r=true;for(const [c,k] of [["pow","pow"],["itm","itm"],["fra","fra"],["prk","bls"]]){await CR(k);r=r&&await p.evaluate(c=>!!document.querySelector(`[data-xrc="${c}"] [data-xr]`),c)}await CR("pow");return r})());
 ok(T+"the chip of the selected player is hidden",await p.evaluate(()=>{const m=document.querySelector("#cp").value;return [...document.querySelectorAll('[data-xrc="pow"] [data-xr]')].every(e=>(e.dataset.xr.split("|")[1]===m)===(e.style.display==="none"))}));
 await val("#cp","p1");await clk('[data-xr="pow|p2"]');await clk('[data-xr="pow|p3"]');
 ok(T+"chips toggle on",await p.evaluate(()=>document.querySelector('[data-xr="pow|p2"]').classList.contains("on")&&xrList("pow").join()==="p2,p3"));
@@ -33,7 +34,7 @@ ok(T+"chips reset after creation",await p.evaluate(()=>xrList("pow").length===0&
 await val("#cp","p2");await val("#cn","Solo");await clk("#cok");await sl(250);
 ok(T+"single recipient log unchanged",(await logLast())==="created “Solo” → Brienne"&&await p.evaluate(()=>!S.ch.p1.ev.some(e=>e.n==="Solo")&&S.ch.p2.ev.some(e=>e.n==="Solo")));
 // item
-await val("#gp","p1");await clk('[data-xr="itm|p2"]');await val("#gn","Rope");await val("#gs","1");await clk("#gok");await sl(250);
+await CR("itm");await val("#gp","p1");await clk('[data-xr="itm|p2"]');await val("#gn","Rope");await val("#gs","1");await clk("#gok");await sl(250);
 ok(T+"item given to two players, flagged",await p.evaluate(()=>["p1","p2"].every(i=>S.ch[i].inv.some(x=>x.n==="Rope"&&x.nw===1&&x.g===1))&&!S.ch.p3.inv.some(x=>x.n==="Rope")));
 ok(T+"item log joined",(await logLast())==="item given: “Rope” → Alexios, Brienne",await logLast());
 await p.evaluate(()=>{S.ch.p2.inv.push({n:"Brick",s:1,g:1})});
@@ -45,11 +46,11 @@ await p.evaluate(async()=>{S.ch.p3.inv.length=0;S.ch.p3.inv.push({n:"Anvil",s:10
 await val("#gp","p3");await val("#gn","Pebble2");await clk("#gok");await sl(250);
 ok(T+"single over capacity keeps the old message",/Chiron is now over capacity \(11\/10\)/.test(await p.innerText("#toast")),await p.innerText("#toast"));
 // fragment
-await val("#fp","p1");await clk('[data-xr="fra|p3"]');await val("#fn","Ember");await val("#ft","Burns");await clk("#fok");await sl(250);
+await CR("fra");await val("#fp","p1");await clk('[data-xr="fra|p3"]');await val("#fn","Ember");await val("#ft","Burns");await clk("#fok");await sl(250);
 ok(T+"Fragment given to two players with independent level arrays",await p.evaluate(()=>{const a=S.ch.p1.fr.find(f=>f.n==="Ember"),c=S.ch.p3.fr.find(f=>f.n==="Ember");return a&&c&&a.nw===1&&c.nw===1&&a.lv!==c.lv&&a.e===0&&!S.ch.p2.fr.some(f=>f.n==="Ember")}));
 ok(T+"Fragment log joined",(await logLast())==="Fragment created: “Ember” → Alexios, Chiron",await logLast());
 // blessing
-await val("#gkt","p1");await clk('[data-xr="prk|p2"]');await val("#gkn","Luck");await clk("#gkok");await sl(300);
+await CR("bls");await val("#gkt","p1");await clk('[data-xr="prk|p2"]');await val("#gkn","Luck");await clk("#gkok");await sl(300);
 ok(T+"blessing: one per target with distinct ids and new flags",await p.evaluate(()=>{const g=S.cfg.gp.filter(x=>x.n==="Luck");return g.length===2&&g[0].id!==g[1].id&&g.map(x=>x.to).sort().join()==="p1,p2"&&g.every(x=>S.ch[x.to].nwb[x.id]===1)&&!Object.keys(S.ch.p3.nwb).length}));
 ok(T+"blessing log joined",/Blessing created: “Luck” → Alexios, Brienne/.test(await logLast()),await logLast());
 await val("#gkt","all");

@@ -11,17 +11,17 @@ await p.evaluate(async()=>{ACC.u.x={id:'p1',h:'x',must:0,off:0};await saveAcc()}
 const T=W+" ";
 await p.evaluate(async()=>{S.ch.p1.name="Alexios";S.ch.p2.name="Brienne";S.user="x";S.role="mj";S.me="mj";S.spy=null;S.tab="create";await save();draw()});await p.waitForTimeout(150);
 // ---- Create tab folds
-ok(T+"Create tab: 5 dropdowns, all closed by default",await p.$$eval('#app>details.cdd',x=>x.length)===5&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0);
-await p.click('summary:has-text("Create blessings")');await p.waitForTimeout(100);
-ok(T+"opening a dropdown is remembered",await p.evaluate(()=>JSON.parse(localStorage.getItem("kleos_ui_fd")||"{}").cr_bls===1));
+ok(T+"Create tab: six sub-tabs (one per type, then Creations), no dropdown wrappers",await p.$$eval('#app .subt button',x=>x.length)===6&&await p.$$eval('#app>details.cdd',x=>x.length)===0);
+await p.click('[data-sub="crt|bls"]');await p.waitForTimeout(100);
+ok(T+"choosing a sub-tab is remembered",await p.evaluate(()=>JSON.parse(localStorage.getItem("kleos_ui_sub")||"{}").crt==="bls"));
 // perk with frequency (whole table), perk without (p1 only)
 await p.fill('#gkn','Blessing of Athena');await p.fill('#gkd','Reroll one die.');await p.selectOption('#gkf','day');await p.fill('#gkm','2');await p.click('#gkok');await p.waitForTimeout(250);
 ok(T+"perk created with frequency per day x2",await p.evaluate(()=>S.cfg.gp[0].f==="day"&&S.cfg.gp[0].m===2&&S.cfg.gp[0].to==="all"));
-ok(T+"dropdown stays open after creating",await p.$eval('details[data-fold="cr_bls"]',d=>d.open));
+ok(T+"the sub-tab stays on Blessing after creating",await p.$eval('#app .subt .on',d=>d.textContent==="Blessing"));
 await p.fill('#gkn','Pact of Ares');await p.selectOption('#gkt','p1');await p.click('#gkok');await p.waitForTimeout(250);
 ok(T+"perk without frequency has no f/m",await p.evaluate(()=>S.cfg.gp[1].f===undefined&&S.cfg.gp[1].m===undefined));
 // items
-await p.click('summary:has-text("Create an item")');await p.fill('#gn','Aegis');await p.fill('#gd','A bronze shield.');await p.selectOption('#gf','combat');await p.fill('#gm','1');await p.selectOption('#gp','p1');await p.click('#gok');await p.waitForTimeout(250);
+await p.click('[data-sub="crt|itm"]');await p.fill('#gn','Aegis');await p.fill('#gd','A bronze shield.');await p.selectOption('#gf','combat');await p.fill('#gm','1');await p.selectOption('#gp','p1');await p.click('#gok');await p.waitForTimeout(250);
 await p.fill('#gn','Rope');await p.selectOption('#gp','p1');await p.click('#gok');await p.waitForTimeout(250);
 const inv=await p.evaluate(()=>S.ch.p1.inv.map(x=>[x.n,x.f||null,x.m||null,x.u===undefined?null:x.u]));
 ok(T+"item with frequency stored; item without has none",JSON.stringify(inv)==='[["Aegis","combat",1,0],["Rope",null,null,null]]',inv);
@@ -94,12 +94,12 @@ const s2=await p.$$eval('details[data-cd="perks"] details.cri>summary',x=>x.map(
 ok(T+"item without frequency leaves the Equipment list",JSON.stringify(s2)==='["Powers2","Blessings2"]',s2);
 // ---- removed sentences
 ok(T+"Endurance window: 'At 0…' sentence removed",!(await p.innerText('#app')).includes("At 0: a Wound is ticked"));
-await p.evaluate(()=>{S.tab="skills";draw()});await p.waitForTimeout(150);
+await p.evaluate(()=>{uiGet("sub").sh="id";uiSet("sub");S.tab="sheet";draw()});await p.waitForTimeout(150);
 ok(T+"origin: 'Chosen once…' removed",!(await p.innerText('#app')).includes("Chosen once")&&(await p.innerText('#app')).includes("Choose your Origin"));
 // ---- Sheet tab dropdowns
 await p.evaluate(()=>{S.tab="sheet";draw()});await p.waitForTimeout(150);
 const sh=await p.$$eval('#app>details.cdd>summary',x=>x.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('.nw').forEach(n=>n.remove());return c.textContent.replace(/\s+/g," ").trim()}));
-ok(T+"Sheet: every window is a dropdown (9, Quests included), all closed",sh.length===9&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0,sh);
+ok(T+"Sheet/Identity: Name, the four text windows and Account are dropdowns, all closed",JSON.stringify(sh)==='["Name","Story","Goals","Friendships and bonds","Appearance","Account · x"]'&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0,sh);
 await p.click('summary:has-text("Story")');await p.fill('textarea[data-f="bg.story"]','Born under a blue moon.');await p.press('textarea[data-f="bg.story"]','Tab');await p.waitForTimeout(250);
 ok(T+"Sheet: typing inside a dropdown saves",await p.evaluate(()=>S.ch.p1.bg.story)==="Born under a blue moon.");
 await p.evaluate(()=>draw());await p.waitForTimeout(100);

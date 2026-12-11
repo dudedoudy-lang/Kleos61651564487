@@ -27,7 +27,7 @@ ok(await p.evaluate(()=>document.querySelectorAll('.pip').length===0&&!!document
 await p.evaluate(()=>{S.ch.p1.pool.lvl=20;S.ch.p1.pool.cur=5;draw()});await p.waitForTimeout(150);
 ok(await p.evaluate(()=>document.querySelectorAll('.pip').length===20),tag+'pool 20: pips');
 // ---------- Fragment created with only Stage 4
-await p.evaluate(()=>{S.ch.p1.pool={lvl:6,cur:6};S.role="mj";S.me="mj";S.user="tom";S.spy=null;S.tab="create";draw()});await p.waitForTimeout(250);
+await p.evaluate(()=>{S.ch.p1.pool={lvl:6,cur:6};S.role="mj";S.me="mj";S.user="tom";S.spy=null;S.tab="create";uiGet("sub").crt="fra";uiSet("sub");draw()});await p.waitForTimeout(250);
 ok(await p.evaluate(()=>document.querySelectorAll('.fsx').length===4&&document.querySelectorAll('#fs0 option').length===4),tag+'Create form: 4 Stage checkboxes, 4 starting options');
 for(const n of [1,2,3])await p.uncheck('.fsx[value="'+n+'"]');
 ok(await p.evaluate(()=>[...document.querySelectorAll('#fs0 option')].map(o=>o.value).join()==='4'),tag+'starting Stage follows the checked Stages (only 4)');
@@ -41,11 +41,12 @@ for(const n of [4])await p.uncheck('.fsx[value="4"]');
 await p.fill('#fn','Nothing');await p.click('#fok');await p.waitForTimeout(250);
 ok(await p.evaluate(()=>!S.ch.p1.fr.some(f=>f.n==="Nothing"))&&/at least one Stage/.test(await p.innerText('#toast')),tag+'no Stage ticked: refused with a message');
 // two stages 2 & 3, start at 3
-await p.check('.fsx[value="2"]');await p.check('.fsx[value="3"]');await p.selectOption('#fs0','3');
-await p.fill('#fn','Mid');await p.fill('#ft','Stage three text');await p.click('#fok');await p.waitForTimeout(300);
+// one synchronous step: the 4-second refresh can redraw (and reset) the form between two Playwright calls
+await p.evaluate(()=>{document.querySelectorAll('.fsx').forEach(x=>{x.checked=x.value==="2"||x.value==="3";x.dispatchEvent(new Event('change',{bubbles:true}))});$('#fs0').value="3";$('#fn').value="Mid";$('#ft').value="Stage three text";$('#fok').click()});await p.waitForTimeout(300);
 const mid=await p.evaluate(()=>JSON.parse(JSON.stringify(S.ch.p1.fr.find(f=>f.n==="Mid"))));
 ok(mid&&mid.st.join()==='2,3'&&mid.s===3&&mid.u===3,tag+'Fragment with Stages 2+3 starting at 3');
 // power creation stays on page
+await p.evaluate(()=>{uiGet("sub").crt="pow";uiSet("sub");draw()});await p.waitForTimeout(200);
 await p.fill('#cn','Gale');await p.fill('#cd','Wind');await p.click('#cok');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>S.tab==='create'&&S.ch.p1.ev.some(e=>e.n==="Gale")&&$("#cn").value===""),tag+'power creation: still on the Create page');
 // ---------- GM editors
