@@ -16,7 +16,7 @@ async function fake(u,init){const url=new URL(u),h=new Headers(init.headers||{})
  if(h.get("apikey")!==SECRET)return new Response("bad key",{status:401});
  if(h.get("authorization"))return new Response("sb_secret must not be sent as Bearer",{status:400});
  const ok=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{"content-type":"application/json"}});
- if(m==="GET"){let r=rows();const kf=url.searchParams.get("key");if(kf&&kf.startsWith("eq."))r=r.filter(x=>x.key===kf.slice(3));const or=url.searchParams.get("or");if(or){const parts=or.replace(/^\(|\)$/g,"").split(",");r=r.filter(x=>parts.some(p=>match(p,x.key)))}
+ if(m==="GET"){let r=rows();const kf=url.searchParams.get("key");if(st.failGetKey&&(kf==="eq."+st.failGetKey||(url.searchParams.get("or")||"").includes("key.eq."+st.failGetKey)))return new Response("boom",{status:500});if(kf&&kf.startsWith("eq."))r=r.filter(x=>x.key===kf.slice(3));const or=url.searchParams.get("or");if(or){const parts=or.replace(/^\(|\)$/g,"").split(",");r=r.filter(x=>parts.some(p=>match(p,x.key)))}
   const lim=url.searchParams.get("limit");if(lim)r=r.slice(0,+lim);const sel=(url.searchParams.get("select")||"*").split(",");return ok(r.map(x=>Object.fromEntries(sel.map(k=>[k,x[k]]))))}
  if(m==="POST"){const body=JSON.parse(init.body);for(const r of body){if(r.value===null||r.value===undefined)return new Response("null",{status:400});db.set(r.key,{value:r.value,updated_at:r.updated_at})}return new Response(null,{status:201})}
  if(m==="DELETE"){const k=url.searchParams.get("key");const list=k.startsWith("eq.")?[k.slice(3)]:[...k.matchAll(/"([^"]+)"/g)].map(x=>x[1]);for(const x of list)db.delete(x);return new Response(null,{status:204})}

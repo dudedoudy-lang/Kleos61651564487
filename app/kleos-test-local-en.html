@@ -110,6 +110,8 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 /* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
 /* ===== 1 · STORAGE — store: window.storage, localStorage or the server API; table code; version-checked writes (merge3) ===== */
+/* Log size: the GM page moves the oldest entries beyond LOGMAX into the automatic archive once the log passes LOGTRIM; any device caps it at LOGHARD */
+const LOGMAX=250,LOGTRIM=300,LOGHARD=400;
 const store=(()=>{
  if(window.storage||!/^https?:$/.test(location.protocol))return{
   async get(k){try{if(window.storage)return JSON.parse((await window.storage.get(k,true)).value);return JSON.parse(localStorage.getItem("kleos_"+k))}catch(e){return null}},
@@ -141,7 +143,7 @@ const store=(()=>{
  const m3=(b,m,t)=>{if(same(m,b))return t;if(same(t,b)||same(m,t))return m;
   if(isO(m)&&isO(t)){const bb=isO(b)?b:{},r={};for(const k of new Set([...Object.keys(m),...Object.keys(t)])){const x=m3(bb[k],m[k],t[k]);if(x!==undefined)r[k]=x}return r}
   if(Array.isArray(m)&&Array.isArray(t))return mArr(Array.isArray(b)?b:[],m,t);return m};
- const merge3=(k,b,m,t)=>{let r=m3(b,m,t);if(k==="klog"&&Array.isArray(r)){if(r.every(x=>Array.isArray(x)&&typeof x[0]==="number"))r=r.slice().sort((x,y)=>y[0]-x[0]);r=r.slice(0,250)}return r};
+ const merge3=(k,b,m,t)=>{let r=m3(b,m,t);if(k==="klog"&&Array.isArray(r)){if(r.every(x=>Array.isArray(x)&&typeof x[0]==="number"))r=r.slice().sort((x,y)=>y[0]-x[0]);r=r.slice(0,LOGHARD)}return r};
  const putv=(k,val,base)=>af("/api/store/"+k,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(base?{value:val,base}:{value:val})});
  const casPut=async(k,v)=>{const b0=baseRaw[k]===undefined?undefined:JSON.parse(baseRaw[k]);let val=v,base=baseRev[k],merged=false,stale=null;
   for(let n=0;n<5;n++){const r=await putv(k,val,base);
@@ -334,7 +336,7 @@ const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,"GM"]);return}S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
 async function save(msg,who){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,who]);return}S.rev=(S.rev||0)+1;saving++;try{await save0(msg,who)}finally{saving--}}
 async function save0(msg,who){if(S.dead||!(await alive(true)))return;if(msg)S.log.unshift([Date.now(),S.spy?"GM":(who||S.ch[S.me]?.name||"GM"),S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg]);
- S.log=S.log.slice(0,250);await store.set("kch",S.ch);await store.set("klog",S.log)}
+ if(!(await logOverflow()))S.log=S.log.slice(0,LOGHARD);await store.set("kch",S.ch);await store.set("klog",S.log)}
 let snap=null,tt=null;
 const tnow=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 function toastU(l,i,eid){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;$("#un").onclick=()=>{$("#toast").innerHTML="";undoSpend(i,eid)};tt=setTimeout(()=>$("#toast").innerHTML="",7000)}
@@ -841,10 +843,25 @@ function arcHtml(){if(S.arcErr)return `<h2>Archive</h2><div class="card sm">Coul
  return `<h2>Archive</h2><details class="pkc" data-lg="arc" ${u.arc?"open":""}><summary class="tbs"><span class="tbn">Previous sessions</span><span class="pkn">${S.arc.length}</span></summary><div class="pkb" style="padding-top:10px">`+
  (S.arc.length?S.arc.map(s=>`<details class="cri" data-lg="${esc(s.id)}" ${u[s.id]?"open":""}><summary><span class="crn">${esc(sessLabel(s))}</span><span class="crt">${lgOn()?lgF(s.e).length+"/":""}${s.e.length} entr${s.e.length===1?"y":"ies"}</span></summary><div class="crb"><div class="sm" style="margin-bottom:6px">${s.t0?timeL(s.t0)+" → "+timeL(s.t1)+" · ":""}archived ${dayL(s.t1)} ${timeL(s.t1)}</div>${logRows(lgF(s.e))||`<p class="sm">${lgOn()?"No entry matches.":"Empty."}</p>`}<button class="alt" data-lgc="${esc(s.id)}" style="width:100%;margin-top:10px">Copy this session as text</button><button class="alt" data-lgd="${esc(s.id)}" style="width:100%;margin-top:10px">Delete this archived session</button></div></details>`).join(""):'<p class="sm">No archived sessions yet. Use “New session log” above.</p>')+`</div></details>`}
 function vLog(){const n=S.log.length,ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t0=ts.length?Math.min(...ts):0;
- $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one.</p><button class="alt" id="lgcp" style="width:100%;margin-top:10px" ${n?"":"disabled"}>Copy the log as text</button></div>`+
+ $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one. Beyond ${LOGTRIM} entries the oldest ones move on their own to the “Automatic archive” session below, so the log stays at ${LOGMAX}.</p><button class="alt" id="lgcp" style="width:100%;margin-top:10px" ${n?"":"disabled"}>Copy the log as text</button></div>`+
  `<div class="card"><div class="row"><input id="lgq" type="search" placeholder="Search the log…" value="${esc((S.lgf||{}).q||"")}" autocomplete="off">${lgOn()?'<button class="alt fix" id="lgx">Clear</button>':""}</div><div class="rtw" style="margin-top:8px"><button class="alt fix rtp fch ${((S.lgf||{}).pl||{}).GM?"on":""}" data-lgp="GM">GM</button>${Object.keys(S.ch).map(i=>`<button class="alt fix rtp fch ${((S.lgf||{}).pl||{})[i]?"on":""}" data-lgp="${i}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="sm" style="margin-top:6px">${lgOn()?lgF(S.log).length+" of "+n+" entr"+(n===1?"y":"ies")+" shown":"Tap a name to see only the entries that mention them."}</div></div>
  <div class="card lgc">${n?(lgF(S.log).length?logRows(lgF(S.log)):'<p class="sm" style="padding:8px 0">No entry matches.</p>'):'<p class="sm" style="padding:8px 0">No entries yet.</p>'}</div>`+arcHtml();
  if(!S.arcBusy&&!S.arcErr&&(S.arc===undefined||Date.now()-(S.arcT||0)>30000))loadArc()}
+let arcAutoBusy=0,arcAutoWait=0,arcFullWarned=0;
+/* GM page only: past LOGTRIM entries, the oldest ones (beyond LOGMAX) go into the automatic archive session at the head of the archive, then the live log is cut back to LOGMAX. Returns true when the log was cut. */
+async function logOverflow(){if(S.role!=="mj"||S.log.length<=LOGTRIM||arcAutoBusy||Date.now()<arcAutoWait)return false;
+ arcAutoBusy=1;try{let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){arcAutoWait=Date.now()+300000;return false}
+  if(!Array.isArray(arc)){arcAutoWait=Date.now()+300000;return false}
+  const over=S.log.slice(LOGMAX),head=arc[0]&&arc[0].auto&&Array.isArray(arc[0].e)?arc[0]:null,seen=new Set(head?head.e.map(x=>JSON.stringify(x)):[]),
+   merged=over.filter(x=>!seen.has(JSON.stringify(x))).concat(head?head.e:[]),ts=merged.map(x=>logEnt(x).ts).filter(Boolean),t1=Date.now(),
+   sess={id:head?head.id:"a"+t1.toString(36),auto:1,t0:ts.length?Math.min(...ts):t1,t1,n:"Automatic archive",e:merged},next=[sess,...(head?arc.slice(1):arc)];
+  if(JSON.stringify(next).length>900000){arcAutoWait=Date.now()+300000;if(!arcFullWarned){arcFullWarned=1;msg("The log archive is full: delete old sessions in the Log tab so older entries can be kept.")}return false}
+  S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}
+  if(okw===false){arcAutoWait=Date.now()+300000;return false}
+  S.arc=next;S.arcT=Date.now();S.arcErr=false;S.log=S.log.slice(0,LOGMAX);return true}finally{arcAutoBusy=0}}
+/* GM page, idle: the log may have grown past LOGTRIM from other devices' entries */
+function logIdle(){if(S.role!=="mj"||S.log.length<=LOGTRIM||S.ed||saving||window._pend||S.dead||arcAutoBusy||Date.now()<arcAutoWait)return;logTrim()}
+async function logTrim(){saving++;S.rev=(S.rev||0)+1;let cut=false;try{if(await logOverflow()){await store.set("klog",S.log);cut=true}}catch(e){}finally{saving--}if(cut&&S.tab==="log")draw()}
 async function newSession(name){let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
  const ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t1=Date.now(),sess={id:"s"+t1.toString(36),t0:ts.length?Math.min(...ts):t1,t1,n:name,e:S.log},next=[sess,...arc];
  if(JSON.stringify(next).length>900000)return msg("The archive is full. Delete old sessions first.");
@@ -1143,7 +1160,7 @@ async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)re
 async function refreshNow(){const b=$("#rf");if(!b||b.classList.contains("spin"))return;b.classList.add("spin");let r;try{r=await pull()}finally{b.classList.remove("spin")}
  if(r==="edit")return msg("Save or Cancel the open edit first.");if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();if(!r)return msg("Could not reach the server. Your screen was not changed.");
  const open=[...document.querySelectorAll("details")].map(d=>d.open),y=scrollY;draw();document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});scrollTo(0,y);if(!$("#un"))info("Up to date · "+tnow())}
-async function poll(){if(S.ed||!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
+async function poll(){logIdle();if(S.ed||!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
  if(S.sv==="off")svSet("saved");

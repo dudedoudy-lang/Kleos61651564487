@@ -37,7 +37,7 @@ const T=await A.evaluate(()=>{const M=store.merge3,out={};const J=x=>JSON.string
  out.mineSame=J(M('klog',[e(1,'a','e1')],[e(1,'a','e1')],[e(2,'B','t'),e(1,'a','e1')]));
  out.clear=J(M('klog',[e(2,'a','b'),e(1,'a','a')],[],[e(3,'B','c'),e(2,'a','b'),e(1,'a','a')]));
  const big=n=>Array.from({length:n},(_,i)=>e(1000-i,'x','l'+i));
- out.cap=M('klog',big(250),[e(2000,'A','new'),...big(250).slice(0,249)],[e(2001,'B','newer'),...big(250)]).length;
+ out.cap=M('klog',big(400),[e(2000,'A','new'),...big(400).slice(0,399)],[e(2001,'B','newer'),...big(400)]).length;
  out.dup=J(M('klog',[e(1,'a','same'),e(1,'a','same')],[e(1,'a','same'),e(1,'a','same'),e(1,'a','same')],[e(1,'a','same'),e(1,'a','same')]));
  out.props=J(M('kcfg',{a:1,b:2,c:3},{a:5,b:2,c:3},{a:1,b:9,c:3}));
  out.del=J(M('kcfg',{a:1,b:2,c:3},{a:1,c:3},{a:1,b:2}));
@@ -74,7 +74,7 @@ ok(T.logBoth==='[[3,"A","mine"],[2,"B","theirs"],[1,"a","e1"]]','merge: both sid
 ok(T.theirsSame==='[[3,"A","mine"],[1,"a","e1"]]','merge: server unchanged since → my version as is');
 ok(T.mineSame==='[[2,"B","t"],[1,"a","e1"]]','merge: I changed nothing → the server version');
 ok(T.clear==='[[3,"B","c"]]','merge: I cleared the log while somebody added a line → only the new line stays: '+T.clear);
-ok(T.cap===250,'merge: log capped at 250 ('+T.cap+')');
+ok(T.cap===400,'merge: log capped at the hard limit of 400 ('+T.cap+')');
 ok(T.dup==='[[1,"a","same"],[1,"a","same"],[1,"a","same"]]','merge: identical entries are counted, not collapsed');
 ok(T.props==='{"a":5,"b":9,"c":3}','merge: each property keeps whoever changed it: '+T.props);
 ok(T.del==='{"a":1}','merge: a property I deleted stays deleted, one deleted by the other side too: '+T.del);
