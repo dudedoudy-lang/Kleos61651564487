@@ -48,6 +48,7 @@ header,nav{transition:transform .25s ease}@media(max-width:799px){header.hid{tra
 .sdm{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-left:44px}.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:18px;padding:2px 4px 2px 12px;font-size:14px}.pill b{font-size:16px}.pill button{min-height:30px;padding:0 12px}
 .chip.pu{cursor:pointer;user-select:none}.chip.pu.used{opacity:.45;text-decoration:line-through}.chip.fq.used{opacity:1}.chip.fq.used{color:rgba(236,230,212,.45)}
 .chip{display:inline-block;margin:2px 4px 2px 0;font-size:13px;border:1px solid var(--gold);border-radius:12px;padding:2px 10px}
+.qo{display:flex;gap:6px;align-items:center;margin-top:6px}.qo input{flex:1;min-width:0}button.qst{width:38px;min-width:38px;min-height:38px;padding:0;flex:none}button.qst.on{border-color:var(--blood)}.qdim{opacity:.55}.qsym{flex:none;width:22px;text-align:center}
 .chk{width:30px;height:30px;border:2px solid var(--gold);border-radius:5px;background:none;min-height:30px;padding:0;color:var(--gold)}.chk.on{background:var(--gold);color:#1b1409}
 @media(min-width:800px){nav{left:50%;right:auto;width:760px;transform:translateX(-50%)}}
 nav button{font-size:13px;flex:1 0 auto;min-width:0;padding:0 20px;white-space:nowrap}@media(max-width:350px){nav button{font-size:12px;padding:0 16px}button{padding:0 8px}}
@@ -104,7 +105,7 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 <header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
 <main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
-/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 windows, pills and event binding · 13 sync and start-up */
+/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 quests · 13 windows, pills and event binding · 14 sync and start-up */
 "use strict";
 /* Data layer: will be replaced by Supabase at deployment */
 /* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
@@ -117,7 +118,7 @@ const store=(()=>{
   async get(k){try{if(window.storage)return JSON.parse((await window.storage.get(k,true)).value);return JSON.parse(localStorage.getItem("kleos_"+k))}catch(e){return null}},
   async set(k,v){try{if(window.storage)await window.storage.set(k,JSON.stringify(v),true);else localStorage.setItem("kleos_"+k,JSON.stringify(v));return true}catch(e){console.error(e);return false}},
   adopt(){},fresh(){}};
- const KEYS=["kch","klog","kbal","kacc","kcfg"],revs={},raw={},pend={};let last={},snapP=null,snapT=0,hold=0;
+ const KEYS=["kch","klog","kbal","kacc","kcfg","kq"],revs={},raw={},pend={};let last={},snapP=null,snapT=0,hold=0;
  const bad=r=>{const e=new Error("HTTP "+r.status);e.status=r.status;if(r.status===429)hold=Date.now()+30000;return e};
  /* table code: stored once per device, sent with every request; the Worker answers 401 {gate:true} when it is missing or wrong */
  let gcode="",gwait=null,gon=false,gi=null,git=0;try{gcode=(localStorage.getItem("kleos-gate")||"").trim()}catch(e){}
@@ -159,7 +160,7 @@ const store=(()=>{
    for(const k of KEYS){if(j.revs[k]===undefined){delete revs[k];delete raw[k]}else{revs[k]=j.revs[k];if(j.data[k]!==undefined)raw[k]=JSON.stringify(j.data[k])}}})();
   snapP.catch(()=>{snapT=0;snapP=null});return snapP};
  return{
-  async get(k){if(k==="klogarc"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/klogarc",{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
+  async get(k){if(k==="klogarc"||k==="kqm"){if(Date.now()<hold)throw Object.assign(new Error("HTTP 429"),{status:429});const r=await af("/api/store/"+k,{cache:"no-store"});if(!r.ok)throw bad(r);return (await r.json()).value}
    await snap();if(CAS.includes(k)){gotRev[k]=revs[k];gotRaw[k]=raw[k];if(!(k in baseRev)){baseRev[k]=gotRev[k];baseRaw[k]=gotRaw[k]}}
    if(raw[k]===undefined){if(k==="kch")pend.kch={};else delete pend[k];return null}
    if(k==="kch")pend.kch=Object.fromEntries(Object.entries(JSON.parse(raw.kch)).map(([i,v])=>[i,canon(v)]));
@@ -315,8 +316,8 @@ const CASH_MAX=1e12;
 const cashTx=n=>{n=Math.max(0,Math.floor(+n)||0);const t=Math.floor(n/1e4),m=Math.floor(n%1e4/100),d=n%100,p=[];if(t)p.push(t+" talent"+(t>1?"s":""));if(m)p.push(m+" mina"+(m>1?"s":""));if(d||!p.length)p.push(d+" drachma"+(d===1?"":"s"));return p.join(" · ")};
 const newChar=n=>({name:n,hp:K.hp0,max:K.hp0,temp:0,arm:0,dur:0,w:[0,0,0],wsk:["Strength","Strength","Strength"],
  sk:{Strength:1,Constitution:1,Agility:1,Aura:1,Knowledge:1,Instinct:1,Style:3,Talent:3},bon:{},sp:"",fr:[],fs:2,inv:[],eq:{r:null,l:null,a:null},pool:{lvl:2,cur:2},sub:{},
- st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:3},()=>({l:"",v:""})),tot:0,spent:0,dl:0,sd:0,pu:{},av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[],led:[],cash:0,gu:{}});
-function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];while(c.spf.length>3&&!c.spf[c.spf.length-1].l&&!c.spf[c.spf.length-1].v)c.spf.pop();c.av=c.av.filter(id=>AV.some(a=>a[0]===id));fixArm(c);c.eq=fixEq(c.eq);c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>{f=Object.assign({o:"recognition",e:0},f);f.s=Math.floor(+f.s)||1;const lv=Array.isArray(f.lv)?f.lv.slice(0,4).map(x=>String(x||"")):[String(f.t||"")];while(lv.length<4)lv.push("");f.lv=lv;delete f.t;return fixF(f)});c.cash=Math.max(0,Math.min(CASH_MAX,Math.floor(+c.cash)||0));c.gu=(c.gu&&typeof c.gu==="object"&&!Array.isArray(c.gu))?c.gu:{};c.nwb=(c.nwb&&typeof c.nwb==="object"&&!Array.isArray(c.nwb))?c.nwb:{};[...c.inv,...Object.values(c.eq)].forEach(x=>{if(!x)return;if(x.f&&x.f!=="none"&&FREQ[x.f]){x.m=Math.max(1,Math.min(10,Math.floor(+x.m)||1));x.u=Math.max(0,Math.min(x.m,Math.floor(+x.u)||0))}else{delete x.f;delete x.m;delete x.u}});c.fs=Math.min(10,Math.max(0,Number.isFinite(+c.fs)?Math.floor(+c.fs):2));c.pool.lvl=Math.min(50,Math.max(1,Math.floor(+c.pool.lvl)||2));c.pool.cur=Math.min(c.pool.lvl,Math.max(0,Math.floor(+c.pool.cur)||0));let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>c.fs)f.e=0});return c}
+ st:{t:"Sword",n:1,d:6},xs:[],pm:{},rep:{endurance:0,pool:0},origin:{o:"",d:"",l:0},spf:Array.from({length:3},()=>({l:"",v:""})),tot:0,spent:0,dl:0,sd:0,pu:{},av:[],ev:[],bg:{story:"",goals:"",bonds:"",looks:"",notes:""},hist:[],led:[],cash:0,gu:{},qn:{},pq:[]});
+function norm(c){const d=newChar(c.name||"?");for(const k in d)if(c[k]===undefined)c[k]=d[k];while(c.spf.length>3&&!c.spf[c.spf.length-1].l&&!c.spf[c.spf.length-1].v)c.spf.pop();c.av=c.av.filter(id=>AV.some(a=>a[0]===id));fixArm(c);c.eq=fixEq(c.eq);c.inv=c.inv.map(x=>Object.assign({d:""},x));c.xs.forEach((_,i)=>{if(c.sk["Style "+(i+2)]===undefined)c.sk["Style "+(i+2)]=3});c.fr=c.fr.filter(f=>f.n).map(f=>{f=Object.assign({o:"recognition",e:0},f);f.s=Math.floor(+f.s)||1;const lv=Array.isArray(f.lv)?f.lv.slice(0,4).map(x=>String(x||"")):[String(f.t||"")];while(lv.length<4)lv.push("");f.lv=lv;delete f.t;return fixF(f)});c.cash=Math.max(0,Math.min(CASH_MAX,Math.floor(+c.cash)||0));c.gu=(c.gu&&typeof c.gu==="object"&&!Array.isArray(c.gu))?c.gu:{};c.nwb=(c.nwb&&typeof c.nwb==="object"&&!Array.isArray(c.nwb))?c.nwb:{};c.qn=qNotes(c.qn);c.pq=(Array.isArray(c.pq)?c.pq:[]).slice(0,QL.pq).map(qPq);[...c.inv,...Object.values(c.eq)].forEach(x=>{if(!x)return;if(x.f&&x.f!=="none"&&FREQ[x.f]){x.m=Math.max(1,Math.min(10,Math.floor(+x.m)||1));x.u=Math.max(0,Math.min(x.m,Math.floor(+x.u)||0))}else{delete x.f;delete x.m;delete x.u}});c.fs=Math.min(10,Math.max(0,Number.isFinite(+c.fs)?Math.floor(+c.fs):2));c.pool.lvl=Math.min(50,Math.max(1,Math.floor(+c.pool.lvl)||2));c.pool.cur=Math.min(c.pool.lvl,Math.max(0,Math.floor(+c.pool.cur)||0));let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>c.fs)f.e=0});return c}
 const mal=(c,k)=>c.w.reduce((a,x,i)=>a+(x&&c.wsk[i]===k?i+1:0),0);
 const eff=(c,k)=>Math.max(0,c.sk[k]-mal(c,k)-(c.pm[k]||0)+(c.bon[k]||0));
 const bal=c=>c.tot-c.spent;
@@ -330,7 +331,7 @@ let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend
 const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const cf0=(await store.get("kcfg"))||{spend:0};syncAV(cf0);const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
- for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.cfg=cf0;store.adopt("kch",ch)}
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.qp=qNorm(await store.get("kq"));S.cfg=cf0;store.adopt("kch",ch)}
 let saving=0;
 const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
 async function saveGP(msg){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,"GM"]);return}S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
@@ -430,7 +431,7 @@ function tcFill(){const b=$("#tcb");if(!b)return;
   const t=$("#tcs");if(t)t.onclick=()=>{tcShow=!tcShow;tcFill()}})}
 let bkP=null,bkT=0;
 /* a server copy (rows) becomes the same file "Export backup" makes, so "Import a backup…" accepts it */
-const bkConv=snap=>{const d={kch:{},klog:null,kbal:null,kacc:null,kcfg:null,klogarc:null};for(const r of snap.rows||[]){if(r.key.startsWith("kch/"))d.kch[r.key.slice(4)]=r.value;else if(r.key!=="kch"&&r.key in d)d[r.key]=r.value}return{app:"kleos",format:1,exported:snap.at,data:d}};
+const bkConv=snap=>{const d={kch:{},klog:null,kbal:null,kacc:null,kcfg:null,klogarc:null,kq:null,kqm:null};for(const r of snap.rows||[]){if(r.key.startsWith("kch/"))d.kch[r.key.slice(4)]=r.value;else if(r.key!=="kch"&&r.key in d)d[r.key]=r.value}return{app:"kleos",format:1,exported:snap.at,data:d}};
 const bkLoad=force=>{if(!force&&bkP&&Date.now()-bkT<30000)return bkP;bkT=Date.now();
  bkP=store.af("/api/backups",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);bkP.then(j=>{if(!j)bkP=null});return bkP};
 function bkFill(force){if(!$("#bkb"))return;
@@ -464,7 +465,7 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
   const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
 /* ===== 6 · NAVIGATION AND DRAWING — nav, draw ===== */
-function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"]];
+function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["quests","Quests"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"]];
  const nn=nwCounts();e0.innerHTML=t.map(x=>{const nc=nn[x[0]];return `<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}${nc?`<b class="nwc">${nc}</b>`:""}</button>`}).join("")
  on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="back"){S.spy=null;S.me="mj";S.tab="table";window.scrollTo(0,0);return draw()}if(b.dataset.t==="out"){S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;return draw()}S.tab=b.dataset.t;draw()});
  e0.scrollLeft=old;
@@ -472,7 +473,7 @@ function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ 
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
 function draw(){if(S.ed&&(!S.me||S.ed.tab!==S.tab||S.ed.spy!==S.spy))edCancel(true);$("#exit").style.display=S.me?"inline-block":"none";$("#rf").style.display=S.me&&!S.force?"inline-block":"none";$("#rf").onclick=refreshNow;$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
- ({pks:vPerksGM,rules:vRulesGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,gmt:vGmTools})[S.tab]();
+ ({pks:vPerksGM,rules:vRulesGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,quests:vQuests,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb" style="border-left:6px solid ${pcol(S.spy)[0]}"><span>Live sheet · ${pdot(S.spy)}<b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const avRep=id=>{const a=AV.find(x=>x[0]===id);return !!a&&a[2]===0};
 const pcl=(m,u)=>m?` <span class="tag">${Math.max(0,m-Math.min(u||0,m))}/${m}</span>`:"";
@@ -716,7 +717,7 @@ const crTxt=x=>{const pn=x.pid==="all"?"whole table":(S.ch[x.pid]?S.ch[x.pid].na
 const lgOn=()=>{const f=S.lgf||{};return !!((f.q||"").trim()||Object.values(f.pl||{}).some(Boolean))};
 const lgMatch=x=>{const f=S.lgf||{},e=logEnt(x),q=(f.q||"").trim().toLowerCase();if(q&&!(e.who+" "+e.msg).toLowerCase().includes(q))return false;const sel=Object.keys(f.pl||{}).filter(k=>f.pl[k]);if(!sel.length)return true;return sel.some(k=>{if(k==="GM")return e.who==="GM";const n=S.ch[k]&&S.ch[k].name;return !!n&&(e.who===n||e.msg.includes(n))})};
 const lgF=arr=>lgOn()?arr.filter(lgMatch):arr;
-const BK_KEYS=["kch","klog","kbal","kacc","kcfg","klogarc"];let bkBusy=0;
+const BK_KEYS=["kch","klog","kbal","kacc","kcfg","klogarc","kq","kqm"];let bkBusy=0;
 /* ===== 10 · BACKUP, EXPORT AND IMPORT — bkExport, bkParse, bkAsk, bkApply, automatic copies ===== */
 const bkStamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())};
 async function bkRead(){store.fresh&&store.fresh();const d={};for(const k of BK_KEYS){let v;try{v=await store.get(k)}catch(e){throw new Error("Could not read “"+k+"” from the server.")}d[k]=v===undefined?null:v}return d}
@@ -737,9 +738,10 @@ function bkParse(txt){let o;try{o=JSON.parse(txt)}catch(e){throw new Error("This
  if(d.kacc!=null&&!isO(d.kacc))throw new Error("The accounts in this file are damaged.");
  if(d.kcfg!=null&&!isO(d.kcfg))throw new Error("The settings in this file are damaged.");
  if(d.kbal!=null&&!isO(d.kbal))throw new Error("The Balance in this file is damaged.");
+ if((d.kq!=null&&!isO(d.kq))||(d.kqm!=null&&!isO(d.kqm)))throw new Error("The quests in this file are damaged.");
  return o}
 function bkAsk(o){const d=o.data,ids=Object.keys(d.kch),m=$("#modal"),when=isNaN(new Date(o.exported))?"at an unknown date":new Date(o.exported).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
- m.innerHTML=`<div class="card"><b>Import a backup</b><p class="sm" style="margin-top:8px">Exported ${esc(when)}<br>${ids.length} sheet${ids.length===1?"":"s"}: ${ids.map(i=>esc(d.kch[i].name||i)).join(", ")||"none"}<br>${(d.klog||[]).length} log entries · ${(d.klogarc||[]).length} archived session${(d.klogarc||[]).length===1?"":"s"} · ${Object.keys(d.kacc||{}).length} account${Object.keys(d.kacc||{}).length===1?"":"s"}</p>
+ m.innerHTML=`<div class="card"><b>Import a backup</b><p class="sm" style="margin-top:8px">Exported ${esc(when)}<br>${ids.length} sheet${ids.length===1?"":"s"}: ${ids.map(i=>esc(d.kch[i].name||i)).join(", ")||"none"}<br>${(d.klog||[]).length} log entries · ${(d.klogarc||[]).length} archived session${(d.klogarc||[]).length===1?"":"s"} · ${Object.keys(d.kacc||{}).length} account${Object.keys(d.kacc||{}).length===1?"":"s"} · ${((d.kqm||d.kq||{}).q||[]).length} quest${((d.kqm||d.kq||{}).q||[]).length===1?"":"s"}</p>
  <div style="display:grid;gap:10px;margin-top:12px">
  <label class="fix"><input type="radio" name="bks" value="all" checked style="width:auto"> <span><b>Everything</b>: replaces all online data. Your GM account stays as it is now.</span></label>
  <label class="fix"><input type="radio" name="bks" value="sheets" style="width:auto"> <span><b>Sheets only</b>: the sheets in the file replace those with the same ID, the others stay.</span></label>
@@ -768,11 +770,13 @@ async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edi
    if(d.klog!=null)await put("klog",d.klog);
    if(d.kbal!=null)await put("kbal",d.kbal);
    if(d.kacc!=null){const cur=(await store.get("kacc"))||{},acc={};for(const u in d.kacc)if(d.kacc[u]&&d.kacc[u].id!=="mj")acc[u]=d.kacc[u];for(const u in cur)if(cur[u]&&cur[u].id==="mj")acc[u]=cur[u];await put("kacc",acc)}
+   if(d.kqm!=null)await put("kqm",d.kqm);
+   if(d.kq!=null)await put("kq",d.kq);
    if(d.kcfg!=null)await put("kcfg",d.kcfg)}
   if(sc==="cfg")await put("kcfg",d.kcfg);
   if(nextCh)await put("kch",nextCh)
  }catch(e){return msg((e&&e.message)||"Import failed.")}finally{S.pulling=0;saving--}
- S.arc=undefined;const r=await pull();if(r!==true){draw();return msg("Imported, but this screen could not reload. Use “Reload from server” before changing anything.")}
+ S.arc=undefined;S.qm=undefined;const r=await pull();if(r!==true){draw();return msg("Imported, but this screen could not reload. Use “Reload from server” before changing anything.")}
  await save("backup restored: "+label+" (exported "+(isNaN(new Date(o.exported))?"?":dayL(new Date(o.exported).getTime())+" "+timeL(new Date(o.exported).getTime()))+")","GM");draw();info("Backup restored: "+label)}
 const rtOn=i=>!(S.rtSel&&S.rtSel[i]===false),rtIds=()=>Object.keys(S.ch).filter(rtOn);
 const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`};
@@ -910,7 +914,90 @@ function vCre(){const all0=crAll(),q=(S.crq||"").trim().toLowerCase(),all=q?all0
  <div class="row" style="margin-top:8px"><button class="${v==="cat"?"":"alt"}" data-crv="cat">By category</button><button class="${v==="pl"?"":"alt"}" data-crv="pl">By player</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-crall="0">Collapse all</button><button class="alt" data-crall="1">Expand all</button></div></div>`+
  (all.length?list:q?`<div class="card sm">No creation matches “${esc(S.crq.trim())}”.</div>`:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, blessings, Fragments or items.</div>')}
-/* ===== 12 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
+/* ===== 12 · QUESTS — kq (published to the players, polled) and kqm (GM master, with the hidden parts, read on request); a player's notes and own quests live on the sheet (qn, pq) ===== */
+const QCATS0=[{id:"main",n:"Main"},{id:"side",n:"Side"},{id:"opt",n:"Optional"},{id:"pers",n:"Personal"}];
+const QL={n:120,d:2000,r:300,note:2000,cat:40,q:100,s:30,o:30,cats:20,pq:60,notes:300};
+const qid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const qs=(v,m)=>String(v==null?"":v).slice(0,m);
+const qst=v=>v===1||v===2?v:0;
+const qOb=o=>({id:qs(o&&o.id,24)||qid(),n:qs(o&&o.n,QL.n),st:qst(o&&o.st),h:o&&o.h?1:0});
+const qSb=o=>({id:qs(o&&o.id,24)||qid(),n:qs(o&&o.n,QL.n),d:qs(o&&o.d,QL.d),r:qs(o&&o.r,QL.r),st:qst(o&&o.st),h:o&&o.h?1:0,o:(Array.isArray(o&&o.o)?o.o:[]).slice(0,QL.o).map(qOb)});
+const qQs=o=>{const to=Array.isArray(o&&o.to)?o.to.filter(x=>typeof x==="string").slice(0,40).map(x=>x.slice(0,40)):[];return{id:qs(o&&o.id,24)||qid(),n:qs(o&&o.n,QL.n),d:qs(o&&o.d,QL.d),r:qs(o&&o.r,QL.r),c:qs(o&&o.c,24),st:qst(o&&o.st),h:o&&o.h?1:0,to:to.length?to:"all",o:(Array.isArray(o&&o.o)?o.o:[]).slice(0,QL.s).map(qSb)}};
+const qPq=o=>{const q=qQs(o);return{id:q.id,n:q.n,d:q.d,r:q.r,st:q.st,o:q.o.map(s=>({id:s.id,n:s.n,d:s.d,r:s.r,st:s.st,o:s.o.map(x=>({id:x.id,n:x.n,st:x.st}))}))}};
+const qNorm=t=>{const cats=Array.isArray(t&&t.cats)&&t.cats.length?t.cats.slice(0,QL.cats).map(c=>({id:qs(c&&c.id,24)||qid(),n:qs(c&&c.n,QL.cat)||"Quests"})):QCATS0.map(c=>({...c}));return{v:1,cats,q:(Array.isArray(t&&t.q)?t.q:[]).slice(0,QL.q).map(qQs)}};
+const qNotes=o=>Object.fromEntries(Object.entries(o&&typeof o==="object"&&!Array.isArray(o)?o:{}).slice(0,QL.notes).map(([k,v])=>[qs(k,60),qs(v,QL.note)]).filter(x=>x[1]));
+const qPub=t=>{const keep=a=>a.filter(x=>!x.h);return{v:1,cats:t.cats.map(c=>({id:c.id,n:c.n})),q:keep(t.q).map(q=>({id:q.id,n:q.n,d:q.d,r:q.r,c:q.c,st:q.st,h:0,to:q.to,o:keep(q.o).map(s=>({id:s.id,n:s.n,d:s.d,r:s.r,st:s.st,h:0,o:keep(s.o).map(o=>({id:o.id,n:o.n,st:o.st,h:0}))}))}))}};
+const qCatOf=(t,q)=>t.cats.some(c=>c.id===q.c)?q.c:t.cats[0].id;
+const qCount=l=>l.length?[l.filter(x=>x.st===1).length,l.length]:null;
+const qSym=["○","✔","✖"],qSymL=["Active","Done","Failed"];
+const qTx=s=>esc(s).replace(/\n/g,"<br>");
+const qRoot=ctx=>ctx==="m"?(S.qm?S.qm.q:null):(S.ch[S.me]?S.ch[S.me].pq:null);
+function qFind(ctx,path){const ids=String(path||"").split("/").filter(Boolean);let list=qRoot(ctx),node=null,par=null;for(const id of ids){if(!list)return null;const i=list.findIndex(x=>x.id===id);if(i<0)return null;par=list;node=list[i];list=node.o}return node?{node,par,i:par.indexOf(node)}:null}
+const qRedraw=()=>{const y=scrollY;draw();scrollTo(0,y)};
+async function qSaveM(){const pub=qPub(S.qm);S.rev=(S.rev||0)+1;saving++;try{if(await store.set("kqm",S.qm)===false)return false;if(await store.set("kq",pub)===false)return false;S.qp=qNorm(pub);return true}finally{saving--}}
+const qCommit=ctx=>ctx==="m"?qSaveM():save();
+async function qLoadM(){if(S.qmBusy)return;S.qmBusy=1;let t=null,bad=false;try{t=await store.get("kqm")}catch(e){bad=true}S.qmBusy=0;
+ if(bad){S.qmErr=1;if(S.tab==="quests")draw();return}
+ S.qmErr=0;S.qm=qNorm(t);
+ if(t&&JSON.stringify(qPub(S.qm))!==JSON.stringify(qPub(S.qp)))await qSaveM();
+ if(S.tab==="quests"&&S.role==="mj"&&!S.spy)draw()}
+const qOpen=k=>{uiGet("fd")[k]=1;uiSet("fd")};
+/* one control row for a quest, sub-quest or objective */
+const qSt=(ctx,p,st)=>`<button class="alt fix qst" data-qx="${ctx}|st|${p}" title="Status: ${qSymL[st]} (tap to change)" aria-label="Status: ${qSymL[st]}">${qSym[st]}</button>`;
+const qHide=(p,h)=>`<button class="alt fix qst ${h?"on":""}" data-qx="m|hid|${p}" title="${h?"Hidden from the players: tap to reveal":"Visible to the players: tap to hide"}" aria-label="${h?"Reveal":"Hide"}" aria-pressed="${!!h}">${h?"🙈":"👁"}</button>`;
+const qMv=(ctx,p)=>`<button class="alt fix qst" data-qx="${ctx}|up|${p}" aria-label="Move up">▲</button><button class="alt fix qst" data-qx="${ctx}|dn|${p}" aria-label="Move down">▼</button>`;
+const qDel=(ctx,p)=>`<button class="alt fix qst" data-qx="${ctx}|del|${p}" aria-label="Delete">✕</button>`;
+const qObjRows=(ctx,p,list)=>list.map(o=>`<div class="qo ${o.h?"qdim":""}">${qSt(ctx,p+"/"+o.id,o.st)}<input data-qf="${ctx}|n|${p}/${o.id}" value="${esc(o.n)}" maxlength="${QL.n}" aria-label="Objective">${ctx==="m"?qHide(p+"/"+o.id,o.h):""}${qDel(ctx,p+"/"+o.id)}</div>`).join("")+(list.length<QL.o?`<button class="alt" data-qx="${ctx}|addo|${p}" style="width:100%;margin-top:6px">＋ Objective</button>`:"");
+const qTags=(x,ctx,n)=>(ctx==="m"&&x.h?'<span class="tag m">hidden</span> ':"")+`<span class="tag">${qSym[x.st]}${n===undefined?"":" "+qSymL[x.st]}</span>`+(qCount(x.o)?` <span class="tag">${qCount(x.o)[0]}/${qCount(x.o)[1]}</span>`:"");
+const qSubEd=(ctx,q)=>q.o.map(s=>{const p=q.id+"/"+s.id;return cri("qs_"+q.id+"_"+s.id,s.n,qTags(s,ctx),
+ `<div class="qo ${s.h?"qdim":""}">${qSt(ctx,p,s.st)}<input data-qf="${ctx}|n|${p}" value="${esc(s.n)}" maxlength="${QL.n}" aria-label="Sub-quest title">${ctx==="m"?qHide(p,s.h):""}${qMv(ctx,p)}${qDel(ctx,p)}</div>
+ <textarea data-qf="${ctx}|d|${p}" rows="2" maxlength="${QL.d}" placeholder="Description" aria-label="Sub-quest description" style="margin-top:6px">${esc(s.d)}</textarea>
+ <input data-qf="${ctx}|r|${p}" value="${esc(s.r)}" maxlength="${QL.r}" placeholder="Reward (free text)" aria-label="Sub-quest reward" style="margin-top:6px">
+ <div class="sm" style="margin-top:8px">Objectives</div>${qObjRows(ctx,p,s.o)}`)}).join("")+(q.o.length<QL.s?`<button class="alt" data-qx="${ctx}|adds|${q.id}" style="width:100%;margin-top:8px">＋ Sub-quest</button>`:"");
+const qChips=(q)=>`<div class="sm" style="margin-top:8px">Assigned to</div><div class="rtw" style="margin-top:4px"><button class="alt fix rtp ${q.to==="all"?"on":""}" data-qx="m|to|${q.id}|*" aria-pressed="${q.to==="all"}">All players</button>${Object.keys(S.ch).map(i=>{const on=q.to!=="all"&&q.to.includes(i);return `<button class="alt fix rtp ${on?"on":""}" data-qx="m|to|${q.id}|${i}" aria-pressed="${on}">${pdot(i)}${esc(S.ch[i].name)}</button>`}).join("")}</div>`;
+function qCardEd(ctx,q){const T=S.qm,asg=ctx==="m"?(q.to==="all"?"all":q.to.map(i=>S.ch[i]?S.ch[i].name:"?").join(", ")):"";
+ return cri("qq_"+q.id,q.n,qTags(q,ctx,1)+(ctx==="m"?` <span class="tag">${esc(asg)}</span>`:""),
+ `<div class="qo ${q.h?"qdim":""}">${qSt(ctx,q.id,q.st)}<input data-qf="${ctx}|n|${q.id}" value="${esc(q.n)}" maxlength="${QL.n}" aria-label="Quest title">${ctx==="m"?qHide(q.id,q.h):""}${qMv(ctx,q.id)}${qDel(ctx,q.id)}</div>
+ <textarea data-qf="${ctx}|d|${q.id}" rows="3" maxlength="${QL.d}" placeholder="Description" aria-label="Quest description" style="margin-top:6px">${esc(q.d)}</textarea>
+ <input data-qf="${ctx}|r|${q.id}" value="${esc(q.r)}" maxlength="${QL.r}" placeholder="Reward (free text)" aria-label="Quest reward" style="margin-top:6px">
+ ${ctx==="m"?`<div class="sm" style="margin-top:8px">Category</div><select data-qf="m|c|${q.id}" aria-label="Category">${T.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===qCatOf(T,q)?"selected":""}>${esc(c.n)}</option>`).join("")}</select>${qChips(q)}`:""}
+ <div class="sm" style="margin-top:10px"><b>Sub-quests</b></div>${qSubEd(ctx,q)}`)}
+function vQuestsGM(){
+ if(!S.qm){$("#app").innerHTML=`<h2>Quests</h2><div class="card sm">${S.qmErr?'Could not load the quests. <button class="alt" id="qret" style="margin-top:8px;width:100%">Retry</button>':"Loading…"}</div>`;if(S.qmErr){$("#qret").onclick=()=>{S.qmErr=0;qLoadM();draw()}}else qLoadM();return}
+ const T=S.qm;
+ $("#app").innerHTML=`<h2>Quests</h2><div class="card sm">Create quests, give them sub-quests and objectives, and assign them to everyone or to some players. Tap ○ to change a status (○ active, ✔ done, ✖ failed). A hidden quest (🙈) is not sent to the players until you reveal it (👁). Players cannot change what you write: they add their own private notes and their own quests. Open a player’s live sheet to read them.</div>`+
+ T.cats.map(c=>{const items=T.q.filter(q=>qCatOf(T,q)===c.id);return fh("qc_"+c.id,esc(c.n),items.length,1)+(items.map(q=>qCardEd("m",q)).join("")||'<div class="card sm">No quest here yet.</div>')+(T.q.length<QL.q?`<button class="alt" data-qx="m|addq|${esc(c.id)}" style="width:100%;margin-top:8px">＋ New quest</button>`:"")+"</details>"}).join("")+
+ fh("qcm","Categories",T.cats.length)+`<div class="card"><p class="sm">Rename a category, or add your own. A category can be deleted once it holds no quest.</p>${T.cats.map(c=>`<div class="qo"><input data-qcn="${esc(c.id)}" value="${esc(c.n)}" maxlength="${QL.cat}" aria-label="Category name"><button class="alt fix qst" data-qcd="${esc(c.id)}" aria-label="Delete category">✕</button></div>`).join("")}${T.cats.length<QL.cats?`<div class="qo"><input id="qcnew" placeholder="New category" maxlength="${QL.cat}" aria-label="New category"><button class="fix" id="qcadd">Add</button></div>`:""}</div></details>`}
+function qCardV(q,c){const sub=q.o.map(s=>cri("qs_"+q.id+"_"+s.id,s.n,qTags(s,"v"),(s.d?`<p>${qTx(s.d)}</p>`:"")+(s.r?`<p class="sm"><b>Reward:</b> ${qTx(s.r)}</p>`:"")+s.o.map(o=>`<div class="qo"><span class="qsym" title="${qSymL[o.st]}">${qSym[o.st]}</span><span style="flex:1">${esc(o.n)}</span></div>`).join("")+qNoteBox(c,q.id+"/"+s.id))).join("");
+ return cri("qq_"+q.id,q.n,qTags(q,"v",1),(q.d?`<p>${qTx(q.d)}</p>`:"")+(q.r?`<p class="sm"><b>Reward:</b> ${qTx(q.r)}</p>`:"")+(sub?`<div class="sm" style="margin-top:8px"><b>Sub-quests</b></div>`+sub:"")+qNoteBox(c,q.id))}
+const qNoteBox=(c,k)=>`<textarea data-qn="${esc(k)}" rows="2" maxlength="${QL.note}" placeholder="My notes (private: only you and the GM can read them)" aria-label="My notes" style="margin-top:8px">${esc((c.qn||{})[k]||"")}</textarea>`;
+function vQuests(){if(S.role==="mj"&&!S.spy)return vQuestsGM();
+ const c=S.ch[S.me],P=S.qp||qNorm(null),mine=P.q.filter(q=>q.to==="all"||q.to.includes(S.me));
+ const sec=P.cats.map(ct=>{const it=mine.filter(q=>qCatOf(P,q)===ct.id);return it.length?fh("qc_"+ct.id,esc(ct.n),it.length,1)+it.map(q=>qCardV(q,c)).join("")+"</details>":""}).join("");
+ $("#app").innerHTML=`<h2>Quests</h2>`+(sec||'<div class="card sm">No quest yet. Your GM will add them here.</div>')+
+ fh("pq_mine","My own quests",c.pq.length,1)+`<div class="card sm">Quests you write for yourself. Only you and the GM can see them.</div>`+c.pq.map(q=>qCardEd("p",q)).join("")+(c.pq.length<QL.pq?`<button class="alt" data-qx="p|addq|" style="width:100%;margin-top:8px">＋ New personal quest</button>`:"")+"</details>"}
+/* sibling list of a top-level GM quest = the quests of the same category */
+async function qAct(spec){const[ctx,act,path,ex]=spec.split("|");const root=qRoot(ctx);if(!root)return;const f=path&&act!=="addq"?qFind(ctx,path):null;if(path&&act!=="addq"&&!f)return;
+ if(act==="addq"){if(root.length>=(ctx==="m"?QL.q:QL.pq))return msg("Too many quests.");const cat=ctx==="m"?(S.qm.cats.some(c=>c.id===path)?path:S.qm.cats[0].id):"";const q=ctx==="m"?qQs({n:"New quest",c:cat}):qPq({n:"New personal quest"});root.push(q);qOpen("qq_"+q.id);qOpen(ctx==="m"?"qc_"+cat:"pq_mine")}
+ else if(act==="adds"){if(f.node.o.length>=QL.s)return msg("Too many sub-quests.");const s=qSb({n:"New sub-quest"});f.node.o.push(s);qOpen("qs_"+f.node.id+"_"+s.id)}
+ else if(act==="addo"){if(f.node.o.length>=QL.o)return msg("Too many objectives.");f.node.o.push(qOb({n:"New objective"}))}
+ else if(act==="st")f.node.st=(f.node.st+1)%3;
+ else if(act==="hid"&&ctx==="m")f.node.h=f.node.h?0:1;
+ else if(act==="to"&&ctx==="m"){let t=f.node.to;if(ex==="*")t="all";else{const a=t==="all"?[]:t.slice(),k=a.indexOf(ex);if(k>=0)a.splice(k,1);else a.push(ex);t=a.length?a:"all"}f.node.to=t}
+ else if(act==="up"||act==="dn"){const top=!path.includes("/")&&ctx==="m",same=top?f.par.map((x,i)=>qCatOf(S.qm,x)===qCatOf(S.qm,f.node)?i:-1).filter(i=>i>=0):f.par.map((_,i)=>i),k=same.indexOf(f.i),j=same[k+(act==="up"?-1:1)];if(j===undefined)return;[f.par[f.i],f.par[j]]=[f.par[j],f.par[f.i]]}
+ else if(act==="del"){const n=f.node.n;return confirmBox("Delete",`Delete <b>${esc(n)}</b> and everything inside it? This cannot be undone.`,"Delete",async()=>{f.par.splice(f.par.indexOf(f.node),1);await qCommit(ctx);qRedraw()})}
+ else return;
+ await qCommit(ctx);qRedraw()}
+async function qField(el){const[ctx,fld,path]=el.dataset.qf.split("|"),f=qFind(ctx,path);if(!f)return;let v=el.value;
+ if(fld==="n"){v=v.trim().slice(0,QL.n);if(!v){el.value=f.node.n;return}}else if(fld==="c"){if(ctx!=="m"||!S.qm.cats.some(c=>c.id===v))return}else v=v.slice(0,fld==="d"?QL.d:QL.r);
+ f.node[fld]=v;if(fld==="n"&&path.split("/").length<3){const n=el.closest("details.cri"),t=n&&n.querySelector(":scope>summary .crn");if(t)t.textContent=v}
+ await qCommit(ctx);if(fld==="c")qRedraw()}
+async function qNote(el){const c=S.ch[S.me];if(!c)return;const k=el.dataset.qn,v=el.value.slice(0,QL.note);if(!c.qn||typeof c.qn!=="object")c.qn={};if(v.trim())c.qn[k]=v;else delete c.qn[k];if(Object.keys(c.qn).length>QL.notes){delete c.qn[k];return msg("Too many notes.")}await save()}
+function qBind(){on("[data-qx]",b=>b.onclick=()=>qAct(b.dataset.qx));on("[data-qf]",b=>b.onchange=()=>qField(b));on("[data-qn]",b=>b.onchange=()=>qNote(b));
+ on("[data-qcn]",b=>b.onchange=async()=>{const c=S.qm&&S.qm.cats.find(x=>x.id===b.dataset.qcn),v=b.value.trim().slice(0,QL.cat);if(!c)return;if(!v){b.value=c.n;return}c.n=v;await qSaveM();qRedraw()});
+ on("[data-qcd]",b=>b.onclick=async()=>{const T=S.qm,id=b.dataset.qcd;if(!T)return;if(T.cats.length<=1)return msg("Keep at least one category.");if(T.q.some(q=>qCatOf(T,q)===id))return msg("This category still holds quests. Move or delete them first.");T.cats=T.cats.filter(c=>c.id!==id);await qSaveM();qRedraw()});
+ on("#qcadd",b=>b.onclick=async()=>{const T=S.qm,i=$("#qcnew"),v=i.value.trim().slice(0,QL.cat);if(!T||!v)return;if(T.cats.length>=QL.cats)return msg("Too many categories.");const c={id:qid(),n:v};T.cats.push(c);qOpen("qc_"+c.id);await qSaveM();qRedraw()})}
+/* ===== 13 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function pillData(c,kind,ref){
  if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const m=a[4]&&c.av.includes(ref)?(a[7]||1):0,u0=c.pu[ref]||0;return{n:a[1],tags:a[4]?fTag({f:a[4],m:a[7]}):"",d:pkClean(PD[ref]||"",a[4]).replace(/^./,x=>x.toUpperCase()),m,u:Math.min(u0,m),set:k=>{c.pu[ref]=(k<u0)?k:k+1}}}
@@ -922,7 +1009,7 @@ function winPill(kind,ref){const c=S.ch[S.me],p=c&&pillData(c,kind,ref);if(!p)re
  const body=(p.tags?`<p class="sm">${esc(p.tags)}</p>`:"")+((p.d||"").trim()?esc(p.d).split(/\n+/).map(t=>"<p>"+t+"</p>").join(""):"<p>—</p>")+(p.m?`<h4>Uses left ${p.m-p.u}/${p.m}</h4><div class="row" style="justify-content:flex-start">${Array.from({length:p.m},(_,k)=>`<button class="chk fix ${k<p.u?"on":""}" data-wt="${k}">${k<p.u?"✕":""}</button>`).join("")}</div>`:"");
  openRule(esc(p.n),body);const m=$("#modal"),close=m.onclick;
  m.onclick=async e=>{const b=e.target.closest&&e.target.closest("[data-wt]");if(!b)return close(e);p.set(+b.dataset.wt);await save();draw();winPill(kind,ref)}}
-function bind(){
+function bind(){qBind();
  if(S.ed&&!document.querySelector(".ed.edon,[data-edsave]")){const d=document.createElement("div");d.className="card own";d.id="edbar";d.innerHTML=`Editing “${esc(S.ed.label)}” <div class="row" style="margin-top:8px"><button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button></div>`;$("#app").prepend(d)}
  document.querySelectorAll(".ed.edro input,.ed.edro select,.ed.edro textarea").forEach(e=>{e.disabled=true});
  if(S.ed){const keep=[...document.querySelectorAll(".ed.edon,#edbar")];document.querySelectorAll("#app button,#app input,#app select,#app textarea").forEach(e=>{if(!keep.some(k=>k.contains(e)))e.disabled=true})}
@@ -1148,12 +1235,12 @@ function bind(){
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
   if(k==="adventure"){S.bal.l=K.bl;S.bal.d=K.bd;await saveBal()}
   await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}
-/* ===== 13 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
+/* ===== 14 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
 $("#logo").innerHTML=emblem(30,1);
 /* Refresh now: take the server version of everything (also used by the Server card) */
 async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;
- try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
-  if(!ch)return false;syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;S.pcHold=1;
+ try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0},qp=qNorm(await store.get("kq"));
+  if(!ch)return false;syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;S.qp=qp;S.pcHold=1;
   if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off)){kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");return"kick"}
   if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null;return"kick"}
   return true}catch(e){console.error(e);return false}finally{saving--;S.pulling=0}}
@@ -1162,14 +1249,14 @@ async function refreshNow(){const b=$("#rf");if(!b||b.classList.contains("spin")
  const open=[...document.querySelectorAll("details")].map(d=>d.open),y=scrollY;draw();document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});scrollTo(0,y);if(!$("#un"))info("Up to date · "+tnow())}
 async function poll(){logIdle();if(S.ed||!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
  const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
- const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0};
+ const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0},qp=qNorm(await store.get("kq"));
  if(S.sv==="off")svSet("saved");
  if((S.rev||0)!==r||saving||window._pend||!ch)return;
  syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);
  if(ac)ACC.u=ac;
  if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off))return kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");
- if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg))return;
- S.ch=ch;S.log=lg||[];S.cfg=cf;if(bl)S.bal=bl;if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null}
+ if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg)&&JSON.stringify(qp)===JSON.stringify(S.qp))return;
+ S.ch=ch;S.log=lg||[];S.cfg=cf;S.qp=qp;if(bl)S.bal=bl;if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null}
  const open=[...document.querySelectorAll("details")].map(d=>d.open),y=window.scrollY;S.pcHold=1;draw();S.pcHold=0;document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});window.scrollTo(0,y)}
 (()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
  if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();

@@ -8,18 +8,18 @@ const bk=srv.bk;const H=c=>c===undefined?{}:{'x-table-code':encodeURIComponent(c
 delete srv.env.TABLE_CODE;
 srv.db.clear();
 const put=(k,v)=>srv.db.set(k,{value:v,updated_at:new Date().toISOString()});
-put('kch/p1',{name:'Alexios',hp:5});put('kch/p2',{name:'Brienne'});put('klog',[[1,'GM','hello']]);put('kbal',{l:2,d:2,h:[]});put('kacc',{tom:{id:'mj',h:'x'}});put('kcfg',{spend:1});
+put('kch/p1',{name:'Alexios',hp:5});put('kch/p2',{name:'Brienne'});put('klog',[[1,'GM','hello']]);put('kbal',{l:2,d:2,h:[]});put('kacc',{tom:{id:'mj',h:'x'}});put('kcfg',{spend:1});put('kq',{v:1,cats:[{id:'main',n:'Main'}],q:[{id:'a1',n:'Open quest',st:0,to:'all',o:[]}]});put('kqm',{v:1,cats:[{id:'main',n:'Main'}],q:[{id:'a1',n:'Open quest',st:0,to:'all',o:[]},{id:'a2',n:'Hidden quest',st:0,h:1,to:'all',o:[]}]});
 // ---- cron makes the daily copy
 await srv.schedP();
 const today=new Date().toISOString().slice(0,10);
 ok(bk.map.has('snap:'+today),'cron wrote snap:'+today);
 let snap=JSON.parse(bk.map.get('snap:'+today).v);
-ok(snap.id===today&&snap.rows.length===6,'daily copy holds the 6 data rows ('+snap.rows.length+')');
+ok(snap.id===today&&snap.rows.length===8,'daily copy holds the 8 data rows ('+snap.rows.length+')');
 ok(!snap.rows.some(r=>r.key.startsWith('_')),'_keepalive is not part of the copy');
 ok(snap.rows.find(r=>r.key==='kch/p1').value.name==='Alexios'&&snap.rows.find(r=>r.key==='kcfg').value.spend===1,'values are intact');
 const meta=bk.puts[bk.puts.length-1];
 ok(meta.o.expirationTtl===14*86400,'kept 14 days (expirationTtl)');
-ok(meta.o.metadata.n===6&&meta.o.metadata.manual===false&&meta.o.metadata.bytes>50,'metadata: row count, size, automatic');
+ok(meta.o.metadata.n===8&&meta.o.metadata.manual===false&&meta.o.metadata.bytes>50,'metadata: row count, size, automatic');
 ok(srv.db.has('_keepalive'),'keep-alive still runs in the same cron');
 // run twice the same day → same key (no accumulation)
 await srv.schedP();ok([...bk.map.keys()].filter(k=>k.startsWith('snap:')).length===1,'two runs the same day keep one daily copy');
@@ -27,12 +27,12 @@ await srv.schedP();ok([...bk.map.keys()].filter(k=>k.startsWith('snap:')).length
 let r=await fetch(B+'/api/backups');let j=await r.json();
 ok(r.status===200&&j.enabled===true&&j.keepDays===14&&j.list.length===1&&j.list[0].id===today,'GET /api/backups lists the copy');
 r=await fetch(B+'/api/backups',{method:'POST'});j=await r.json();
-ok(r.status===200&&j.ok&&/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ$/.test(j.id)&&j.manual===true&&j.n===6,'POST /api/backups makes a manual copy: '+j.id);
+ok(r.status===200&&j.ok&&/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ$/.test(j.id)&&j.manual===true&&j.n===8,'POST /api/backups makes a manual copy: '+j.id);
 const manualId=j.id;
 r=await fetch(B+'/api/backups');j=await r.json();
 ok(j.list.length===2&&j.list[0].id===manualId&&j.list[1].id===today,'list is newest first, manual flagged: '+j.list.map(x=>x.id).join(' | '));
 r=await fetch(B+'/api/backups/'+manualId);const txt=await r.text();
-ok(r.status===200&&/attachment; filename="kleos-backup-/.test(r.headers.get('content-disposition')||'')&&JSON.parse(txt).rows.length===6,'download returns the whole copy as JSON');
+ok(r.status===200&&/attachment; filename="kleos-backup-/.test(r.headers.get('content-disposition')||'')&&JSON.parse(txt).rows.length===8,'download returns the whole copy as JSON');
 r=await fetch(B+'/api/backups/2020-01-01');ok(r.status===404,'unknown copy → 404');
 r=await fetch(B+'/api/backups/..%2f..%2fstore');ok(r.status===404,'path tricks → 404');
 r=await fetch(B+'/api/backups/abc');ok(r.status===404,'malformed id → 404');
@@ -79,7 +79,7 @@ fs.writeFileSync('/tmp/notabackup.json','{"a":1}');bad=null;try{await tool.run([
 bad=null;try{await tool.run([f,'--apply'],{},()=>{})}catch(e){bad=e}ok(bad&&/SUPABASE_URL/.test(bad.message),'restore tool: --apply needs the credentials');
 // ---- the page
 srv.db.clear();bk.map.clear();bk.lists=0;
-put('kch/p1',{name:'Alexios'});put('kacc',{});put('kcfg',{spend:1});
+put('kch/p1',{name:'Alexios'});put('kacc',{});put('kcfg',{spend:1});put('kq',{v:1,cats:[{id:'main',n:'Main'}],q:[{id:'a1',n:'Open quest',st:0,to:'all',o:[]}]});put('kqm',{v:1,cats:[{id:'main',n:'Main'}],q:[{id:'a1',n:'Open quest',st:0,to:'all',o:[]},{id:'a2',n:'Hidden quest',st:0,h:1,to:'all',o:[]}]});
 const b=await chromium.launch();let errs=0;
 const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:true});const A=await ctx.newPage();A.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});
 await A.goto(B+'/');await A.waitForTimeout(700);
@@ -104,7 +104,8 @@ const [dl]=await Promise.all([A.waitForEvent('download'),A.click('[data-bd]')]);
 const path=await dl.path();const saved=JSON.parse(fs.readFileSync(path,'utf8'));
 ok(/^kleos-backup-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.json$/.test(dl.suggestedFilename()),'download file name: '+dl.suggestedFilename());
 ok(saved.app==='kleos'&&saved.format===1&&saved.data&&saved.data.kch&&saved.data.kch.p1&&saved.data.kch.p1.name==='Alexios','downloaded file is in the standard backup format with the sheets');
-ok(Object.keys(saved.data).sort().join()==='kacc,kbal,kcfg,kch,klog,klogarc'.split(',').sort().join(),'same six data sets as "Export backup"');
+ok(Object.keys(saved.data).sort().join()==='kacc,kbal,kcfg,kch,klog,klogarc,kq,kqm'.split(',').sort().join(),'same eight data sets as "Export backup"');
+ok(saved.data.kqm&&saved.data.kqm.q.length===2&&saved.data.kq.q.length===1,'the quests are in the backup (hidden ones in the master list only)');
 const parsed=await A.evaluate(t=>{try{const o=bkParse(t);return{ok:true,n:Object.keys(o.data.kch).length}}catch(e){return{ok:false,e:e.message}}},fs.readFileSync(path,'utf8'));
 ok(parsed.ok&&parsed.n===1,'the page\'s own "Import a backup…" parser accepts it');
 const l2=[];const r2=await tool.run([path],{},l=>l2.push(l));

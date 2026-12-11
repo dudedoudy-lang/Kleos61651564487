@@ -8,8 +8,8 @@
 //                         (header x-table-code, URL-encoded); without it the API is open, as before.
 //   BACKUP                optional KV namespace binding: the daily cron copies the whole database into it (kept 14 days)
 
-const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg"]); // the data sets every visitor polls
-const SOLO = new Set(["klogarc"]);                              // archived session logs: read and written on request only, never part of the poll
+const KEYS = new Set(["kch", "klog", "kbal", "kacc", "kcfg", "kq"]); // the data sets every visitor polls (kq = the quests published to the players)
+const SOLO = new Set(["klogarc", "kqm"]);                       // archived session logs and the GM's master quest list (with the hidden quests): read and written on request only, never part of the poll
 const ID = /^[A-Za-z0-9_-]{1,40}$/;                            // character ids
 const MAX_BODY = 1_000_000;                                   // bytes per request
 const PAGE = "/kleos-test-local-en.html";                      // served at "/"

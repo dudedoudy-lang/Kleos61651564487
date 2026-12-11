@@ -15,7 +15,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)" || exit 1
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 OUT="${KLEOS_OUT:-/tmp/kleos-tests}"; mkdir -p "$OUT"
 cd "$OUT" || exit 1   # the suites save their screenshots in the current folder: keep them out of the repo
-LIST="${@:-newfeat newfeat2 newfeat3 newfeat4 newfeat5 newfeat6 fragforce perkscroll freq purse shardrm frag ab modal_gp tbl lc cre undo smoke rulesexport gate backup concurrency ratelimit_page e2e logarchive logarchive_api}"
+LIST="${@:-newfeat newfeat2 newfeat3 newfeat4 newfeat5 newfeat6 fragforce perkscroll freq purse shardrm frag ab modal_gp tbl lc cre undo smoke rulesexport gate backup concurrency ratelimit_page e2e logarchive logarchive_api quests quests_api}"
 bad=0
 for t in $LIST; do
   timeout 600 node "$DIR/$t.js" > "$OUT/$t.log" 2>&1; rc=$?

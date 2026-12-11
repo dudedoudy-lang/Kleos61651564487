@@ -98,7 +98,7 @@ ok(T+"Backup card: Export + Import buttons, Share hidden when unsupported",await
 const getExport=async()=>{const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-bkx]')]);const path=await dl.path();return{name:dl.suggestedFilename(),txt:fs.readFileSync(path,'utf8')}};
 const ex=await getExport();let B0=null;try{B0=JSON.parse(ex.txt)}catch(e){}
 ok(T+"export: valid JSON file named kleos-backup-date-time.json",/^kleos-backup-\d{4}-\d\d-\d\d-\d{4}\.json$/.test(ex.name)&&!!B0&&B0.app==="kleos"&&B0.format===1&&!isNaN(new Date(B0.exported)),ex.name);
-ok(T+"export holds the 6 data sets, 3 sheets, accounts, log, archive, settings",!!B0&&Object.keys(B0.data).sort().join()==="kacc,kbal,kcfg,kch,klog,klogarc"&&Object.keys(B0.data.kch).length===3&&Object.keys(B0.data.kacc).length>=2&&B0.data.klog.length>=1&&B0.data.klogarc.length===1&&!!B0.data.kcfg.pk);
+ok(T+"export holds the 8 data sets (sheets, log, balance, accounts, settings, archive, quests), 3 sheets, accounts, log, archive, settings",!!B0&&Object.keys(B0.data).sort().join()==="kacc,kbal,kcfg,kch,klog,klogarc,kq,kqm"&&Object.keys(B0.data.kch).length===3&&Object.keys(B0.data.kacc).length>=2&&B0.data.klog.length>=1&&B0.data.klogarc.length===1&&!!B0.data.kcfg.pk);
 ok(T+"export never contains a secret key",!/service|secret|SUPABASE/i.test(ex.txt));
 ok(T+"export toast",/Backup downloaded/.test(await toast()));
 // share (stubbed)
