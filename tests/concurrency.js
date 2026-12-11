@@ -26,7 +26,7 @@ const rs=await Promise.all([put('kbal',{value:{l:1,d:3,h:[]},base:s3.revs.kbal})
 const codes=rs.map(x=>x.status).sort();ok(codes[0]===200&&codes[1]===409,'two simultaneous writes from the same revision: one accepted, one refused ('+codes+')');
 // ================= merge function (in the page) =================
 const b=await chromium.launch();let errs=0;
-const mk=async()=>{const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.addInitScript(()=>{try{if(window.name!=='keep')localStorage.removeItem('kleos_session')}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});return p};
+const mk=async()=>{const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.addInitScript(()=>{try{if(window.top===window&&window.name!=='keep')localStorage.removeItem('kleos_session')}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});return p};
 srv.db.clear();
 const A=await mk();await A.goto(B+'/');await A.waitForTimeout(700);
 await A.fill('#gu','tom');await A.fill('#g1','gmpassword1');await A.fill('#g2','gmpassword1');await A.click('#ggo');await A.waitForTimeout(500);

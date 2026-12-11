@@ -101,11 +101,12 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 .rtw .rtp.fch:not(.on){opacity:.85}.xrw{margin-top:8px}
 .kf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.kf>span{flex:1;min-width:0}.kf>input{width:92px;flex:none;text-align:center}.kf>span input{width:64px;display:inline-block;margin:0 4px;text-align:center}
 .kw,.karm{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.kw input,.kw textarea,.karm input{margin-top:6px}.ksz input[type=number]{max-width:92px;flex:none}
+#mapf{display:none;position:fixed;left:0;right:0;width:100%;border:0;background:#0e0f12;z-index:4}body.onmap #mapf{display:block}body.onmap{overflow:hidden}
 </style></head><body>
 <header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
-<main id="app"></main><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
+<main id="app"></main><nav id="nav"></nav><iframe id="mapf" title="Map"></iframe><div id="toast"></div><div id="modal"></div>
 <script>
-/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 quests · 13 windows, pills and event binding · 14 sync and start-up */
+/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 quests · 13 map tab · 14 windows, pills and event binding · 15 sync and start-up */
 "use strict";
 /* Data layer: will be replaced by Supabase at deployment */
 /* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
@@ -394,7 +395,7 @@ const okUser=u=>/^[a-z0-9_.-]{3,20}$/.test(u),okPw=p=>p.length>=8;
 let loginMsg="",accMsg="",fpMsg="";
 const SES="kleos_session";
 const remember=(u,a,keep)=>{try{let t=Date.now();if(keep){const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&o.u===u&&o.t)t=o.t}localStorage.setItem(SES,JSON.stringify({u,h:a.h,t}))}catch(e){}};
-const forget=()=>{try{localStorage.removeItem(SES)}catch(e){}};
+const forget=()=>{try{localStorage.removeItem(SES)}catch(e){}mapOff()};
 function resume(){let o=null;try{o=JSON.parse(localStorage.getItem(SES)||"null")}catch(e){}if(!o)return;const a=ACC.u[o.u];
  if(!a||a.h!==o.h||a.off||!(Date.now()-o.t<864e5)||(a.id!=="mj"&&!S.ch[a.id])){forget();return}
  S.user=o.u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must}
@@ -406,7 +407,7 @@ function bindPw(forced){$("#pwgo").onclick=async()=>{if(!(await alive(true)))ret
  if(!forced&&a.h!==await hashPw(u,$("#pw0").value))return m.textContent="Current password is wrong.";
  if(!okPw(p1))return m.textContent="8 characters minimum.";if(p1!==p2)return m.textContent="The two passwords differ.";
  const h=await hashPw(u,p1);if(h===a.h)return m.textContent="Choose a password different from the current one.";
- a.h=h;a.must=0;await saveAcc();remember(u,a,!forced);if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
+ a.h=h;a.must=0;await saveAcc();remember(u,a,!forced);mapLogin(u,p1);if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
 function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(120)}<div style="letter-spacing:.3em;color:var(--gold);margin-top:6px">ΚΛΕΟΣ</div></div><h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
  $("#ggo").onclick=async()=>{const u=$("#gu").value.trim().toLowerCase(),p=$("#g1").value,m=$("#gmsg");
   if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(!okPw(p))return m.textContent="8 characters minimum.";if(p!==$("#g2").value)return m.textContent="The two passwords differ.";
@@ -415,11 +416,11 @@ function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top
   ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();await save();draw()}}
 function login(){$("#nav").innerHTML="";$("#who").textContent="";svSet("");if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
  $("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(132)}<div style="letter-spacing:.35em;color:var(--gold);margin-top:6px;font-size:18px">ΚΛΕΟΣ</div></div><h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
- const go=async()=>{const u=$("#lu").value.trim().toLowerCase();try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
+ const go=async()=>{const u=$("#lu").value.trim().toLowerCase(),pw=$("#lp").value;try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
   if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
   if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
   if(a.id!=="mj"&&!S.ch[a.id]){loginMsg="No character sheet is linked to this account. Ask the GM.";return login()}
-  loginMsg="";S.dead=false;S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;if(!a.must)remember(u,a);draw()};
+  loginMsg="";S.dead=false;S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;if(!a.must){remember(u,a);mapLogin(u,pw)}draw()};
  $("#lgo").onclick=go;["lu","lp"].forEach(i=>$("#"+i).onkeydown=e=>{if(e.key==="Enter")go()})}
 let tcShow=0;
 const tcLine=()=>store.api&&store.gon()&&store.gcode()?`<br><span class="sm">Table code: <b>${esc(store.gcode())}</b></span>`:"";
@@ -465,15 +466,15 @@ function vAcc(){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),fr
   const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
 let navKey="";
 /* ===== 6 · NAVIGATION AND DRAWING — nav, draw ===== */
-function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["quests","Quests"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"]];
+function nav(){const e0=$("#nav"),old=e0.scrollLeft;const t=S.spy?[["back","◂ Table"],["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"],["map","Map"],["gmt","GM"]]:S.role==="mj"?[["table","Table"],["quests","Quests"],["map","Map"],["shards","Shards"],["create","Create"],["cre","Creations"],["pks","Perks"],["rules","Rules"],["acc","Accounts"],["log","Log"]]:[["combat","Primary"],["skills","Skills"],["inv","Inventory"],["powers","Powers"],["shards","Perks"],["sheet","Sheet"],["quests","Quests"],["map","Map"]];
  const nn=nwCounts();e0.innerHTML=t.map(x=>{const nc=nn[x[0]];return `<button class="${S.tab===x[0]?"on":""}" data-t="${x[0]}">${x[1]}${nc?`<b class="nwc">${nc}</b>`:""}</button>`}).join("")
  on("[data-t]",b=>b.onclick=()=>{if(b.dataset.t==="back"){S.spy=null;S.me="mj";S.tab="table";window.scrollTo(0,0);return draw()}if(b.dataset.t==="out"){S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;return draw()}S.tab=b.dataset.t;draw()});
  e0.scrollLeft=old;
  const k=S.role+"|"+(S.spy||"")+"|"+S.tab,a=e0.querySelector(".on");
  if(k!==navKey){navKey=k;if(a){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<e0.scrollLeft)e0.scrollLeft=Math.max(0,l-28);else if(r>e0.scrollLeft+e0.clientWidth)e0.scrollLeft=r-e0.clientWidth+28}}
 }
-function draw(){if(S.ed&&(!S.me||S.ed.tab!==S.tab||S.ed.spy!==S.spy))edCancel(true);$("#exit").style.display=S.me?"inline-block":"none";$("#rf").style.display=S.me&&!S.force?"inline-block":"none";$("#rf").onclick=refreshNow;$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
- ({pks:vPerksGM,rules:vRulesGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,quests:vQuests,gmt:vGmTools})[S.tab]();
+function draw(){if(S.tab!=="map"||!S.me||S.force)mapHide();if(S.ed&&(!S.me||S.ed.tab!==S.tab||S.ed.spy!==S.spy))edCancel(true);$("#exit").style.display=S.me?"inline-block":"none";$("#rf").style.display=S.me&&!S.force?"inline-block":"none";$("#rf").onclick=refreshNow;$("#exit").onclick=()=>{forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;draw()};if(!S.me)return login();if(S.force){$("#nav").innerHTML="";$("#who").textContent=S.user;$("#app").innerHTML="<h2>Choose a new password</h2>"+pwForm(true);return bindPw(true)}if(S.spy&&!S.ch[S.spy]){S.spy=null;S.me="mj";S.tab="table"}nav();$("#who").textContent=S.spy?"GM · "+S.ch[S.me].name:S.role==="mj"?"GM":S.ch[S.me].name;
+ ({pks:vPerksGM,rules:vRulesGM,combat:vCombat,skills:vSkills,inv:vInv,shards:vShards,powers:vPowers,sheet:vSheet,table:vTable,create:vCreate,cre:vCre,acc:vAcc,log:vLog,quests:vQuests,map:vMap,gmt:vGmTools})[S.tab]();
  if(S.spy)$("#app").insertAdjacentHTML("afterbegin",`<div class="spyb" style="border-left:6px solid ${pcol(S.spy)[0]}"><span>Live sheet · ${pdot(S.spy)}<b>${esc(S.ch[S.spy].name)}</b></span><span class="sm">updates automatically · edits are logged as GM</span></div>`);bind()}
 const avRep=id=>{const a=AV.find(x=>x[0]===id);return !!a&&a[2]===0};
 const pcl=(m,u)=>m?` <span class="tag">${Math.max(0,m-Math.min(u||0,m))}/${m}</span>`:"";
@@ -998,7 +999,17 @@ function qBind(){on("[data-qx]",b=>b.onclick=()=>qAct(b.dataset.qx));on("[data-q
  on("[data-qcn]",b=>b.onchange=async()=>{const c=S.qm&&S.qm.cats.find(x=>x.id===b.dataset.qcn),v=b.value.trim().slice(0,QL.cat);if(!c)return;if(!v){b.value=c.n;return}c.n=v;await qSaveM();qRedraw()});
  on("[data-qcd]",b=>b.onclick=async()=>{const T=S.qm,id=b.dataset.qcd;if(!T)return;if(T.cats.length<=1)return msg("Keep at least one category.");if(T.q.some(q=>qCatOf(T,q)===id))return msg("This category still holds quests. Move or delete them first.");T.cats=T.cats.filter(c=>c.id!==id);await qSaveM();qRedraw()});
  on("#qcadd",b=>b.onclick=async()=>{const T=S.qm,i=$("#qcnew"),v=i.value.trim().slice(0,QL.cat);if(!T||!v)return;if(T.cats.length>=QL.cats)return msg("Too many categories.");const c={id:qid(),n:v};T.cats.push(c);qOpen("qc_"+c.id);await qSaveM();qRedraw()})}
-/* ===== 13 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
+/* ===== 13 · MAP TAB — the map is its own page (kleos-map.html), shown in a frame; loaded the first time the tab opens ===== */
+let mapOn=false;
+const mapMsg=m=>{try{const f=$("#mapf");if(f.dataset.on&&f.contentWindow)f.contentWindow.postMessage({kleosMap:m},location.origin)}catch(e){}};
+function mapHide(){if(!mapOn)return;mapOn=false;document.body.classList.remove("onmap");mapMsg("hide")}
+function mapOff(){mapHide();const f=$("#mapf");if(f&&f.dataset.on){delete f.dataset.on;f.src="about:blank"}try{localStorage.removeItem("kleos_map_tok")}catch(e){}}
+function mapFit(){const f=$("#mapf"),t=$("header").offsetHeight,b=$("#nav").getBoundingClientRect().top;f.style.top=t+"px";f.style.height=Math.max(0,b-t)+"px"}
+function vMap(){$("#app").innerHTML="";const f=$("#mapf");if(!f.dataset.on){f.dataset.on=1;f.src="/kleos-map.html"}document.body.classList.add("onmap");mapFit();if(!mapOn){mapOn=true;mapMsg("show")}}
+addEventListener("resize",()=>{if(mapOn)mapFit()});
+/* the map checks the password itself (on the server) and gives back a signed 24 h token that the map page picks up */
+function mapLogin(u,p){if(!store.api||!store.af)return;store.af("/api/map/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({u,p})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.token)try{localStorage.setItem("kleos_map_tok",JSON.stringify({t:j.token,u,e:j.exp}))}catch(e){}}).catch(()=>{})}
+/* ===== 14 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
 function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
 function pillData(c,kind,ref){
  if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const m=a[4]&&c.av.includes(ref)?(a[7]||1):0,u0=c.pu[ref]||0;return{n:a[1],tags:a[4]?fTag({f:a[4],m:a[7]}):"",d:pkClean(PD[ref]||"",a[4]).replace(/^./,x=>x.toUpperCase()),m,u:Math.min(u0,m),set:k=>{c.pu[ref]=(k<u0)?k:k+1}}}
@@ -1236,7 +1247,7 @@ function bind(){qBind();
    if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
   if(k==="adventure"){S.bal.l=K.bl;S.bal.d=K.bd;await saveBal()}
   await save({combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k]+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}
-/* ===== 14 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
+/* ===== 15 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
 $("#logo").innerHTML=emblem(30,1);
 /* Refresh now: take the server version of everything (also used by the Server card) */
 async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;

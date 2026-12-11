@@ -5,7 +5,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const srv=await import(require('./paths.js').url('e2e_server.mjs'));
 await srv.start();const B='http://localhost:8787';
 const b=await chromium.launch();let errs=0;
-const mk=async()=>{const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.addInitScript(()=>{try{if(window.name!=='keep')localStorage.removeItem('kleos_session')}catch(e){}});await ctx.addInitScript(()=>{try{localStorage.setItem('kleos_ui_fd',JSON.stringify({cr_pow:1,cr_prk:1,cr_gp:1,cr_fra:1,pwf_0:1,pwf_1:1,pwf_2:1,pwf_3:1,pwf_4:1,pwf_5:1,pwe_0:1,pwe_1:1,pwe_2:1,pwe_3:1,pwe_4:1,pwe_5:1,cr_itm:1,gt_lock:1,gt_fra:1,gt_ab:1,gt_sh:1,sh_name:1,sh_sp:1,sh_story:1,sh_goals:1,sh_bonds:1,sh_looks:1,sh_notes:1,sh_acc:1}))}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERR',e.message)});return p};
+const mk=async()=>{const ctx=await b.newContext({viewport:{width:390,height:844}});await ctx.addInitScript(()=>{try{if(window.top===window&&window.name!=='keep')localStorage.removeItem('kleos_session')}catch(e){}});await ctx.addInitScript(()=>{try{localStorage.setItem('kleos_ui_fd',JSON.stringify({cr_pow:1,cr_prk:1,cr_gp:1,cr_fra:1,pwf_0:1,pwf_1:1,pwf_2:1,pwf_3:1,pwf_4:1,pwf_5:1,pwe_0:1,pwe_1:1,pwe_2:1,pwe_3:1,pwe_4:1,pwe_5:1,cr_itm:1,gt_lock:1,gt_fra:1,gt_ab:1,gt_sh:1,sh_name:1,sh_sp:1,sh_story:1,sh_goals:1,sh_bonds:1,sh_looks:1,sh_notes:1,sh_acc:1}))}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERR',e.message)});return p};
 
 // ---- API surface
 let r=await fetch(B+'/api/health');ok(r.status===200&&(await r.json()).ok===true,'health ok');

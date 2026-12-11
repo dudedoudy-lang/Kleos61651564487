@@ -8,14 +8,14 @@
 #   KLEOS_HTML=/path/page.html tests/run.sh newfeat6    page suites on another copy of the page
 #
 # Page suites (newfeat ... smoke, rulesexport) open the HTML straight from disk.
-# Server suites (gate, backup, concurrency, ratelimit_page, e2e) start a fake Supabase and the real
+# Server suites (gate, backup, concurrency, ratelimit_page, e2e, logarchive_api, quests_api, map_api, map_page, site_map) start a fake Supabase and the real
 # worker/index.js on port 8787 and use ../app: run them one after the other, never at the same time.
 # Known harmless line in the e2e log: "save failed: HTTP 503 paused" (the test pauses the fake server on purpose).
 DIR="$(cd "$(dirname "$0")" && pwd)" || exit 1
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 OUT="${KLEOS_OUT:-/tmp/kleos-tests}"; mkdir -p "$OUT"
 cd "$OUT" || exit 1   # the suites save their screenshots in the current folder: keep them out of the repo
-LIST="${@:-newfeat newfeat2 newfeat3 newfeat4 newfeat5 newfeat6 fragforce perkscroll freq purse shardrm frag ab modal_gp tbl lc cre undo smoke rulesexport gate backup concurrency ratelimit_page e2e logarchive logarchive_api quests quests_api}"
+LIST="${@:-newfeat newfeat2 newfeat3 newfeat4 newfeat5 newfeat6 fragforce perkscroll freq purse shardrm frag ab modal_gp tbl lc cre undo smoke rulesexport gate backup concurrency ratelimit_page e2e logarchive logarchive_api quests quests_api map_api map_page site_map}"
 bad=0
 for t in $LIST; do
   timeout 600 node "$DIR/$t.js" > "$OUT/$t.log" 2>&1; rc=$?

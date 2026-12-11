@@ -41,7 +41,7 @@ srv.env.TABLE_CODE='Zephyr-9731';srv.db.delete('_keepalive');await srv.sched();a
 // ---- the page
 const b=await chromium.launch();let errs=0;
 const openTC=async(pg)=>{await pg.evaluate(()=>{const d=document.querySelector('[data-fold="ac_tc"]');if(d)d.open=true});await pg.waitForTimeout(250)};
-const mk=async(keep)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});if(!keep)await ctx.addInitScript(()=>{try{if(window.name!=='keep'){localStorage.removeItem('kleos_session')}}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});return p};
+const mk=async(keep)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});if(!keep)await ctx.addInitScript(()=>{try{if(window.top===window&&window.name!=='keep'){localStorage.removeItem('kleos_session')}}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>{errs++;console.log('PAGEERROR',e.message)});return p};
 srv.db.clear();srv.env.TABLE_CODE='Zephyr-9731';
 const A=await mk();
 await A.goto(B+'/');await A.waitForSelector('#gate',{timeout:5000});
