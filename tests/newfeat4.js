@@ -93,7 +93,7 @@ await p.click('[data-rtall]');await p.click('[data-r="short"]');await sl(300);
 ok(T+"All: log says table",await p.evaluate(()=>/short rest → table$/.test(S.log[0][2])));
 
 // ===== A4 export
-await p.evaluate(async()=>{await store.set("klogarc",S.arc||[]);S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(250);
+await p.evaluate(async()=>{await store.set("klogarc",S.arc||[]);S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(250);
 ok(T+"Backup card: Export + Import buttons, Share hidden when unsupported",await p.$$eval('[data-bkx]',x=>x.length)===1&&await p.$$eval('[data-bki]',x=>x.length)===1&&await p.evaluate(()=>!navigator.canShare||!navigator.canShare({files:[new File(['{}'],'x.json')]}))===await p.$$eval('[data-bks]',x=>x.length===0));
 const getExport=async()=>{const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-bkx]')]);const path=await dl.path();return{name:dl.suggestedFilename(),txt:fs.readFileSync(path,'utf8')}};
 const ex=await getExport();let B0=null;try{B0=JSON.parse(ex.txt)}catch(e){}
@@ -146,31 +146,31 @@ ok(T+"Everything: confirmation toast, no error",/Backup restored/.test(await toa
 
 // ===== import: sheets only
 await p.evaluate(async()=>{S.ch.p1.name="Again changed";S.ch.p9=JSON.parse(JSON.stringify(S.ch.p3));S.ch.p9.name="Extra";S.cfg.gp=[{id:"zz",n:"Keep me",d:"",to:"all"}];await saveGP();await save("n2","GM")});
-await p.evaluate(()=>{S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
+await p.evaluate(()=>{S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
 await feed('ok.json',ex.txt);await p.check('#modal input[value="sheets"]');await p.click('#bkgo');await sl(900);
 const st2=await p.evaluate(()=>({names:Object.values(S.ch).map(c=>c.name).sort().join(),gp:S.cfg.gp.map(g=>g.n).join()}));
 ok(T+"Sheets only: sheets of the file restored, extra sheet and settings untouched",st2.names==="Alexios,Brienne,Chiron,Extra"&&st2.gp==="Keep me",st2);
 
 // ===== import: settings only
-await p.evaluate(()=>{S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
+await p.evaluate(()=>{S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
 await p.evaluate(async()=>{S.ch.p1.name="Zed";await save("n3","GM")});
 await feed('ok.json',ex.txt);await p.check('#modal input[value="cfg"]');await p.click('#bkgo');await sl(900);
 const st3=await p.evaluate(()=>({n1:S.ch.p1.name,gp:(S.cfg.gp||[]).length}));
 ok(T+"Settings only: catalogue/blessings restored, sheets untouched",st3.n1==="Zed"&&st3.gp===0,st3);
 
 // ===== import: one sheet (existing + missing)
-await p.evaluate(()=>{S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
+await p.evaluate(()=>{S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
 await p.evaluate(async()=>{S.ch.p2.name="Brienne X";await save("n4","GM")});
 await feed('ok.json',ex.txt);await p.selectOption('#bkone','p1');await sl(100);
 ok(T+"choosing a sheet ticks the 'One sheet' option",await p.$eval('#modal input[value="one"]',e=>e.checked));
 await p.click('#bkgo');await sl(900);
 ok(T+"One sheet: p1 restored, p2 left as it was",await p.evaluate(()=>S.ch.p1.name==="Alexios"&&S.ch.p2.name==="Brienne X"));
 await p.evaluate(async()=>{delete S.ch.p3;await save("n5","GM")});
-await p.evaluate(()=>{S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
+await p.evaluate(()=>{S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
 await feed('ok.json',ex.txt);await p.selectOption('#bkone','p3');await p.click('#bkgo');await sl(900);
 ok(T+"One sheet: a missing sheet is recreated",await p.evaluate(async()=>!!S.ch.p3&&S.ch.p3.name==="Chiron"&&!!(await store.get("kch")).p3));
 // busy / edit guards
-await p.evaluate(()=>{S.tab="table";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
+await p.evaluate(()=>{S.tab="acc";draw();document.querySelector('details[data-fold="tb_srv"]').open=true});await sl(200);
 await p.evaluate(()=>{S.ed={key:"x",label:"x",msgs:[],tab:"table",spy:null,snap:JSON.stringify({ch:S.ch,cfg:S.cfg})}});
 await p.evaluate(()=>bkApply({data:{kch:{}}},"all",""));
 ok(T+"import refused while an edit is open",/Save or Cancel/i.test(await toast()));

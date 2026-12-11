@@ -85,8 +85,10 @@ const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:tr
 await A.goto(B+'/');await A.waitForTimeout(700);
 await A.fill('#gu','tom');await A.fill('#g1','gmpassword1');await A.fill('#g2','gmpassword1');await A.click('#ggo');await A.waitForTimeout(600);
 await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900);
-await A.evaluate(()=>{S.tab='table';draw()});await A.waitForTimeout(600);
-ok(/automatic copies/i.test(await A.innerText('#app')),'GM Table tab has an "Automatic copies" section next to the Backup card');
+await A.evaluate(()=>{S.tab='table';draw()});await A.waitForTimeout(400);
+ok(!/automatic copies/i.test(await A.innerText('#app'))&&await A.evaluate(()=>!document.querySelector('[data-bkx]')&&!document.querySelector('[data-fpull]')),'the Table tab no longer has the Server or Automatic copies sections');
+await A.evaluate(()=>{S.tab='acc';draw()});await A.waitForTimeout(600);
+ok(/automatic copies/i.test(await A.innerText('#app')),'GM Accounts tab has an "Automatic copies" section next to the Backup card');
 ok(await A.evaluate(()=>!!document.querySelector('[data-bki]')&&!!document.querySelector('[data-bkx]')),'the manual Backup card (Export / Import) is still there');
 ok(bk.lists===0,'closed section: nothing requested (no KV reads while it is folded): '+bk.lists);
 await A.evaluate(()=>{document.querySelector('[data-fold="tb_bka"]').open=true});await A.waitForTimeout(700);
@@ -110,7 +112,7 @@ ok(r2.applied===false&&l2.some(l=>/kch\/p1/.test(l))&&l2.some(l=>/kcfg/.test(l))
 // no binding in the page
 srv.setBackup(false);await A.reload();await A.waitForTimeout(900);
 if(await A.$('#lu')){await A.fill('#lu','tom');await A.fill('#lp','gmpassword1');await A.click('#lgo');await A.waitForTimeout(900)}
-await A.evaluate(()=>{S.tab='table';draw();document.querySelector('[data-fold="tb_bka"]').open=true});await A.waitForTimeout(700);
+await A.evaluate(()=>{S.tab='acc';draw();document.querySelector('[data-fold="tb_bka"]').open=true});await A.waitForTimeout(700);
 ok(/not set up/.test(await A.innerText('#bkb')),'no binding: the section says backups are not set up');
 srv.setBackup(true);
 // ---- manual copies count as writes for the rate limit

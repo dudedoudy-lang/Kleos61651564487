@@ -1,4 +1,4 @@
-// Restore a backup file (from "Export backup" or "Automatic copies" on the GM Table tab) into Supabase.
+// Restore a backup file (from "Export backup" or "Automatic copies" on the GM Accounts tab) into Supabase.
 // Normally you use "Import a backup…" on that page; this is the fallback when the site itself cannot be opened.
 //
 //   SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_KEY=... node tools/restore-backup.mjs kleos-backup-2026-12-11.json [--apply] [--prune]

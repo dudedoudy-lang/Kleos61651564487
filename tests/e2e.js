@@ -251,7 +251,7 @@ await login(PZ,'zoe','zoepassword1');
 // deleted account
 await GA.waitForTimeout(100);
 // reload from server (the GM screen takes the server version; nothing is written)
-await GA.evaluate(()=>{S.tab="table";draw()});await GA.waitForTimeout(250);
+await GA.evaluate(()=>{S.tab="acc";draw()});await GA.waitForTimeout(250);
 await GA.evaluate(()=>{document.querySelector('details[data-fold="tb_srv"]').open=true});
 ok(!(await GA.evaluate(()=>!!document.querySelector('[data-fpush]'))),'no push-to-server button any more');
 const srvHp=srv.db.get('kch/zc').value.hp,srvName=srv.db.get('kch/zc').value.name,logBefore=JSON.stringify(srv.db.get('klog').value),putsBefore=JSON.stringify([...srv.db.entries()].map(([k,v])=>[k,v.updated_at]));
