@@ -40,6 +40,23 @@ ok(await until(()=>G.evaluate(()=>document.querySelectorAll('#layers details.lay
 ok(await G.evaluate(()=>document.querySelector('#map canvas, #map .leaflet-tile-container')!==null),'the map itself is drawn');
 await G.reload();await G.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:10000});await sl(1200);
 ok(srv.mapdb.ent.size===EXP.rows,'reload: the token is kept and the starter content is not added twice');
+// ---- fog zones keep the order they were drawn (the server sends them sorted by id): older zones first, new ones by time
+const fo=await G.evaluate(async()=>{const a=fogId();await new Promise(r=>setTimeout(r,5));const b=fogId();const keep=S.fog;S.fog=[{id:'zz',reveal:true,pts:[]},{id:b,reveal:true,pts:[]},{id:'f1',reveal:true,pts:[]},{id:a,reveal:false,pts:[]}];const o=fogOrder().map(z=>z.id);S.fog=keep;return{a,b,o}});
+ok(fo.a.length===11&&fo.a<fo.b&&JSON.stringify(fo.o)===JSON.stringify(['f1','zz',fo.a,fo.b]),'fog zones: earlier zones first, new ones in the order they were drawn',fo);
+await G.evaluate(()=>{map.setView([15,70],5,{animate:false});document.querySelector('#fogsec').closest('details').open=true});await sl(300);
+const nf0=await G.evaluate(()=>S.fog.length);
+const drawZone=async btn=>{await G.click('#fogsec button:has-text("'+btn+'")');const q=await G.evaluate(()=>{const p=map.latLngToContainerPoint([15,70]),r=map.getContainer().getBoundingClientRect();return[r.left+p.x,r.top+p.y]});
+ const pts=[[-70,-70],[0,-85],[70,-70],[85,0],[70,70],[0,85],[-70,70],[-85,0],[-70,-70]];await G.mouse.move(q[0]+pts[0][0],q[1]+pts[0][1]);await G.mouse.down();for(const[a,c]of pts.slice(1))await G.mouse.move(q[0]+a,q[1]+c,{steps:4});await G.mouse.up();await sl(200)};
+await drawZone('Reveal a zone');await sl(50);await drawZone('Hide a zone');
+ok(await G.evaluate(n=>{const o=fogOrder(),l=o[o.length-1],p=o[o.length-2];return S.fog.length===n+2&&l.reveal===false&&p.reveal===true&&l.id>p.id&&l.id.length===11},nf0),'a zone to reveal, then one to hide drawn over it: both kept, the hiding one last');
+ok(await until(()=>[...srv.mapdb.ent.values()].filter(r=>r.kind==='fog').length===nf0+2),'…and both saved on the server');
+await G.reload();await G.waitForFunction(()=>typeof ME!=='undefined'&&ME&&document.querySelector('#loading').style.display==='none',null,{timeout:10000});await sl(800);
+ok(await G.evaluate(()=>{const o=fogOrder();return o.length>=3&&o[o.length-1].reveal===false&&o[o.length-2].reveal===true}),'after a reload the hiding zone is still the last one');
+await G.evaluate(()=>{document.querySelector('#fogsec').closest('details').open=true});
+await G.click('#fogsec button:has-text("Undo last zone")');
+ok(await G.evaluate(n=>{const o=fogOrder();return S.fog.length===n+1&&o[o.length-1].reveal===true},nf0),'"Undo last zone" takes back the last zone drawn, not the first');
+await G.click('#fogsec button:has-text("Undo last zone")');
+ok(await until(()=>[...srv.mapdb.ent.values()].filter(r=>r.kind==='fog').length===nf0)&&await G.evaluate(n=>S.fog.length===n,nf0),'…and the earlier one too: back to the starting zone');
 // ---- player
 const P1=await mk();await login(P1,'bob','bobpassword1');
 ok(await P1.evaluate(()=>ME.gm===false&&who==='p1'),'player logged in as player 1');
