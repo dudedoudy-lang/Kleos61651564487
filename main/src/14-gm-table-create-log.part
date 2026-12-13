@@ -1,0 +1,135 @@
+/* ===== 11 · GM: TABLE, PERKS, SHARDS, CREATIONS, LOG — Table tab, Perks, Award Shards, Create, Log and sessions, Creations list ===== */
+function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[i]!==false);
+ $("#app").innerHTML=spendCard()+
+ `<h2>Rests (GM only)</h2><div class="card"><div class="sm" id="rtc">Who rests · ${ids.filter(rtOn).length}/${ids.length} selected</div><div class="rtw" style="margin-top:8px">${ids.map(i=>`<button class="alt fix rtp ${rtOn(i)?"on":""}" data-rtp="${i}" aria-pressed="${rtOn(i)}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="row" style="margin-bottom:6px"><button class="alt fix" data-rtall="1">All</button><button class="alt fix" data-rtnone="1">None</button></div>
+ <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="short">Short rest</button></div>
+ <div class="row" style="margin-top:8px"><button data-r="long">Long rest</button><button class="alt" data-r="inter">Interrupted long rest</button></div>
+ <div class="row" style="margin-top:8px"><button class="alt" data-r="adventure">New adventure</button></div>${rcBtns()}</div>`+gaHtml()+
+ balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Admin tab.</div>')+
+ ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" style="border-left:6px solid ${pcol(i)[0]}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${pdot(i)}${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
+ <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
+ <p class="sm" style="margin:6px 0">Armor ${ARM[c.arm][0]} (abs. ${absorb(c)}) · Wounds: ${c.w.map((x,k)=>x?WN[k]+" ("+c.wsk[k]+")":"").filter(Boolean).join(", ")||"none"} · Shards ${bal(c)} · ${c.av.length} perks</p>
+ <div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><button class="alt" style="flex:1" data-spy="${i}">Open live sheet ▸</button><button class="alt fix" data-pcp="${i}" title="Change the colour of this sheet">${pdot(i)}Colour</button></div>${hpCtl(i)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${miniCtl("temp",i,"Temp HP",c.temp)}${miniCtl("dur",i,"Armor",ARM[c.arm][1]?c.dur+"/"+ARM[c.arm][1]:"—")}${miniCtl("sd",i,"Shield",c.sd||0,!c.av.includes("boucliers"))}</div><div class="row" style="margin-top:10px">${[0,1,2].map(k=>`<button class="chk fix ${c.w[k]?"on":""}" data-mw="${i}|${k}">${k+1}</button>`).join("")}<span class="sm">Wound boxes</span></div>${rsTbl(i)}${cfTbl(i)}</div></details>`}).join("")}
+function perksGMHtml(){const L=pkList(),own=id=>Object.values(S.ch).filter(c=>c.av.includes(id)).length;
+ return `<div class="card sm">${L.length} perk${L.length===1?"":"s"} in the shop. Changes apply at once. A new price only affects later purchases. Create new perks in the Create tab.</div>`+
+ pcIds().map(cat=>{const xs=L.filter(p=>p.cat===cat);return fh("pk_c"+cat,pcName(cat),xs.length)+(xs.map(p=>cri("pkx_"+p.id,p.n,`${p.cost} S${uTx("p",p,null)?" · "+uTx("p",p,null):""}${p.mu?" · ×":""}`,
+  `<span class="sm" style="display:block;margin-bottom:8px">Owned by ${own(p.id)} player${own(p.id)===1?"":"s"}</span>`+edBox("pk|"+p.id,p.n,`<input data-pke="${p.id}|n" value="${esc(p.n)}"><div class="row" style="margin-top:8px"><select data-pke="${p.id}|cat" aria-label="Category">${pcIds().map(k=>`<option value="${k}" ${k===p.cat?"selected":""}>${esc(pcName(k))}</option>`).join("")}</select><input type="number" min="0" max="99" value="${p.cost}" data-pke="${p.id}|cost" aria-label="Cost in Shards"></div>
+  <textarea rows="${taRows(p.d,3)}" data-pke="${p.id}|d" style="margin-top:8px" placeholder="Effect">${esc(p.d||"")}</textarea>
+  <div class="row" style="margin-top:8px"><select data-pke="${p.id}|f" aria-label="Frequency">${frOpts(p.f||"none","No frequency")}</select><input type="number" min="1" max="10" value="${p.m||1}" data-pke="${p.id}|m" aria-label="Uses per frequency"></div>${xuBox("pk|"+p.id,p)}${cfBox("prk",p,"pk|"+p.id,"","cfe")}
+  <div class="row" style="margin-top:8px"><label class="fix"><input type="checkbox" style="width:auto" data-pke="${p.id}|mu" ${p.mu?"checked":""}> buyable several times</label></div>
+  <select data-pke="${p.id}|pre" style="margin-top:8px" aria-label="Prerequisite"><option value="">No prerequisite</option>${L.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}" ${p.pre===x.id?"selected":""}>Requires ${esc(x.n)}</option>`).join("")}</select>
+`,`data-pkd="${p.id}"`))).join("")||'<p class="sm" style="margin:6px 2px">No perk in this category.</p>')+"</details>"}).join("")}
+function vCreate(){const T=[["pow","Power"],["prk","Perk"],["bls","Blessing"],["fra","Fragment"],["itm","Item"],["cre","Creations"]],k=subGet("crt",T.map(x=>x[0])),bar=subBar("crt",T,k);
+ if(k==="cre"){vCre();$("#app").insertAdjacentHTML("afterbegin",bar);return}
+ const P={pow:()=>`<h2 style="margin-top:0">Create a power or ability</h2><div class="card"><input id="cn" placeholder="Name"><textarea id="cd" rows="3" placeholder="Description" style="margin-top:8px"></textarea>
+ <div class="row" style="margin-top:8px"><select id="cf">${Object.keys(FREQ).map(k=>`<option value="${k}">${FREQ[k]}</option>`).join("")}</select><input id="cm" type="number" min="1" max="10" value="1"></div>${xuBox("new",{},"cxu")}${cfBox("pow",{},"new","cfp")}
+ <div class="row" style="margin-top:8px"><select id="cv"><option value="private">Private (player only)</option><option value="hidden">Hidden (GM only)</option><option value="public">Public (whole table)</option></select>
+ <select id="cp">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select></div>
+ ${xrRow("pow")}<button style="width:100%;margin-top:10px" id="cok">Add</button><p class="sm" style="margin-top:6px">Free for the player. Frequency + charges = tick boxes reset by the rest buttons.</p></div>`,
+ prk:()=>`<h2 style="margin-top:0">Create a perk</h2><div class="card"><input id="spn" placeholder="Perk name"><textarea id="spd" rows="3" placeholder="What it does (shown to players)" style="margin-top:8px"></textarea>
+ <div class="row" style="margin-top:8px"><select id="spc" aria-label="Category">${pcIds().map(k=>`<option value="${k}" ${k===1?"selected":""}>${esc(pcName(k))}</option>`).join("")}</select><input id="spk" type="number" min="0" max="99" value="2" aria-label="Cost in Shards"></div>
+ <div class="row" style="margin-top:8px"><select id="spf" aria-label="Frequency">${frOpts("none","No frequency")}</select><input id="spu" type="number" min="1" max="10" value="1" aria-label="Uses per frequency"></div>${xuBox("new",{},"spxu")}${cfBox("prk",{},"new","cfs")}
+ <div class="row" style="margin-top:8px"><label class="fix"><input type="checkbox" id="spm" style="width:auto"> buyable several times</label></div>
+ <select id="spp" style="margin-top:8px" aria-label="Prerequisite"><option value="">No prerequisite</option>${AV.map(a=>`<option value="${a[0]}">Requires ${esc(a[1])}</option>`).join("")}</select>
+ <button style="width:100%;margin-top:10px" id="spok">Create</button><p class="sm" style="margin-top:6px">A perk players buy with Shards. Every player sees it in Aptitude › Perks. Edit or delete any perk in Admin › Catalog.</p></div>`,
+ bls:()=>`<h2 style="margin-top:0">Create blessings</h2><div class="card"><input id="gkn" placeholder="Blessing name (e.g. Blessing of Athena)"><textarea id="gkd" rows="3" placeholder="What it does" style="margin-top:8px"></textarea>
+ <div class="row" style="margin-top:8px"><select id="gkf">${frOpts("none","No frequency")}</select><input id="gkm" type="number" min="1" max="10" value="1" aria-label="Uses"></div>${xuBox("new",{},"gkxu")}${cfBox("bls",{},"new","cfb")}
+ <select id="gkt" style="margin-top:8px"><option value="all">Whole table</option>${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select>
+ ${xrRow("prk")}<button style="width:100%;margin-top:10px" id="gkok">Create</button><p class="sm" style="margin-top:6px">Given for free. Shown in the Blessings category of the Benefits window on the Primary tab; with a frequency it also shows a uses counter. Edit or delete it in Create › Creations.</p></div>`,
+ fra:()=>`<h2 style="margin-top:0">Create a Fragment</h2><div class="card"><input id="fn" placeholder="Fragment name">
+ <select id="fo" style="margin-top:8px"><option value="recognition">Recognition</option><option value="sponsor">Sponsor-transmitted</option><option value="artifact">Artifact</option><option value="imposed">Imposed</option></select>
+ <div class="sm" style="margin-top:8px">Stages this Fragment has</div><div class="row" style="justify-content:flex-start;margin-top:4px">${[1,2,3,4].map(n=>`<label class="fix"><input type="checkbox" class="fsx" style="width:auto" value="${n}" checked> ${n}</label>`).join(" ")}</div>
+ <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="sm" style="flex:1">Starting Stage</span><select id="fs0" style="flex:none;width:110px">${[1,2,3,4].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select></div>
+ <textarea id="ft" rows="2" placeholder="What it does at the starting Stage, and when it works" style="margin-top:8px"></textarea><select id="fp" style="margin-top:8px">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select>
+ ${xrRow("fra")}<button style="width:100%;margin-top:10px" id="fok">Create</button><p class="sm" style="margin-top:6px">Pick the Stages it has (it can be just one, e.g. only Stage 4) and the Stage it starts at. Unlock further Stages, edit them, or delete the Fragment from the GM tab of the player's live sheet. Artifact Fragments take no slot.</p></div>`,
+ itm:()=>`<h2 style="margin-top:0">Create an item</h2><div class="card"><input id="gn" placeholder="Item name"><textarea id="gd" rows="2" placeholder="Description" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><select id="gs">${szKeys().map(k=>`<option value="${k}" ${k===szDef()?"selected":""}>${SZ[k]}</option>`).join("")}</select><select id="gp">${Object.keys(S.ch).map(i=>pOpt(i)).join("")}</select></div>
+ <div class="row" style="margin-top:8px"><select id="gf">${frOpts("none","No frequency")}</select><input id="gm" type="number" min="1" max="10" value="1" aria-label="Uses"></div>${xuBox("new",{},"gxu")}${cfBox("itm",{},"new","cfi")}
+ ${xrRow("itm")}<button style="width:100%;margin-top:10px" id="gok">Give item</button><p class="sm" style="margin-top:6px">The GM can go over capacity (a warning is shown); players cannot. With a frequency, the item also gets a uses counter in the Primary tab (Benefits window, Equipment).</p></div>`};
+ $("#app").innerHTML=bar+P[k]()}
+const uiM={};const uiGet=n=>{if(!uiM[n]){try{uiM[n]=JSON.parse(localStorage.getItem("kleos_ui_"+n))||{}}catch(e){uiM[n]={}}}return uiM[n]};const uiSet=n=>{try{localStorage.setItem("kleos_ui_"+n,JSON.stringify(uiM[n]))}catch(e){}};
+const dayL=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}),timeL=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+const logEnt=x=>{if(Array.isArray(x))return{ts:+x[0]||0,who:String(x[1]||""),msg:String(x[2]||"")};const m=String(x).match(/^(\d\d:\d\d) · (.*?) · ([\s\S]*)$/);return m?{ts:0,hm:m[1],who:m[2],msg:m[3]}:{ts:0,hm:"",who:"",msg:String(x)}};
+const logKind=m=>/^(Endurance|Temp HP)|Wound|Armor|Shield/.test(m)?"hp":/rest|end of combat|new adventure/i.test(m)?"rest":/account|password|sheet deleted|session log|archived/i.test(m)?"adm":/Shard|perk|blessing|Stage|Fragment|power|item|equipped|created|now \d|→ \d/i.test(m)?"gain":"gen";
+const logRows=arr=>{let last="",h="";const nc=nameCol();for(const x of arr){const e=logEnt(x),d=e.ts?dayL(e.ts):"";if(d&&d!==last){h+=`<div class="ld">${d}</div>`;last=d}
+ h+=`<div class="lg k-${logKind(e.msg)}"><span class="lt">${e.ts?timeL(e.ts):esc(e.hm||"")}</span><div><div class="lw">${nc(esc(e.who||"—"))}</div><div class="lm">${nc(esc(e.msg)).replace(/“([^”]+)”/g,"<b>“$1”</b>")}</div></div></div>`}return h};
+const logText=(arr,head)=>{const L=[head||"Kleos · session log"];let last="";for(const x of [...arr].reverse()){const e=logEnt(x),d=e.ts?dayL(e.ts):"";if(d&&d!==last){L.push("","— "+d+" —");last=d}L.push((e.ts?timeL(e.ts):(e.hm||""))+" · "+(e.who||"—")+" · "+e.msg)}return L.join("\n")+"\n"};
+async function copyText(t,okMsg){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+ if(!ok){try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);ok=document.execCommand("copy");a.remove()}catch(e){ok=false}}
+ if(ok)info(okMsg||"Copied");else openRule("Copy the text",`<textarea readonly rows="12" style="width:100%" id="cpt">${esc(t)}</textarea>`)}
+const sessLabel=s=>dayL(s.t0||s.t1)+(s.n?" · "+s.n:"");
+async function loadArc(){if(S.arcBusy)return;S.arcBusy=1;let a=null,bad=false;try{a=(await store.get("klogarc"))||[]}catch(e){bad=true}S.arcBusy=0;S.arcT=Date.now();
+ if(bad){S.arcErr=true;if(onLog())draw();return}
+ const ch=S.arc===undefined||S.arcErr||JSON.stringify(a)!==JSON.stringify(S.arc);S.arcErr=false;S.arc=a;if(ch&&onLog())draw()}
+function arcHtml(){if(S.arcErr)return `<h2>Archive</h2><div class="card sm">Could not load the archive. <button class="alt" id="arcr" style="margin-top:8px;width:100%">Retry</button></div>`;
+ if(S.arc===undefined)return `<h2>Archive</h2><div class="card sm">Loading…</div>`;
+ const u=uiGet("lg");
+ return `<h2>Archive</h2><details class="pkc" data-lg="arc" ${u.arc?"open":""}><summary class="tbs"><span class="tbn">Previous sessions</span><span class="pkn">${S.arc.length}</span></summary><div class="pkb" style="padding-top:10px">`+
+ (S.arc.length?S.arc.map(s=>`<details class="cri" data-lg="${esc(s.id)}" ${u[s.id]?"open":""}><summary><span class="crn">${esc(sessLabel(s))}</span><span class="crt">${lgOn()?lgF(s.e).length+"/":""}${s.e.length} entr${s.e.length===1?"y":"ies"}</span></summary><div class="crb"><div class="sm" style="margin-bottom:6px">${s.t0?timeL(s.t0)+" → "+timeL(s.t1)+" · ":""}archived ${dayL(s.t1)} ${timeL(s.t1)}</div>${logRows(lgF(s.e))||`<p class="sm">${lgOn()?"No entry matches.":"Empty."}</p>`}<button class="alt" data-lgc="${esc(s.id)}" style="width:100%;margin-top:10px">Copy this session as text</button><button class="alt" data-lgd="${esc(s.id)}" style="width:100%;margin-top:10px">Delete this archived session</button></div></details>`).join(""):'<p class="sm">No archived sessions yet. Use “New session log” above.</p>')+`</div></details>`}
+function vLog(){const n=S.log.length,ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t0=ts.length?Math.min(...ts):0;
+ $("#app").innerHTML=`<h2>Current session</h2><div class="card"><div class="sm" style="margin-bottom:8px">${n} entr${n===1?"y":"ies"}${t0?" · started "+dayL(t0)+" "+timeL(t0):""}</div><div class="row"><input id="sln" placeholder="Session name (optional)" maxlength="60"><button class="fix" id="slnew">New session log</button></div><p class="sm" style="margin-top:6px">Saves this log in the archive below, then starts a clean one. Beyond ${LOGTRIM} entries the oldest ones move on their own to the “Automatic archive” session below, so the log stays at ${LOGMAX}.</p><button class="alt" id="lgcp" style="width:100%;margin-top:10px" ${n?"":"disabled"}>Copy the log as text</button></div>`+
+ `<div class="card"><div class="row"><input id="lgq" type="search" placeholder="Search the log…" value="${esc((S.lgf||{}).q||"")}" autocomplete="off">${lgOn()?'<button class="alt fix" id="lgx">Clear</button>':""}</div><div class="rtw" style="margin-top:8px"><button class="alt fix rtp fch ${((S.lgf||{}).pl||{}).GM?"on":""}" data-lgp="GM">GM</button>${Object.keys(S.ch).map(i=>`<button class="alt fix rtp fch ${((S.lgf||{}).pl||{})[i]?"on":""}" data-lgp="${i}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="sm" style="margin-top:6px">${lgOn()?lgF(S.log).length+" of "+n+" entr"+(n===1?"y":"ies")+" shown":"Tap a name to see only the entries that mention them."}</div></div>
+ <div class="card lgc">${n?(lgF(S.log).length?logRows(lgF(S.log)):'<p class="sm" style="padding:8px 0">No entry matches.</p>'):'<p class="sm" style="padding:8px 0">No entries yet.</p>'}</div>`+arcHtml();
+ if(!S.arcBusy&&!S.arcErr&&(S.arc===undefined||Date.now()-(S.arcT||0)>30000))loadArc()}
+let arcAutoBusy=0,arcAutoWait=0,arcFullWarned=0;
+/* GM page only: past LOGTRIM entries, the oldest ones (beyond LOGMAX) go into the automatic archive session at the head of the archive, then the live log is cut back to LOGMAX. Returns true when the log was cut. */
+async function logOverflow(){if(S.role!=="mj"||S.log.length<=LOGTRIM||arcAutoBusy||Date.now()<arcAutoWait)return false;
+ arcAutoBusy=1;try{let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){arcAutoWait=Date.now()+300000;return false}
+  if(!Array.isArray(arc)){arcAutoWait=Date.now()+300000;return false}
+  const over=S.log.slice(LOGMAX),head=arc[0]&&arc[0].auto&&Array.isArray(arc[0].e)?arc[0]:null,seen=new Set(head?head.e.map(x=>JSON.stringify(x)):[]),
+   merged=over.filter(x=>!seen.has(JSON.stringify(x))).concat(head?head.e:[]),ts=merged.map(x=>logEnt(x).ts).filter(Boolean),t1=Date.now(),
+   sess={id:head?head.id:"a"+t1.toString(36),auto:1,t0:ts.length?Math.min(...ts):t1,t1,n:"Automatic archive",e:merged},next=[sess,...(head?arc.slice(1):arc)];
+  if(JSON.stringify(next).length>900000){arcAutoWait=Date.now()+300000;if(!arcFullWarned){arcFullWarned=1;msg("The log archive is full: delete old sessions in Admin › Log so older entries can be kept.")}return false}
+  S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}
+  if(okw===false){arcAutoWait=Date.now()+300000;return false}
+  S.arc=next;S.arcT=Date.now();S.arcErr=false;S.log=S.log.slice(0,LOGMAX);return true}finally{arcAutoBusy=0}}
+/* GM page, idle: the log may have grown past LOGTRIM from other devices' entries */
+function logIdle(){if(S.role!=="mj"||S.log.length<=LOGTRIM||S.ed||saving||window._pend||S.dead||arcAutoBusy||Date.now()<arcAutoWait)return;logTrim()}
+async function logTrim(){saving++;S.rev=(S.rev||0)+1;let cut=false;try{if(await logOverflow()){await store.set("klog",S.log);cut=true}}catch(e){}finally{saving--}if(cut&&onLog())draw()}
+async function newSession(name){let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
+ const ts=S.log.map(x=>logEnt(x).ts).filter(Boolean),t1=Date.now(),sess={id:"s"+t1.toString(36),t0:ts.length?Math.min(...ts):t1,t1,n:name,e:S.log},next=[sess,...arc];
+ if(JSON.stringify(next).length>900000)return msg("The archive is full. Delete old sessions first.");
+ S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}if(okw===false)return;
+ S.arc=next;S.arcErr=false;S.arcT=Date.now();S.log=[];await save("new session log started"+(name?": “"+name+"”":""),"GM");draw()}
+
+const CRC={pow:"Powers & abilities",prk:"Blessings",fra:"Fragments",itm:"Items"};
+const crAll=()=>{const out=[];for(const pid of Object.keys(S.ch)){const c=S.ch[pid];
+ c.ev.forEach((e,j)=>out.push({cat:"pow",pid,j}));c.fr.forEach((f,j)=>out.push({cat:"fra",pid,j}));
+ c.inv.forEach((x,j)=>{if(x.g)out.push({cat:"itm",pid,loc:"inv",j})});for(const k in EQN){const x=c.eq[k];if(x&&x.g)out.push({cat:"itm",pid,loc:"eq",j:k})}}
+ (S.cfg.gp||[]).forEach(g=>out.push({cat:"prk",pid:g.to,id:g.id}));return out};
+const crWho=p=>p==="all"?"Whole table":S.ch[p]?pdot(p)+esc(S.ch[p].name):"Unknown player";
+const crSel=(o,v,a)=>`<select ${a}>${o.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?"selected":""}>${l}</option>`).join("")}</select>`;
+const crPl=all=>[...(all?[["all","Whole table"]]:[]),...Object.keys(S.ch).map(i=>[i,pcol(i)[1]+" "+esc(S.ch[i].name)])];
+const crReset=(cat,pid)=>{const u=uiGet("cr"),p="e|"+cat+"|"+pid+"|";Object.keys(u).forEach(k=>{if(k.startsWith(p))delete u[k]});uiSet("cr")};
+const crItem=x=>x.loc==="inv"?S.ch[x.pid].inv[x.j]:S.ch[x.pid].eq[x.j];
+function crBody(x){
+ if(x.cat==="pow"){const e=S.ch[x.pid].ev[x.j],r=x.pid+"|"+x.j;
+  return[e.n,`${xuOf(e).length?uTags("o",e):`<span class="tag">${fTag(e)}</span>`}${e.v!=="private"?` <span class="tag">${e.v}</span>`:""}`,`<input data-ce="${r}|n" value="${esc(e.n)}"><textarea rows="${taRows(e.d,3)}" data-ce="${r}|d" style="margin-top:8px">${esc(e.d)}</textarea>
+ <div class="row" style="margin-top:8px">${crSel(Object.keys(FREQ).map(k=>[k,FREQ[k]]),e.f,`data-ce="${r}|f"`)}<input type="number" min="1" max="10" value="${e.m}" data-ce="${r}|m" aria-label="Charges"></div>${xuBox("pw|"+r,e)}${cfBox("pow",e,"pw|"+r,"","cfe")}
+ <div class="row" style="margin-top:8px">${crSel([["private","Private (player)"],["hidden","Hidden (GM)"],["public","Public (table)"]],e.v,`data-ce="${r}|v"`)}${crSel(crPl(),x.pid,`data-ce="${r}|to" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px"><span class="sm">${xuOf(e).length?uvSumTx("o",e):e.u+" / "+e.m} used</span>${usedAny(e)?`<button class="alt fix" data-cp="${r}">Reset charges</button>`:""}</div>`,`data-cpd="${r}"`]}
+ if(x.cat==="fra"){const f=S.ch[x.pid].fr[x.j],r=x.pid+"|"+x.j;
+  return[f.n,`<span class="tag">${f.o}</span> <span class="tag">Unlocked ${fStg(f).length}/${(f.st||[1,2,3,4]).length}</span>${f.e?' <span class="tag">equipped</span>':""}`,`<input data-gfn="${r}" value="${esc(f.n)}"><div class="row" style="margin-top:8px">${crSel([["recognition","Recognition"],["sponsor","Sponsor-transmitted"],["artifact","Artifact"],["imposed","Imposed"]],f.o,`data-gfo="${r}"`)}${crSel(crPl(),x.pid,`data-gfm="${r}" aria-label="Player"`)}</div>
+ ${fragStages(f,r,true)}`,`data-gfd="${r}"`]}
+ if(x.cat==="itm"){const it=crItem(x),r=[x.pid,x.loc,x.j].join("|");
+  return[it.n,`<span class="tag">${it.s}</span>${hasU(it)?" "+uTags("o",it):""}${x.loc==="eq"?` <span class="tag">worn</span>`:""}`,`<input data-ci="${r}|n" value="${esc(it.n)}"><textarea rows="${taRows(it.d,2)}" data-ci="${r}|d" style="margin-top:8px">${esc(it.d)}</textarea>
+ <div class="row" style="margin-top:8px">${crSel(szKeys().map(k=>[k,SZ[k]]),String(it.s),`data-ci="${r}|s"`)}${crSel(crPl(),x.pid,`data-ci="${r}|to" aria-label="Player"`)}</div>
+ <div class="row" style="margin-top:8px">${crSel(Object.keys(FREQ).map(k=>[k,k==="none"?"No frequency":FREQ[k]]),it.f||"none",`data-ci="${r}|f"`)}<input type="number" min="1" max="10" value="${it.m||1}" data-ci="${r}|m" aria-label="Uses"></div>${xuBox("it|"+r,it)}${cfBox("itm",it,"it|"+r,"","cfe")}${hasU(it)?`<div class="row" style="margin-top:8px"><span class="sm">${uvSumTx("o",it)} used</span>${usedAny(it)?`<button class="alt fix" data-cir="${r}">Reset uses</button>`:""}</div>`:""}
+ <div class="row" style="margin-top:8px"><span class="sm">${x.loc==="inv"?"In the backpack":"Worn: "+EQN[x.j]}</span></div>`,`data-cid="${r}"`]}
+ const g=(S.cfg.gp||[]).find(y=>y.id===x.id),id=x.id;
+ return[g.n,hasU(g)?uTags("g",g,null):"",`<input data-gk="${id}|n" value="${esc(g.n)}"><textarea rows="${taRows(g.d,3)}" data-gk="${id}|d" style="margin-top:8px">${esc(g.d||"")}</textarea>
+ <div class="row" style="margin-top:8px"><select data-gk="${id}|f">${frOpts(g.f||"none","No frequency")}</select><input type="number" min="1" max="10" value="${g.m||1}" data-gk="${id}|m" aria-label="Uses"></div>${xuBox("gb|"+id,g)}${cfBox("bls",g,"gb|"+id,"","cfe")}
+ <div class="row" style="margin-top:8px;flex-wrap:nowrap">${crSel(crPl(true),g.to,`data-gkt="${id}" aria-label="Given to"`)}</div>`,`data-gkd="${id}"`]}
+function vCre(){const all0=crAll(),q=(S.crq||"").trim().toLowerCase(),all=q?all0.filter(x=>crTxt(x).includes(q)):all0,v=uiGet("crv").v==="pl"?"pl":"cat",u=uiGet("cr"),cnt=c=>all.filter(x=>x.cat===c).length,cnt0=c=>all0.filter(x=>x.cat===c).length;
+ const ek=x=>"e|"+x.cat+"|"+(x.id||[x.pid,x.loc||"",x.j].join("|"));
+ const ent=crEnt;
+ const grp=(key,title,n,inner,sub)=>`<details class="pkc ${sub?"sub":""}" data-cr="${esc(key)}" ${u[key]===false?"":"open"}><summary class="tbs"><span class="tbn">${title}</span><span class="pkn">${n}</span></summary><div class="pkb" style="padding-top:10px">${inner}</div></details>`;
+ const ids=Object.keys(S.ch),order=p=>p==="all"?-1:ids.indexOf(p)<0?999:ids.indexOf(p),cats=["pow","prk","fra","itm"].filter(cnt);
+ const pids=xs=>[...new Set(xs.map(x=>x.pid))].sort((a,b)=>order(a)-order(b));
+ let list="";
+ if(v==="cat")list=cats.map(c=>{const xs=all.filter(x=>x.cat===c);return grp("g|"+c,CRC[c],xs.length,pids(xs).map(p=>{const ys=xs.filter(x=>x.pid===p);return grp("g|"+c+"|"+p,crWho(p),ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
+ else list=pids(all).map(p=>{const xs=all.filter(x=>x.pid===p);return grp("p|"+p,crWho(p),xs.length,cats.filter(c=>xs.some(x=>x.cat===c)).map(c=>{const ys=xs.filter(x=>x.cat===c);return grp("p|"+p+"|"+c,CRC[c],ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
+ $("#app").innerHTML=`<h2>Creations</h2><div class="card"><div class="sm">${all0.length} in total · ${cnt0("pow")} power${cnt0("pow")===1?"":"s"} · ${cnt0("prk")} blessing${cnt0("prk")===1?"":"s"} · ${cnt0("fra")} Fragment${cnt0("fra")===1?"":"s"} · ${cnt0("itm")} item${cnt0("itm")===1?"":"s"}${q?" · "+all.length+" shown":""}</div>
+ <div class="row" style="margin-top:8px"><input id="crq" type="search" placeholder="Search creations (name, text, player)…" value="${esc(S.crq||"")}" autocomplete="off">${srtSel("cre","creso")}${q?'<button class="alt fix" id="crqx">Clear</button>':""}</div>
+ <div class="row" style="margin-top:8px"><button class="${v==="cat"?"":"alt"}" data-crv="cat">By category</button><button class="${v==="pl"?"":"alt"}" data-crv="pl">By player</button></div>
+ <div class="row" style="margin-top:8px"><button class="alt" data-crall="0">Collapse all</button><button class="alt" data-crall="1">Expand all</button></div></div>`+
+ (all.length?list:q?`<div class="card sm">No creation matches “${esc(S.crq.trim())}”.</div>`:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, blessings, Fragments or items.</div>')}

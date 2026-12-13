@@ -1,0 +1,159 @@
+/* ===== 9 · GAME NUMBERS AND RULES TAB — K, KF, KG, applyK, rule texts editor, rules export ===== */
+const K=Object.assign({},KD);
+const KF={hp0:["Starting Endurance",1,100],hpcap:["Endurance cap",1,200],bag:["Backpack slots",1,50],bl:["Light tokens at the start (players)",0,10],bd:["Dark tokens at the start (GM)",0,10],mc:["Mastery: cost (Shards)",1,20],mf:["Mastery: failures needed",1,20],mr:["Mastery: rerolls per day",0,20],ec:["Expertise: cost (Shards)",1,20],eu:["Expertise: varied uses needed",1,20],er:["Expertise: rerolls per day",0,20]};
+const KG={hp:["Endurance",["hp0","hpcap"]],bag:["Backpack",["bag"]],sz:["Item sizes",["sz"]],arm:["Armor",["arm"]],sty:["Weapons",["sty"]],rc:["Recovery types",["rc"]],bal:["The Balance",["bl","bd"]],mas:["Mastery and Expertise",["mc","mf","mr","ec","eu","er"]]};
+const KD0={sz:[[0.5,"Small"],[1,"Standard"],[2,"Bulky"],[3,"Heavy"]],arm:JSON.parse(JSON.stringify(ARM)),sty:JSON.parse(JSON.stringify(STY)),w:JSON.parse(JSON.stringify(W))};
+const kInt=(v,lo,hi,d)=>{const n=Number(v);return v!==""&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:d};
+const kHalf=v=>Number.isFinite(v)&&v>0&&v<=20&&Math.round(v*2)===v*2;
+const szKeys=()=>Object.keys(SZ).sort((a,b)=>a-b);
+const szDef=()=>szKeys().reduce((a,k)=>Math.abs(k-1)<=Math.abs(a-1)?k:a);
+function rcApply(o){const seen=new Set();RC.length=0;(Array.isArray(o.rc)?o.rc:[]).forEach(r=>{if(RC.length>=RC_MAX||!r||typeof r!=="object"||typeof r.id!=="string"||!/^rc[a-z0-9]{3,10}$/.test(r.id)||seen.has(r.id)||typeof r.n!=="string"||!r.n.trim())return;seen.add(r.id);RC.push({id:r.id,n:r.n.trim().slice(0,20),rb:RB.filter(k=>Array.isArray(r.rb)&&r.rb.includes(k))})});
+ for(const k in FREQ)delete FREQ[k];Object.assign(FREQ,FREQ0);RC.forEach(r=>{FREQ[r.id]="/"+r.n.toLowerCase()});FREQ.none="unlimited";
+ for(const k in SXU)delete SXU[k];Object.assign(SXU,SXU0);RC.forEach(r=>{SXU[r.id]="Until "+r.n.toLowerCase()})}
+function applyK(cf){cf=cf||S.cfg;const o=cf&&cf.k&&typeof cf.k==="object"&&!Array.isArray(cf.k)?cf.k:{};
+ for(const f in KD)K[f]=kInt(o[f],KF[f][1],KF[f][2],KD[f]);
+ if(K.hpcap<K.hp0)K.hpcap=K.hp0;if(K.bl+K.bd<1){K.bl=KD.bl;K.bd=KD.bd}
+ let sz=KD0.sz;if(Array.isArray(o.sz)&&o.sz.length){const seen=new Set(),t=o.sz.filter(x=>Array.isArray(x)&&kHalf(+x[0])&&typeof x[1]==="string"&&x[1].trim()).map(x=>[+x[0],x[1].trim().slice(0,20)]).filter(x=>!seen.has(x[0])&&seen.add(x[0]));if(t.length)sz=t.sort((a,b)=>a[0]-b[0])}
+ K.sz=sz;for(const k in SZ)delete SZ[k];sz.forEach(x=>{SZ[String(x[0])]=x[1]+" "+x[0]});
+ for(const lv of [1,2,3]){const d=KD0.arm[lv],a=o.arm&&o.arm[lv];let n=d[0],dur=d[1],st=d[2];
+  if(a&&typeof a==="object"){if(typeof a.n==="string"&&a.n.trim())n=a.n.trim().slice(0,20);dur=kInt(a.d,1,99,dur);
+   if(Array.isArray(a.a)&&a.a.length===3&&a.a.every(x=>Array.isArray(x)&&kInt(x[0],0,99,-1)>=0&&kInt(x[1],0,20,-1)>=0))st=a.a.map(x=>[+x[0],+x[1]])}
+  ARM[lv]=[n,dur,st.slice().sort((p,q)=>q[0]-p[0])]}
+ for(const w in KD0.sty){const e=o.sty&&o.sty[w],g=(v,m,d)=>typeof v==="string"&&v.trim()?v.trim().slice(0,m):d;STY[w]=g(e&&e.d,60,KD0.sty[w]);W[w]=[g(e&&e.b,400,KD0.w[w][0]),g(e&&e.p,400,KD0.w[w][1])]}
+ rcApply(o)}
+const rkMap=()=>({hp0:K.hp0,hpcap:K.hpcap,bag:K.bag,bl:K.bl,bd:K.bd,bt:K.bl+K.bd,mf:K.mf,mr:K.mr,eu:K.eu,er:K.er,mcost:K.mc+" Shard"+(K.mc===1?"":"s"),ecost:K.ec+" Shard"+(K.ec===1?"":"s"),sizes:K.sz.map(x=>(x[1]+" "+x[0]).toLowerCase()).join(", ")});
+const rkSub=h=>{const m=rkMap();return String(h).replace(/\{(\w+)\}/g,(a,k)=>k in m?m[k]:a)};
+const mkEsc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const mkInl=t=>mkEsc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([gsc])\}/g,(m,k)=>coin(k,18));
+function mkToHtml(mk){let out="",ul=false,m;const close=()=>{if(ul){out+="</ul>";ul=false}};
+ for(const raw of String(mk||"").replace(/\r/g,"").split("\n")){const l=raw.trim();if(!l){close();continue}
+  if(m=/^##\s+(.*)$/.exec(l)){close();out+="<h4>"+mkInl(m[1])+"</h4>"}
+  else if(m=/^[-•]\s+(.*)$/.exec(l)){if(!ul){out+="<ul>";ul=true}out+="<li>"+mkInl(m[1])+"</li>"}
+  else if(m=/^>\s?(.*)$/.exec(l)){close();out+='<p class="n">'+mkInl(m[1])+"</p>"}
+  else{close();out+="<p>"+mkInl(l)+"</p>"}}
+ close();return out}
+const htmlToMk=h=>String(h).replace(/<svg class="coin"[\s\S]*?aria-label="(Talent|Mina|Drachma)"[\s\S]*?<\/svg>/g,(m,n)=>"{"+({Talent:"g",Mina:"s",Drachma:"c"})[n]+"}")
+ .replace(/<h4>([\s\S]*?)<\/h4>/g,"\n\n## $1\n\n").replace(/<p class="n">([\s\S]*?)<\/p>/g,"\n\n> $1\n\n").replace(/<p>([\s\S]*?)<\/p>/g,"\n\n$1\n\n")
+ .replace(/<\/?ul>/g,"\n\n").replace(/<li>([\s\S]*?)<\/li>/g,"\n- $1").replace(/<b>([\s\S]*?)<\/b>/g,"**$1**").replace(/\n{3,}/g,"\n\n").trim();
+const ruleDefMk=k=>htmlToMk(RULES[k][1]);
+const ruleCur=k=>{const r=S.cfg&&S.cfg.rl&&typeof S.cfg.rl==="object"?S.cfg.rl[k]:null;return typeof r==="string"&&r.trim()?r:null};
+const ruleGet=k=>{const r=RULES[k];if(!r)return null;const t=ruleCur(k);return [r[0],rkSub(t!==null?mkToHtml(t):r[1])]};
+const kArmSt=lv=>{const a=S.cfg&&S.cfg.k&&S.cfg.k.arm&&S.cfg.k.arm[lv];return (a&&Array.isArray(a.a)&&a.a.length===3&&a.a.every(x=>Array.isArray(x))?a.a:KD0.arm[lv][2]).map(x=>[+x[0],+x[1]])};
+const kObj=()=>{if(!S.cfg.k||typeof S.cfg.k!=="object"||Array.isArray(S.cfg.k))S.cfg.k={};return S.cfg.k};
+const kOver=g=>{const o=S.cfg&&S.cfg.k&&typeof S.cfg.k==="object"?S.cfg.k:{};return KG[g][1].some(f=>o[f]!==undefined)};
+const szUse=v=>{let n=0;Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&+it.s===v)n++})});return n};
+function kSetRc(list){const o=kObj();list=list.slice(0,RC_MAX).map(r=>({id:r.id,n:r.n,rb:RB.filter(k=>r.rb.includes(k))}));if(list.length)o.rc=list;else delete o.rc;applyK()}
+/* ---- editable lists (Admin › Catalog › Lists): names of the wounds, equipment slots and coins, the perk categories, the origins. cfg.ls keeps only what differs from LD0 ---- */
+const PCL=[],ORH=new Set(),ORC_MAX=12,PCX_MAX=8;
+const LD0={wn:WN.slice(),eq:Object.assign({},EQN),co:{g:COIN.g[0],s:COIN.s[0],c:COIN.c[0]},pc:["Repeatable","Category 1","Category 2","Category 3"],or:JSON.parse(JSON.stringify(ORI)),ol:Object.assign({},OLT)};
+const pcIds=()=>PCL.map(x=>x.id),pcName=id=>{const x=PCL.find(y=>y.id===id);return x?x.n:"Category "+id};
+const orT=id=>ORI[id]||["Removed origin","—","—","",""];
+const lsNm=(v,d,m)=>typeof v==="string"&&v.trim()?v.trim().slice(0,m):d;
+const lsObj=()=>{if(!S.cfg.ls||typeof S.cfg.ls!=="object"||Array.isArray(S.cfg.ls))S.cfg.ls={};return S.cfg.ls};
+const lsClean=()=>{const o=S.cfg.ls;if(!o)return;for(const k of Object.keys(o)){const v=o[k];if(v===undefined||v===null||(typeof v==="object"&&!Object.keys(v).length))delete o[k]}if(!Object.keys(o).length)delete S.cfg.ls};
+function lsApply(cf){cf=cf||S.cfg;const o=cf&&cf.ls&&typeof cf.ls==="object"&&!Array.isArray(cf.ls)?cf.ls:{};
+ for(let i=0;i<3;i++)WN[i]=lsNm(Array.isArray(o.wn)?o.wn[i]:null,LD0.wn[i],20);
+ for(const k in LD0.eq)EQN[k]=lsNm(o.eq&&o.eq[k],LD0.eq[k],20);
+ for(const k in LD0.co)COIN[k][0]=lsNm(o.co&&o.co[k],LD0.co[k],16);
+ const m=new Map();(Array.isArray(o.pc)?o.pc:[]).forEach(x=>{if(x&&Number.isInteger(x.id)&&x.id>=0&&x.id<PCX_MAX&&typeof x.n==="string"&&x.n.trim()&&!m.has(x.id))m.set(x.id,x.n.trim().slice(0,24))});
+ PCL.length=0;for(let id=0;id<PCX_MAX;id++){if(id<4)PCL.push({id,n:m.get(id)||LD0.pc[id]});else if(m.has(id))PCL.push({id,n:m.get(id)})}
+ for(const k in ORI)delete ORI[k];for(const k in OLT)delete OLT[k];ORH.clear();
+ for(const k in LD0.or){ORI[k]=LD0.or[k].slice();OLT[k]=LD0.ol[k]}
+ const q=o.or&&typeof o.or==="object"&&!Array.isArray(o.or)?o.or:{};let cn=0;
+ for(const id in q){const e=q[id],base=LD0.or[id];if(!e||typeof e!=="object")continue;if(!base&&(!/^og[a-z0-9]{3,10}$/.test(id)||cn>=ORC_MAX))continue;
+  const t=base?base.slice():["","","","",""];[["n",0,30],["s",1,30],["m",2,40],["u",3,300],["d",4,300]].forEach(([f,i,mx])=>{if(typeof e[f]==="string"&&e[f].trim())t[i]=e[f].trim().slice(0,mx)});
+  if(!t[0]||!t[1]||!t[2])continue;if(!base)cn++;ORI[id]=t;OLT[id]=typeof e.l==="string"&&e.l.trim()?e.l.trim().slice(0,1):(base?LD0.ol[id]:t[0].slice(0,1).toUpperCase());if(e.h)ORH.add(id)}}
+const lsCoin=()=>({g:COIN.g[0],s:COIN.s[0],c:COIN.c[0]});
+function lsSetWn(i,v){const o=lsObj(),cur=WN.slice();cur[i]=v;if(JSON.stringify(cur)===JSON.stringify(LD0.wn))delete o.wn;else o.wn=cur;lsClean();lsApply()}
+function lsSetMap(g,k,v){const o=lsObj(),cur=g==="eq"?Object.assign({},EQN):lsCoin(),d=LD0[g],diff={};cur[k]=v;for(const x in cur)if(cur[x]!==d[x])diff[x]=cur[x];if(Object.keys(diff).length)o[g]=diff;else delete o[g];lsClean();lsApply()}
+function lsSetPc(list){const o=lsObj();if(JSON.stringify(list)===JSON.stringify(LD0.pc.map((n,id)=>({id,n}))))delete o.pc;else o.pc=list;lsClean();lsApply()}
+function lsSetOr(id,t,l,h){const o=lsObj(),b=LD0.or[id];o.or=o.or&&typeof o.or==="object"&&!Array.isArray(o.or)?o.or:{};if(b&&JSON.stringify(t)===JSON.stringify(b)&&l===LD0.ol[id]&&!h)delete o.or[id];else o.or[id]={n:t[0],s:t[1],m:t[2],u:t[3],d:t[4],l,h:h?1:0};lsClean();lsApply()}
+const orUse=id=>Object.values(S.ch).filter(c=>c.origin&&c.origin.o===id).length,pcUse=id=>pkList().filter(p=>p.cat===id).length;
+function kSetSz(list){const o=kObj();list=list.map(x=>[x[0],x[1]]).sort((a,b)=>a[0]-b[0]);if(JSON.stringify(list)===JSON.stringify(KD0.sz))delete o.sz;else o.sz=list;applyK()}
+/* Export: every rule text and game number as the players see them now (numbers filled in), to copy or save as a .txt */
+function rlExport(){const coins=t=>t.replace(/\{g\}/g,"gold").replace(/\{s\}/g,"silver").replace(/\{c\}/g,"copper");
+ const out=["KLEOS RULES","Exported "+new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}),"Rule texts and game numbers as the players see them now.",""];
+ for(const k of Object.keys(RULES)){const cur=ruleCur(k),mk=cur!==null?cur:ruleDefMk(k);out.push("# "+RULES[k][0]+(cur!==null?" (edited)":""),"",coins(rkSub(mk)),"")}
+ out.push("# Game numbers","");for(const f of Object.keys(KF))out.push("- "+KF[f][0]+": "+K[f]);
+ out.push("","## Item sizes",...K.sz.map(x=>"- "+x[1]+": "+x[0]+" slot"+(x[0]===1?"":"s")));
+ out.push("","## Armor",...[1,2,3].map(lv=>{const a=ARM[lv];return "- Level "+lv+": "+a[0]+", maximum Durability "+a[1]+"; "+kArmSt(lv).map(x=>"Durability "+x[0]+"+ absorbs "+x[1]).join(", ")}));
+ out.push("","## Weapons",...Object.keys(STY).map(w=>"- "+w+" ("+STY[w]+"): Bonus: "+W[w][0]+" Penalty: "+W[w][1]));
+ if(RC.length)out.push("","## Recovery types",...RC.map(r=>"- "+r.n+": its own rest button"+(r.rb.length?", also reset by "+r.rb.map(k=>RBN[k].toLowerCase()).join(", "):"")));
+ return out.join("\n")}
+function rlExportAsk(){const t=rlExport(),m=$("#modal");
+ m.innerHTML=`<div class="card"><b>Export all rules</b><p class="sm" style="margin-top:6px">All rule texts and game numbers as the players see them now. Copy them or save them as a file.</p><textarea id="rlx" rows="12" readonly style="margin-top:8px;width:100%">${esc(t)}</textarea><div style="display:grid;gap:8px;margin-top:10px"><button id="rlxc">Copy</button><button class="alt" id="rlxd">Download .txt</button><button class="alt" id="cn">Close</button></div></div>`;m.style.display="flex";
+ m.onclick=async e=>{const id=e.target.id;if(e.target===m||id==="cn"){m.style.display="none";return}
+  if(id==="rlxc")await copyText(t);
+  if(id==="rlxd"){const b=new Blob([t],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kleos-rules-"+bkStamp()+".txt";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}}}
+function vRulesGM(){const R=S.cfg.rl||{},keys=Object.keys(RULES),core=keys.filter(k=>!k.startsWith("sk_")),skl=keys.filter(k=>k.startsWith("sk_"));
+ const ruleBox=k=>{const cur=ruleCur(k),mk=cur!==null?cur:ruleDefMk(k),on=edOn("rl|"+k);
+  return cri("rlt_"+k,RULES[k][0],cur!==null?'<span class="tag">edited</span>':"",edBox("rl|"+k,RULES[k][0],`<textarea rows="${taRows(mk,4)}" data-rle="${k}" aria-label="Rule text">${esc(mk)}</textarea>`)+(cur!==null&&!on?`<button class="alt fix" data-rlr="${k}" style="margin-top:8px">Reset to default</button>`:""))};
+ const kn=f=>`<label class="kf"><span>${KF[f][0]}</span><input type="number" inputmode="numeric" min="${KF[f][1]}" max="${KF[f][2]}" step="1" value="${K[f]}" data-ke="${f}"></label>`;
+ const kBox=(g,body)=>cri("kg_"+g,KG[g][0],kOver(g)?'<span class="tag">edited</span>':"",edBox("k|"+g,KG[g][0],body)+(kOver(g)&&!edOn("k|"+g)?`<button class="alt fix" data-krs="${g}" style="margin-top:8px">Reset to default</button>`:""));
+ const onz=edOn("k|sz");
+ const szB=K.sz.map((x,i)=>{const n=szUse(x[0]);return `<div class="row ksz"><input data-kz="${i}|n" value="${esc(x[1])}" maxlength="20" aria-label="Size name"><input type="number" data-kz="${i}|v" min="0.5" max="20" step="0.5" value="${x[0]}" aria-label="Slots"><span class="sm">${n} item${n===1?"":"s"}</span>${onz?`<button class="alt fix" data-kzd="${i}" ${n||K.sz.length<2?"disabled":""} aria-label="Remove this size">✕</button>`:""}</div>`}).join("")+(onz?'<button class="alt" data-kza="1" style="width:100%;margin-top:8px">Add a size</button>':"")+'<p class="sm">Changing the slots of a size updates every item of that size. A size that is in use cannot be removed.</p>';
+ const armB=[1,2,3].map(lv=>{const a=ARM[lv];return `<div class="karm"><div class="sm">Armor level ${lv} · name and maximum Durability</div><div class="row"><input data-ka="${lv}|n" value="${esc(a[0])}" maxlength="20" aria-label="Armor name"><input type="number" data-ka="${lv}|d" min="1" max="99" value="${a[1]}" aria-label="Durability" style="max-width:96px"></div>${kArmSt(lv).map((x,j)=>`<div class="kf"><span>Durability from <input type="number" data-ka="${lv}|t${j}" min="0" max="99" value="${x[0]}" aria-label="From Durability"> absorbs</span><input type="number" data-ka="${lv}|v${j}" min="0" max="20" value="${x[1]}" aria-label="Absorption"></div>`).join("")}</div>`}).join("");
+ const styB=Object.keys(STY).map(w=>`<div class="kw"><b>${w}</b><input data-kw="${w}|d" value="${esc(STY[w])}" maxlength="60" aria-label="${w}: type"><textarea rows="${taRows(W[w][0],2)}" data-kw="${w}|b" aria-label="${w}: bonus">${esc(W[w][0])}</textarea><textarea rows="${taRows(W[w][1],2)}" data-kw="${w}|p" aria-label="${w}: penalty">${esc(W[w][1])}</textarea></div>`).join("")+'<p class="sm">Type, then Bonus, then Penalty, for each weapon.</p>';
+ const onr=edOn("k|rc");
+ const rcB='<p class="sm">Built in: end of combat, short rest, long rest, new adventure. Each recovery type you add can be chosen as a frequency (for example 2/session) or as the duration of a state, and gets its own button in Table › Rests.</p>'+RC.map(r=>{const n=rcUse(r.id);return `<div class="krc"><div class="row"><input data-kr="${r.id}|n" value="${esc(r.n)}" maxlength="20" aria-label="Recovery type name"><span class="sm">${n} use${n===1?"":"s"}</span>${onr?`<button class="alt fix" data-krd="${r.id}" ${n?"disabled":""} aria-label="Remove this recovery type">✕</button>`:""}</div><div class="row sm">Also reset by ${RB.map(k=>`<label class="fix"><input type="checkbox" style="width:auto" data-kr="${r.id}|b${k}" ${r.rb.includes(k)?"checked":""}> ${RBN[k]}</label>`).join(" ")}</div></div>`}).join("")+(onr?'<button class="alt" data-kra="1" style="width:100%;margin-top:8px">Add a recovery type</button>':"")+'<p class="sm">A recovery type that is in use cannot be removed. An interrupted long rest resets what a short rest would, and half of what a long rest would.</p>';
+ $("#app").innerHTML=`<h2>Rules</h2><div class="card sm">Edit the rule texts and the game numbers from here. Changes apply at once for every player. “Reset to default” brings the original back.</div><button class="alt" data-rlx="1" style="width:100%;margin-bottom:10px">Export all rules…</button>`
+ +fh("rl_h","How to write a rule text")+`<div class="card sm">A line starting with <b>##</b> is a heading, <b>-</b> a bullet, <b>&gt;</b> a small note, and <b>**words**</b> makes bold text. A blank line separates paragraphs. Numbers follow the game numbers when written as <b>{hp0} {hpcap} {bag} {sizes} {bl} {bd} {bt} {mf} {mcost} {mr} {eu} {ecost} {er}</b>. <b>{g} {s} {c}</b> show the coins.</div></details>`
+ +fh("rl_n","Game numbers",Object.keys(KG).length)
+ +kBox("hp",kn("hp0")+kn("hpcap")+'<p class="sm">The starting value only applies to characters created from now on.</p>')
+ +kBox("bag",kn("bag")+'<p class="sm">Players cannot go over it. The GM can, with a warning.</p>')
+ +kBox("sz",szB)+kBox("arm",armB)+kBox("sty",styB)+kBox("rc",rcB)
+ +kBox("bal",kn("bl")+kn("bd")+'<p class="sm">Applied at each new adventure.</p>')
+ +kBox("mas",kn("mc")+kn("mf")+kn("mr")+kn("ec")+kn("eu")+kn("er"))+"</details>"
+ +fh("rl_t","Rule texts",core.length)+core.map(ruleBox).join("")+"</details>"
+ +fh("rl_s","Skill rules",skl.length)+skl.map(ruleBox).join("")+"</details>"}
+/* ---- "new" badges: the player sees what the GM just gave until they touch it */
+const nwParts=()=>{const c=S.me&&S.ch[S.me];if(!c||(S.role==="mj"&&!S.spy))return{pw:0,pe:0,gb:0,fr:0,iv:0,all:0};const pw=c.ev.filter(e=>e.v!=="hidden"&&e.nw).length,fr=c.fr.filter(f=>f.nw).length,iv=c.inv.filter(x=>x.nw).length+Object.values(c.eq).filter(x=>x&&x.nw).length,pe=eqF(c).filter(a=>a.x.nw).length,gb=gpFor(S.me).filter(g=>c.nwb&&c.nwb[g.id]).length;return{pw,pe,gb,fr,iv,all:pw+pe+gb}};
+const nwCounts=()=>{const c=S.me&&S.ch[S.me];if(!c||(S.role==="mj"&&!S.spy))return{};const q=nwParts();return{combat:q.all,skills:q.pw+q.fr,inv:q.iv}};
+function nwRef(){const pp=nwParts();document.querySelectorAll("[data-nwh]").forEach(e=>{const k=e.dataset.nwh;if(k==="all"?pp.all:pp[k])return;e.classList.remove("isnew");if(e.classList.contains("nw"))e.remove();else e.querySelectorAll(":scope>summary>.nw").forEach(x=>x.remove())});
+ document.querySelectorAll("[data-nw]").forEach(e=>{if(nwIs(e.dataset.nw))return;e.classList.remove("isnew");e.removeAttribute("data-nw");e.querySelectorAll(".nw,.nwd").forEach(n=>n.remove())});
+ const nn=nwCounts();document.querySelectorAll("#nav button[data-t]").forEach(b=>{const o=b.querySelector(".nwc");if(o)o.remove();const n=nn[b.dataset.t];if(n){const e=document.createElement("b");e.className="nwc";e.textContent=n;b.appendChild(e)}});
+ document.querySelectorAll(".subt button[data-snw]").forEach(b=>{const o=b.querySelector(".nwc");if(o)o.remove();const n=nwSum(b.dataset.snw);if(n){const e=document.createElement("b");e.className="nwc";e.textContent=n;b.appendChild(e)}})}
+function nwClear(ref){if(S.role!=="player"||S.spy||!S.me||!S.ch[S.me])return;const c=S.ch[S.me],i=String(ref).indexOf("|"),k=String(ref).slice(0,i),a=String(ref).slice(i+1);let o=null,hit=false;
+ if(k==="gb"){if(c.nwb&&c.nwb[a]){delete c.nwb[a];hit=true}}
+ else{o=k==="pw"?c.ev[+a]:k==="fr"?c.fr[+a]:k==="iv"?c.inv[+a]:k==="ew"?c.eq[a]:k==="pe"?(()=>{const q=a.split("|");return q[0]==="inv"?c.inv[+q[1]]:c.eq[q[1]]})():null;if(o&&o.nw){delete o.nw;hit=true}}
+ if(!hit)return;nwRef();save().catch(()=>{})}
+const nwGive=(id,t)=>(t==="all"?Object.keys(S.ch):[t]).forEach(i=>{const c=S.ch[i];if(c){c.nwb=c.nwb||{};c.nwb[id]=1}});
+document.addEventListener("click",e=>{const s=e.target&&e.target.closest&&e.target.closest("details[data-nw]>summary");if(s)nwClear(s.parentElement.dataset.nw)},true);
+const itRef=r=>{const[pid,loc,j]=r.split("|"),c=S.ch[pid];if(!c)return null;const x=loc==="inv"?c.inv[+j]:c.eq[j];return x&&x.g?{pid,loc,j,c,x}:null};
+const gpWho=t=>t==="all"?"whole table":(S.ch[t]?S.ch[t].name:"?");
+/* ---- give to several players: "Also give to" chips under the recipient select */
+const xrBase={pow:"#cp",itm:"#gp",fra:"#fp",prk:"#gkt"};
+const xrOn=(cat,i)=>!!(S.xr&&S.xr[cat]&&S.xr[cat][i]);
+const xrList=cat=>{const b=$(xrBase[cat]),m=b?b.value:"";return Object.keys(S.ch).filter(i=>i!==m&&xrOn(cat,i))};
+const xrRow=cat=>`<div class="xrw" data-xrc="${cat}"><div class="sm">Also give to</div><div class="rtw" style="margin-top:6px">${Object.keys(S.ch).map(i=>`<button class="alt fix rtp" data-xr="${cat}|${i}" aria-pressed="false">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div></div>`;
+function xrRef(cat){const b=$(xrBase[cat]),m=b?b.value:"",w=document.querySelector(`[data-xrc="${cat}"]`);if(!w)return;w.style.display=(cat==="prk"&&m==="all")||Object.keys(S.ch).length<2?"none":"";w.querySelectorAll("[data-xr]").forEach(e=>{const i=e.dataset.xr.split("|")[1];e.style.display=i===m?"none":"";const o=xrOn(cat,i)&&i!==m;e.classList.toggle("on",o);e.setAttribute("aria-pressed",o)})}
+const xrClr=cat=>{S.xr=S.xr||{};S.xr[cat]={};xrRef(cat)};
+/* ---- duplicate a creation */
+function dupSrc(t,ref){if(t==="pow"){const q=ref.split("|"),e=S.ch[q[0]]&&S.ch[q[0]].ev[+q[1]];return e?{n:e.n,pid:q[0]}:null}
+ if(t==="fra"){const q=ref.split("|"),f=S.ch[q[0]]&&S.ch[q[0]].fr[+q[1]];return f?{n:f.n,pid:q[0]}:null}
+ if(t==="itm"){const r=itRef(ref);return r?{n:r.x.n,pid:r.pid}:null}
+ if(t==="prk"){const g=(S.cfg.gp||[]).find(y=>y.id===ref);return g?{n:g.n,pid:g.to}:null}return null}
+function dupAsk(t,ref){if(S.ed)return msg("Save or Cancel the open edit first.");if(t==="pk")return dupPerk(ref);const src=dupSrc(t,ref);if(!src)return;
+ const m=$("#modal"),ids=Object.keys(S.ch),sel={};
+ m.innerHTML=`<div class="card"><b>Duplicate “${esc(src.n)}”</b><p class="sm" style="margin-top:6px">Choose who gets a copy.${t==="prk"?" “Whole table” gives it to every player.":""} Copies start unused and show as new.</p><div class="rtw" style="margin-top:10px">${t==="prk"?'<button class="alt fix rtp" data-dp="all">Whole table</button>':""}${ids.map(i=>`<button class="alt fix rtp" data-dp="${i}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div style="display:grid;gap:8px;margin-top:12px"><button id="dpgo" disabled>Duplicate</button><button class="alt" id="cn">Cancel</button></div></div>`;m.style.display="flex";
+ m.onclick=async e=>{const b=e.target.closest&&e.target.closest("[data-dp]");
+  if(b){const k=b.dataset.dp;if(k==="all"){const v=!sel.all;for(const x in sel)delete sel[x];if(v)sel.all=true}else{delete sel.all;sel[k]=!sel[k]}
+   m.querySelectorAll("[data-dp]").forEach(x=>{const o=!!sel[x.dataset.dp];x.classList.toggle("on",o);x.setAttribute("aria-pressed",o)});$("#dpgo").disabled=!Object.values(sel).some(Boolean);return}
+  if(e.target===m||e.target.id==="cn"){m.style.display="none";return}
+  if(e.target.id==="dpgo"){const to=Object.keys(sel).filter(k=>sel[k]);m.style.display="none";await dupDo(t,ref,to)}}}
+async function dupDo(t,ref,to){const src=dupSrc(t,ref);if(!src||!to.length)return;const names=[],cp=(o,q)=>{if(q===src.pid)o.n=src.n+" (copy)"};
+ if(t==="pow"){const q=ref.split("|"),e=S.ch[q[0]].ev[+q[1]];for(const k of to){if(!S.ch[k])continue;const o=JSON.parse(JSON.stringify(e));o.u=0;xuOf(o).forEach(z=>z.u=0);o.nw=1;cp(o,k);S.ch[k].ev.push(o);names.push(S.ch[k].name)}}
+ else if(t==="fra"){const q=ref.split("|"),f=S.ch[q[0]].fr[+q[1]];for(const k of to){if(!S.ch[k])continue;const o=JSON.parse(JSON.stringify(f));o.e=0;o.nw=1;cp(o,k);S.ch[k].fr.push(fixF(o));names.push(S.ch[k].name)}}
+ else if(t==="itm"){const r=itRef(ref);for(const k of to){if(!S.ch[k])continue;const o=JSON.parse(JSON.stringify(r.x));if(hasF(o))o.u=0;xuOf(o).forEach(z=>z.u=0);o.nw=1;o.g=1;cp(o,k);S.ch[k].inv.push(o);names.push(S.ch[k].name)}}
+ else if(t==="prk"){const g=(S.cfg.gp||[]).find(y=>y.id===ref);for(const k of to){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),o=JSON.parse(JSON.stringify(g));o.id=id;o.to=k;cp(o,k);S.cfg.gp.push(o);nwGive(id,k);names.push(gpWho(k))}}
+ if(!names.length)return;const label={pow:"power",fra:"Fragment",itm:"item",prk:"Blessing"}[t],wh=names.join(", ");
+ if(t==="prk")await saveGP(label+" duplicated: “"+src.n+"” → "+wh);else await save(label+" duplicated: “"+src.n+"” → "+wh,"GM");
+ const over=t==="itm"?to.filter(k=>S.ch[k]&&used(S.ch[k])>K.bag).map(k=>S.ch[k].name):[];draw();if(over.length)msg(over.join(", ")+(over.length>1?" are":" is")+" now over capacity.");else info("Duplicated “"+src.n+"” → "+wh)}
+async function dupPerk(id){pkMat();const p0=S.cfg.pk.find(x=>x.id===id);if(!p0)return;const q=JSON.parse(JSON.stringify(p0));q.id="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);q.n=p0.n+" (copy)";S.cfg.pk.push(q);syncAV();await saveGP("Perk duplicated: “"+p0.n+"”");draw();info("Duplicated “"+p0.n+"”")}
+/* ---- search in Creations */
+const crTxt=x=>{const pn=x.pid==="all"?"whole table":(S.ch[x.pid]?S.ch[x.pid].name:"");let t="";if(x.cat==="pow"){const e=S.ch[x.pid].ev[x.j];t=e.n+" "+e.d}else if(x.cat==="fra"){const f=S.ch[x.pid].fr[x.j];t=f.n+" "+(f.lv||[]).join(" ")+" "+f.o}else if(x.cat==="itm"){const i=crItem(x);t=i.n+" "+(i.d||"")}else{const g=(S.cfg.gp||[]).find(y=>y.id===x.id);t=g?g.n+" "+(g.d||""):""}return (t+" "+pn+" "+CRC[x.cat]).toLowerCase()};
+/* ---- filters in the Log */
+const lgOn=()=>{const f=S.lgf||{};return !!((f.q||"").trim()||Object.values(f.pl||{}).some(Boolean))};
+const lgMatch=x=>{const f=S.lgf||{},e=logEnt(x),q=(f.q||"").trim().toLowerCase();if(q&&!(e.who+" "+e.msg).toLowerCase().includes(q))return false;const sel=Object.keys(f.pl||{}).filter(k=>f.pl[k]);if(!sel.length)return true;return sel.some(k=>{if(k==="GM")return e.who==="GM";const n=S.ch[k]&&S.ch[k].name;return !!n&&(e.who===n||e.msg.includes(n))})};
+const lgF=arr=>lgOn()?arr.filter(lgMatch):arr;
+const BK_KEYS=["kch","klog","kbal","kacc","kcfg","klogarc","kq","kqm"];let bkBusy=0;

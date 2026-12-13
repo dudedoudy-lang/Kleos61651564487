@@ -1,0 +1,8 @@
+<header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
+<main id="app"></main><nav id="nav"></nav><iframe id="mapf" title="Map"></iframe><div id="toast" role="status" aria-live="polite"></div><div id="modal" role="dialog" aria-modal="true"></div>
+<script>
+/* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 quests · 13 map tab · 14 windows, pills and event binding · 15 sync and start-up */
+"use strict";
+/* Data layer: will be replaced by Supabase at deployment */
+/* Storage. 3 modes: window.storage (preview / tests) · same-origin API (deployed on Cloudflare + Supabase) · localStorage (file opened locally) */
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);

@@ -1,0 +1,26 @@
+/* ===== 15 · SYNC AND START-UP — pull, refreshNow, poll, scroll and click listeners, first load ===== */
+$("#logo").innerHTML=emblem(30,1);
+/* Refresh now: take the server version of everything (also used by the Server card) */
+async function pull(){if(S.ed)return"edit";if(saving||window._pend||S.pulling)return"busy";S.pulling=1;saving++;
+ try{store.fresh&&store.fresh();const ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0},qp=qNorm(await store.get("kq"));
+  if(!ch)return false;syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);S.rev=(S.rev||0)+1;S.ch=ch;S.log=lg||[];if(bl)S.bal=bl;if(ac)ACC.u=ac;S.cfg=cf;S.qp=qp;S.pcHold=1;
+  if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off)){kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");return"kick"}
+  if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null;return"kick"}
+  return true}catch(e){console.error(e);return false}finally{saving--;S.pulling=0}}
+async function refreshNow(){const b=$("#rf");if(!b||b.classList.contains("spin"))return;b.classList.add("spin");let r;try{r=await pull()}finally{b.classList.remove("spin")}
+ if(r==="edit")return msg("Save or Cancel the open edit first.");if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();if(!r)return msg("Could not reach the server. Your screen was not changed.");
+ const open=[...document.querySelectorAll("details")].map(d=>d.open),y=scrollY;draw();document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});scrollTo(0,y);if(!$("#un"))info("Up to date · "+tnow())}
+async function poll(){logIdle();if(S.ed||!S.me||S.force||saving||window._pend||document.hidden||$("#modal").style.display==="flex")return;
+ const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
+ const r=S.rev||0,ch=(await store.get("kch"))||(store.api?{}:null),lg=await store.get("klog"),bl=await store.get("kbal"),ac=await store.get("kacc"),cf=(await store.get("kcfg"))||{spend:0},qp=qNorm(await store.get("kq"));
+ if(S.sv==="off")svSet("saved");
+ if((S.rev||0)!==r||saving||window._pend||!ch)return;
+ syncAV(cf);for(const i in ch)norm(ch[i]);store.adopt("kch",ch);
+ if(ac)ACC.u=ac;
+ if(S.role==="player"&&S.user&&(!ACC.u[S.user]||ACC.u[S.user].off))return kick(ACC.u[S.user]?"Your account was disabled by the GM.":"Your account no longer exists.");
+ if(JSON.stringify(ch)===JSON.stringify(S.ch)&&JSON.stringify(lg||[])===JSON.stringify(S.log)&&(!bl||JSON.stringify(bl)===JSON.stringify(S.bal))&&JSON.stringify(cf)===JSON.stringify(S.cfg)&&JSON.stringify(qp)===JSON.stringify(S.qp))return;
+ S.ch=ch;S.log=lg||[];S.cfg=cf;S.qp=qp;if(bl)S.bal=bl;if(S.role==="player"&&!S.ch[S.me]){S.me=null;S.role=null;S.user=null;S.spy=null}
+ const open=[...document.querySelectorAll("details")].map(d=>d.open),y=window.scrollY;S.pcHold=1;draw();S.pcHold=0;document.querySelectorAll("details").forEach((d,k)=>{if(open[k])d.open=true});window.scrollTo(0,y)}
+(()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
+ if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();
+document.addEventListener("click",e=>{if(innerWidth>=800||e.target.closest("button,a,select,input,textarea,label,summary,[role=button],[data-rule],[data-perk],#modal,header,nav,.toast,.chip"))return;const h=$("header"),n=$("nav");if(!h||!n||!S.me)return;const hide=!h.classList.contains("hid");h.classList.toggle("hid",hide);n.classList.toggle("hid",hide)});

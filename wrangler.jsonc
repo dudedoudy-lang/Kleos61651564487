@@ -35,5 +35,6 @@
   ],
   "kv_namespaces": [{ "binding": "BACKUP", "id": "e0fafc39323244a79e7487413f2ad2a8" }], // nightly copy of the database (see snapshotNow in worker/index.js)
   "triggers": { "crons": ["17 3 * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "preview_urls": false // no public address per version (the live site is the only one)
 }

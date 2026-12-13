@@ -1,0 +1,10 @@
+/* ===== 13 · MAP TAB — the map is its own page (kleos-map.html), shown in a frame; loaded the first time the tab opens ===== */
+let mapOn=false;
+const mapMsg=m=>{try{const f=$("#mapf");if(f.dataset.on&&f.contentWindow)f.contentWindow.postMessage({kleosMap:m},location.origin)}catch(e){}};
+function mapHide(){if(!mapOn)return;mapOn=false;document.body.classList.remove("onmap");mapMsg("hide")}
+function mapOff(){mapHide();const f=$("#mapf");if(f&&f.dataset.on){delete f.dataset.on;f.src="about:blank"}try{localStorage.removeItem("kleos_map_tok")}catch(e){}}
+function mapFit(){const f=$("#mapf"),t=$("header").offsetHeight,b=$("#nav").getBoundingClientRect().top;f.style.top=t+"px";f.style.height=Math.max(0,b-t)+"px"}
+function vMap(){$("#app").innerHTML="";const f=$("#mapf");if(!f.dataset.on){f.dataset.on=1;f.src="/kleos-map.html"}document.body.classList.add("onmap");mapFit();if(!mapOn){mapOn=true;mapMsg("show")}}
+addEventListener("resize",()=>{if(mapOn)mapFit()});
+/* the map checks the password itself (on the server) and gives back a signed 24 h token that the map page picks up */
+function mapLogin(u,p){if(!store.api||!store.af)return;store.af("/api/map/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({u,p})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.token)try{localStorage.setItem("kleos_map_tok",JSON.stringify({t:j.token,u,e:j.exp}))}catch(e){}}).catch(()=>{})}

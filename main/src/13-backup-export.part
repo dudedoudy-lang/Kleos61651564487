@@ -1,0 +1,62 @@
+/* ===== 10 · BACKUP, EXPORT AND IMPORT — bkExport, bkParse, bkAsk, bkApply, automatic copies ===== */
+const bkStamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())};
+async function bkRead(){store.fresh&&store.fresh();const d={};for(const k of BK_KEYS){let v;try{v=await store.get(k)}catch(e){throw new Error("Could not read “"+k+"” from the server.")}d[k]=v===undefined?null:v}return d}
+async function bkBuild(){const o={app:"kleos",format:1,exported:new Date().toISOString(),data:await bkRead()};return{o,txt:JSON.stringify(o),name:"kleos-backup-"+bkStamp()+".json"}}
+function bkDownload(f){const b=new Blob([f.txt],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+const bkCanShare=()=>{try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(["{}"],"x.json",{type:"application/json"})]}))}catch(e){return false}};
+async function bkExport(share){if(bkBusy)return;bkBusy=1;try{const f=await bkBuild();
+  if(share){try{await navigator.share({files:[new File([f.txt],f.name,{type:"application/json"})],title:"Kleos backup"});info("Backup shared");return}catch(e){if(e&&e.name==="AbortError")return}}
+  bkDownload(f);info("Backup downloaded: "+f.name)}catch(e){msg((e&&e.message)||"Export failed.")}finally{bkBusy=0}}
+function bkParse(txt){let o;try{o=JSON.parse(txt)}catch(e){throw new Error("This file is not valid JSON.")}
+ if(!o||o.app!=="kleos"||!o.data||typeof o.data!=="object")throw new Error("This is not a Kleos backup file.");
+ if(o.format!==1)throw new Error("This backup comes from a newer version (format "+o.format+").");
+ const d=o.data,isO=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ if(!isO(d.kch))throw new Error("The backup holds no character sheets.");
+ for(const i in d.kch){if(!isO(d.kch[i])||typeof d.kch[i].name!=="string")throw new Error("The sheet “"+i+"” is damaged.")}
+ if(d.klog!=null&&!Array.isArray(d.klog))throw new Error("The log in this file is damaged.");
+ if(d.klogarc!=null&&!Array.isArray(d.klogarc))throw new Error("The archive in this file is damaged.");
+ if(d.kacc!=null&&!isO(d.kacc))throw new Error("The accounts in this file are damaged.");
+ if(d.kcfg!=null&&!isO(d.kcfg))throw new Error("The settings in this file are damaged.");
+ if(d.kbal!=null&&!isO(d.kbal))throw new Error("The Balance in this file is damaged.");
+ if((d.kq!=null&&!isO(d.kq))||(d.kqm!=null&&!isO(d.kqm)))throw new Error("The quests in this file are damaged.");
+ return o}
+function bkAsk(o){const d=o.data,ids=Object.keys(d.kch),m=$("#modal"),when=isNaN(new Date(o.exported))?"at an unknown date":new Date(o.exported).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
+ m.innerHTML=`<div class="card"><b>Import a backup</b><p class="sm" style="margin-top:8px">Exported ${esc(when)}<br>${ids.length} sheet${ids.length===1?"":"s"}: ${ids.map(i=>esc(d.kch[i].name||i)).join(", ")||"none"}<br>${(d.klog||[]).length} log entries · ${(d.klogarc||[]).length} archived session${(d.klogarc||[]).length===1?"":"s"} · ${Object.keys(d.kacc||{}).length} account${Object.keys(d.kacc||{}).length===1?"":"s"} · ${((d.kqm||d.kq||{}).q||[]).length} quest${((d.kqm||d.kq||{}).q||[]).length===1?"":"s"}</p>
+ <div style="display:grid;gap:10px;margin-top:12px">
+ <label class="fix"><input type="radio" name="bks" value="all" checked style="width:auto"> <span><b>Everything</b>: replaces all online data. Your GM account stays as it is now.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="sheets" style="width:auto"> <span><b>Sheets only</b>: the sheets in the file replace those with the same ID, the others stay.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="cfg" style="width:auto"> <span><b>Settings only</b>: perk catalog, blessings, colours.</span></label>
+ <label class="fix"><input type="radio" name="bks" value="one" style="width:auto"> <span><b>One sheet</b>: <select id="bkone">${ids.map(i=>`<option value="${esc(i)}">${esc(d.kch[i].name||i)}</option>`).join("")}</select></span></label></div>
+ <p class="sm" style="margin-top:12px"><b>This replaces what is online.</b> Export the current data first if you may need it.</p>
+ <div style="display:grid;gap:8px;margin-top:10px"><button class="alt" id="bkcur">Export current data first</button><button id="bkgo">Replace online data</button><button class="alt" id="cn">Cancel</button></div></div>`;m.style.display="flex";
+ m.onchange=e=>{if(e.target.id==="bkone")m.querySelector('input[value="one"]').checked=true};
+ m.onclick=async e=>{const t=e.target;if(t===m||t.id==="cn"){m.style.display="none";return}
+  if(t.id==="bkcur"){bkExport(false);return}
+  if(t.id==="bkgo"){const sc=(m.querySelector('input[name="bks"]:checked')||{}).value||"all",one=$("#bkone").value;m.style.display="none";await bkApply(o,sc,one)}}}
+async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edit first.");if(saving||window._pend||S.pulling)return msg("A save is in progress. Try again in a moment.");
+ const d=o.data;let label="";S.pulling=1;saving++;
+ try{store.fresh&&store.fresh();
+  const curCh=(await store.get("kch"))||{};store.adopt("kch",curCh);
+  const clean=c=>{const x=JSON.parse(JSON.stringify(c));norm(x);return x};
+  let nextCh=null;
+  if(sc==="all"){nextCh={};for(const i in d.kch)nextCh[i]=clean(d.kch[i]);label="everything"}
+  else if(sc==="sheets"){nextCh={...curCh};for(const i in d.kch)nextCh[i]=clean(d.kch[i]);label="sheets"}
+  else if(sc==="one"){if(!d.kch[one])throw new Error("That sheet is not in the file.");nextCh={...curCh,[one]:clean(d.kch[one])};label="sheet “"+(d.kch[one].name||one)+"”"}
+  else if(sc==="cfg"){if(d.kcfg==null)throw new Error("This file holds no settings.");label="settings"}
+  if(nextCh&&JSON.stringify(nextCh).length>950000)throw new Error("The sheets are too large to import in one go.");
+  const put=async(k,v)=>{if(await store.set(k,v,{force:1})===false)throw new Error("Could not write “"+k+"”. Nothing after this step was imported; you can try again.")};
+  if(sc==="all"){
+   if(d.klogarc!=null)await put("klogarc",d.klogarc);
+   if(d.klog!=null)await put("klog",d.klog);
+   if(d.kbal!=null)await put("kbal",d.kbal);
+   if(d.kacc!=null){const cur=(await store.get("kacc"))||{},acc={};for(const u in d.kacc)if(d.kacc[u]&&d.kacc[u].id!=="mj")acc[u]=d.kacc[u];for(const u in cur)if(cur[u]&&cur[u].id==="mj")acc[u]=cur[u];await put("kacc",acc)}
+   if(d.kqm!=null)await put("kqm",d.kqm);
+   if(d.kq!=null)await put("kq",d.kq);
+   if(d.kcfg!=null)await put("kcfg",d.kcfg)}
+  if(sc==="cfg")await put("kcfg",d.kcfg);
+  if(nextCh)await put("kch",nextCh)
+ }catch(e){return msg((e&&e.message)||"Import failed.")}finally{S.pulling=0;saving--}
+ S.arc=undefined;S.qm=undefined;const r=await pull();if(r!==true){draw();return msg("Imported, but this screen could not reload. Use “Reload from server” before changing anything.")}
+ await save("backup restored: "+label+" (exported "+(isNaN(new Date(o.exported))?"?":dayL(new Date(o.exported).getTime())+" "+timeL(new Date(o.exported).getTime()))+")","GM");draw();info("Backup restored: "+label)}
+const rtOn=i=>!(S.rtSel&&S.rtSel[i]===false),rtIds=()=>Object.keys(S.ch).filter(rtOn);
+const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`;const g=$("#gac");if(g)g.textContent=String(rtIds().length)};

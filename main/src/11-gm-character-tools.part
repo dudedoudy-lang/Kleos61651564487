@@ -1,0 +1,15 @@
+/* ===== 8 · GM: CHARACTER TOOLS — the tools shown when the GM opens a player sheet ===== */
+function vGmTools(){const i=S.spy,c=S.ch[i],all=crAll().filter(x=>x.pid===i||(x.cat==="prk"&&x.pid==="all")),of=k=>all.filter(x=>x.cat===k),
+ sec=(key,t,xs,extra,empty)=>fh(key,t,xs.length)+(extra||"")+(xs.map(crEnt).join("")||`<p class="sm" style="margin:6px 2px">${empty}</p>`)+"</details>";
+ $("#app").innerHTML=`${fh("gt_lock","Locks")}<div class="card">${lockRows(i)}</div>
+ </details>`+sec("gt_fra","Fragments",of("fra"),`<div class="card">${fragCtl(i)}</div>`,"No Fragments yet. Create one from the Create tab.")
+ +sec("gt_itm","Items",of("itm"),"","No items created for this player yet.")
+ +sec("gt_pow","Powers & abilities",of("pow"),"","No powers created for this player yet.")
+ +sec("gt_bls","Blessings",of("prk"),"","No blessings for this player yet.")
+ +`${fh("gt_ab","Abilities (GM)")}<div class="card">${skRows(c,true,i)}</div>
+ </details>${fh("gt_sh","Shards")}<div class="card"><div class="sm" style="margin-bottom:6px">Balance ${bal(c)} · spent ${c.spent}</div>${ledHtml(c,i,true)}<button class="alt" style="width:100%;margin-top:8px" data-sx="${i}">Remove all shard benefits…</button><div class="sm" style="margin-top:8px">${c.hist.slice(0,10).map(esc).join("<br>")||"—"}</div></div></details>`}
+const miniCtl=(k,i,label,val,off)=>`<div style="${off?"opacity:.55":""}" ${off?'title="Shield Mastery not bought yet"':""}><div class="sm" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>${label}</span><b style="font-size:19px;color:var(--ink)">${val}</b></div><select id="m_${k}_${i}">${Array.from({length:20},(_,n)=>`<option>${n+1}</option>`).join("")}</select><div class="row" style="margin-top:6px;gap:6px"><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|-">−</button><button class="alt" style="min-height:38px;padding:0" data-mc="${k}|${i}|+">+</button></div></div>`;
+const tbGet=()=>{if(!S.tbL){S.tbL=1;try{S.tb=JSON.parse(localStorage.getItem("kleos_ui_tb"))||{}}catch(e){S.tb={}}}return S.tb};
+const tbSet=()=>{try{localStorage.setItem("kleos_ui_tb",JSON.stringify(S.tb))}catch(e){}};
+/* ---- rules texts and game numbers editable by the GM (kcfg.rl, kcfg.k) ---- */
+const KD={hp0:10,hpcap:30,bag:10,bl:2,bd:2,mc:1,mf:3,mr:4,ec:2,eu:5,er:7};

@@ -1,0 +1,15 @@
+/* ---- dialogs: label, Escape, focus in and back, Tab kept inside, the page behind made inert ---- */
+(()=>{const m=$("#modal");if(!m)return;let prev=null,was=false;
+ const fx=()=>[...m.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(e=>!e.disabled&&e.offsetParent!==null);
+ const bg=o=>["#app","#nav","#mapf"].forEach(q=>{const e=$(q);if(e){if(o)e.setAttribute("inert","");else e.removeAttribute("inert")}});
+ const sync=()=>{const open=m.style.display==="flex";if(open===was)return;was=open;
+  if(open){prev=document.activeElement&&document.activeElement!==document.body&&!m.contains(document.activeElement)?document.activeElement:null;
+   const c=m.querySelector(".card"),t=m.querySelector("b,h3,h2");
+   if(t){t.id="mdt";m.setAttribute("aria-labelledby","mdt");m.removeAttribute("aria-label")}else{m.removeAttribute("aria-labelledby");m.setAttribute("aria-label","Dialog")}
+   bg(true);if(c){c.setAttribute("tabindex","-1");try{c.focus({preventScroll:true})}catch(e){}}}
+  else{m.removeAttribute("aria-labelledby");bg(false);const p=prev;prev=null;if(p&&document.contains(p)){try{p.focus({preventScroll:true})}catch(e){}}}};
+ new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:["style"]});
+ document.addEventListener("keydown",e=>{if(m.style.display!=="flex")return;
+  if(e.key==="Escape"){e.preventDefault();m.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
+  if(e.key==="Tab"){const a=fx();if(!a.length){e.preventDefault();return}const f=a[0],l=a[a.length-1],c=document.activeElement,card=m.querySelector(".card");
+   if(e.shiftKey&&(c===f||c===card||!m.contains(c))){e.preventDefault();l.focus()}else if(!e.shiftKey&&(c===l||!m.contains(c))){e.preventDefault();f.focus()}}})})();

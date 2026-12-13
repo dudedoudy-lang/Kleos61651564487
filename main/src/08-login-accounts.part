@@ -1,0 +1,89 @@
+/* ===== 5 · LOGIN AND ACCOUNTS — emblem, ACC, resume, login, GM Admin tab (accounts, table code, server, backups, rules) ===== */
+const emblem=(z,small,ch)=>`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0b0c0f" stroke="#d3ab52" stroke-width="2"/><circle cx="50" cy="50" r="41" fill="none" stroke="#a8833a" stroke-width="5" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="36" fill="none" stroke="#d3ab52" stroke-width="1"/><text x="50" y="${small?66:66}" text-anchor="middle" font-family="Georgia,serif" font-size="${small?58:46}" fill="#d3ab52">${ch||"Κ"}</text></svg>`;
+const ACC={u:{}};
+const saveAcc=()=>{S.rev=(S.rev||0)+1;return store.set("kacc",ACC.u)};
+async function hashPw(u,p){const t=u+"|kleos|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const ch of t)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return "f"+h.toString(16)}}
+const genPw=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let r="";for(const x of crypto.getRandomValues(new Uint32Array(8)))r+=a[x%a.length];return r};
+const okUser=u=>/^[a-z0-9_.-]{3,20}$/.test(u),okPw=p=>p.length>=8;
+let loginMsg="",accMsg="",fpMsg="";
+const SES="kleos_session";
+const remember=(u,a,keep)=>{try{let t=Date.now();if(keep){const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&o.u===u&&o.t)t=o.t}localStorage.setItem(SES,JSON.stringify({u,h:a.h,t}))}catch(e){}};
+const forget=()=>{try{localStorage.removeItem(SES)}catch(e){}mapOff()};
+function resume(){let o=null;try{o=JSON.parse(localStorage.getItem(SES)||"null")}catch(e){}if(!o)return;const a=ACC.u[o.u];
+ if(!a||a.h!==o.h||a.off||!(Date.now()-o.t<864e5)||(a.id!=="mj"&&!S.ch[a.id])){forget();return}
+ S.user=o.u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must}
+function kick(m){S.dead=true;forget();S.me=null;S.role=null;S.user=null;S.spy=null;S.force=false;loginMsg=m;$("#modal").style.display="none";$("#toast").innerHTML="";draw()}
+async function alive(fresh){if(S.role!=="player"||!S.user)return true;let ac=null;try{if(fresh)store.fresh();ac=await store.get("kacc")}catch(e){return true}
+ if(!ac)return true;ACC.u=ac;const a=ac[S.user];if(a&&!a.off)return true;kick(a?"Your account was disabled by the GM.":"Your account no longer exists.");return false}
+const pwForm=forced=>`<div class="card">${forced?`<p class="sm" style="margin-bottom:8px">Your password was set by the GM. Choose your own to continue.</p>`:`<input id="pw0" type="password" placeholder="Current password" autocomplete="current-password" style="margin-bottom:8px">`}<input id="pw1" type="password" placeholder="New password (8 characters minimum)" autocomplete="new-password"><input id="pw2" type="password" placeholder="Repeat new password" autocomplete="new-password" style="margin-top:8px"><button id="pwgo" style="width:100%;margin-top:10px">Save password</button><p class="sm" id="pwmsg" style="margin-top:8px"></p></div>`;
+function bindPw(forced){$("#pwgo").onclick=async()=>{if(!(await alive(true)))return;const u=S.user,a=ACC.u[u],p1=$("#pw1").value,p2=$("#pw2").value,m=$("#pwmsg");
+ if(!forced&&a.h!==await hashPw(u,$("#pw0").value))return m.textContent="Current password is wrong.";
+ if(!okPw(p1))return m.textContent="8 characters minimum.";if(p1!==p2)return m.textContent="The two passwords differ.";
+ const h=await hashPw(u,p1);if(h===a.h)return m.textContent="Choose a password different from the current one.";
+ a.h=h;a.must=0;await saveAcc();remember(u,a,!forced);mapLogin(u,p1);if(forced){S.force=false;draw()}else{m.textContent="Password changed.";["pw0","pw1","pw2"].forEach(i=>$("#"+i).value="")}}}
+function setupGM(){$("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(120)}<div style="letter-spacing:.3em;color:var(--gold);margin-top:6px">ΚΛΕΟΣ</div></div><h2>First launch</h2><p class="sm" style="margin-bottom:10px">Create the GM account. Players get their accounts from you afterwards.</p><div class="card"><input id="gu" placeholder="GM username (3–20: a–z, 0–9, . _ -)" autocapitalize="none" autocomplete="username"><input id="g1" type="password" placeholder="Password (8 characters minimum)" autocomplete="new-password" style="margin-top:8px"><input id="g2" type="password" placeholder="Repeat password" autocomplete="new-password" style="margin-top:8px"><button id="ggo" style="width:100%;margin-top:10px">Create GM account</button><p class="sm" id="gmsg" style="margin-top:8px"></p></div>`;
+ $("#ggo").onclick=async()=>{const u=$("#gu").value.trim().toLowerCase(),p=$("#g1").value,m=$("#gmsg");
+  if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(!okPw(p))return m.textContent="8 characters minimum.";if(p!==$("#g2").value)return m.textContent="The two passwords differ.";
+  try{store.fresh();await load()}catch(e){return m.textContent="Cannot reach the server."}
+  if(Object.values(ACC.u).some(a=>a.id==="mj"))return login();
+  ACC.u[u]={id:"mj",h:await hashPw(u,p),must:0,off:0};await saveAcc();await save();draw()}}
+function login(){$("#nav").innerHTML="";$("#who").textContent="";svSet("");if(!Object.values(ACC.u).some(a=>a.id==="mj"))return setupGM();
+ $("#app").innerHTML=`<div style="text-align:center;margin-top:8px">${emblem(132)}<div style="letter-spacing:.35em;color:var(--gold);margin-top:6px;font-size:18px">ΚΛΕΟΣ</div></div><h2>Login</h2><div class="card"><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button id="lgo" style="width:100%;margin-top:10px">Log in</button><p class="sm" id="lmsg" style="margin-top:8px">${esc(loginMsg)}</p></div><p class="sm" style="margin-top:8px">Forgot your password? Ask the GM for a new one.</p>`;
+ const go=async()=>{const u=$("#lu").value.trim().toLowerCase(),pw=$("#lp").value;try{store.fresh();await load()}catch(e){loginMsg="Cannot reach the server. Try again.";return login()}const a=ACC.u[u];
+  if(!a||a.h!==await hashPw(u,$("#lp").value)){loginMsg="Wrong username or password.";return login()}
+  if(a.off){loginMsg="This account is disabled. Ask the GM.";return login()}
+  if(a.id!=="mj"&&!S.ch[a.id]){loginMsg="No character sheet is linked to this account. Ask the GM.";return login()}
+  loginMsg="";S.dead=false;S.user=u;S.me=a.id;S.role=a.id==="mj"?"mj":"player";S.tab=S.role==="mj"?"table":"combat";S.force=!!a.must;if(!a.must){remember(u,a);mapLogin(u,pw)}draw()};
+ $("#lgo").onclick=go;["lu","lp"].forEach(i=>$("#"+i).onkeydown=e=>{if(e.key==="Enter")go()})}
+let tcShow=0;
+const tcLine=()=>store.api&&store.gon()&&store.gcode()?`<br><span class="sm">Table code: <b>${esc(store.gcode())}</b></span>`:"";
+function tcFill(){const b=$("#tcb");if(!b)return;
+ store.ginfo().then(g=>{const b=$("#tcb");if(!b)return;const c=store.gcode();
+  if(!g){b.innerHTML='<p class="sm">Could not check the server. Try again later.</p>';return}
+  if(!g.on){b.innerHTML='<p>No table code is set: anyone who has the site address can open it.</p><p class="sm" style="margin-top:6px">To set one: Cloudflare → Workers &amp; Pages → <b>kleos</b> → Settings → Variables and Secrets → add a <b>Secret</b> named <b>TABLE_CODE</b> (at least 8 characters). Everyone is then asked for it at their next request.</p>';return}
+  b.innerHTML=c?`<div class="row"><div><span class="sm">Code used on this device</span><div style="font-size:18px;letter-spacing:.04em;margin-top:2px;word-break:break-all">${tcShow?esc(c):"•".repeat(Math.min(c.length,12))}</div></div><button class="alt" id="tcs" style="flex:none">${tcShow?"Hide":"Show"}</button></div>${c.length<8?'<p class="sm" style="margin-top:6px;color:var(--blood)">Short code: use at least 8 characters.</p>':""}<p class="sm" style="margin-top:8px">To change it, edit the <b>TABLE_CODE</b> secret in Cloudflare (same place). Everyone, you included, is asked for the new code at the next request.</p>`:'<p>A table code is required, but this device has not stored it. Reload the page and enter it.</p>';
+  const t=$("#tcs");if(t)t.onclick=()=>{tcShow=!tcShow;tcFill()}})}
+let bkP=null,bkT=0;
+/* a server copy (rows) becomes the same file "Export backup" makes, so "Import a backup…" accepts it */
+const bkConv=snap=>{const d={kch:{},klog:null,kbal:null,kacc:null,kcfg:null,klogarc:null,kq:null,kqm:null};for(const r of snap.rows||[]){if(r.key.startsWith("kch/"))d.kch[r.key.slice(4)]=r.value;else if(r.key!=="kch"&&r.key in d)d[r.key]=r.value}return{app:"kleos",format:1,exported:snap.at,data:d}};
+const bkLoad=force=>{if(!force&&bkP&&Date.now()-bkT<30000)return bkP;bkT=Date.now();
+ bkP=store.af("/api/backups",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);bkP.then(j=>{if(!j)bkP=null});return bkP};
+function bkFill(force){if(!$("#bkb"))return;
+ bkLoad(force).then(j=>{const b=$("#bkb");if(!b)return;
+  if(!j){b.innerHTML='<p class="sm">Could not read the backups. Try again later.</p>';return}
+  if(!j.enabled){b.innerHTML="<p>Automatic backups are not set up on the server.</p>";return}
+  const kb=n=>Math.max(1,Math.round(n/1024))+" KB",when=a=>a?new Date(a).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  b.innerHTML=`<p class="sm">A copy of all data is saved automatically every day and kept ${j.keepDays} days. To restore one, download it, then use “Import a backup…” in the Backup card above.</p><button id="bkn" style="width:100%;margin-top:8px">Back up now</button>`+(j.list.length?j.list.map(x=>`<div class="row" style="margin-top:8px"><div><b>${esc(when(x.at)||x.id)}</b><div class="sm">${x.manual?"Manual":"Automatic"} · ${x.n??"?"} rows · ${kb(x.bytes||0)}</div></div><button class="alt" data-bd="${esc(x.id)}" style="flex:none">Download</button></div>`).join(""):'<p class="sm" style="margin-top:8px">No copy yet. The first one is made at the next daily run, or use the button.</p>');
+  $("#bkn").onclick=async e=>{const t=e.currentTarget;t.disabled=true;try{const r=await store.af("/api/backups",{method:"POST"});if(!r.ok)throw 0;info("Backup saved.")}catch(x){msg("Could not back up. Try again.")}bkFill(true)};
+  on("[data-bd]",t=>t.onclick=async()=>{const id=t.dataset.bd;try{const r=await store.af("/api/backups/"+encodeURIComponent(id));if(!r.ok)throw 0;bkDownload({txt:JSON.stringify(bkConv(await r.json())),name:"kleos-backup-"+id+".json"})}catch(x){msg("Could not download this copy.")}})})}
+const admGet=()=>{const t=uiGet("adm").t;return["acc","srv","rules","cat","log"].includes(t)?t:"acc"};
+const admBar=t=>`<div class="subt" role="tablist">${[["acc","Accounts"],["srv","Server"],["rules","Rules"],["cat","Catalog"],["log","Log"]].map(([k,l])=>`<button role="tab" aria-selected="${k===t}" class="${k===t?"on":""}" data-adm="${k}">${l}</button>`).join("")}</div>`;
+const onLog=()=>S.tab==="acc"&&S.role==="mj"&&!S.spy&&admGet()==="log";
+function vAdmin(){const t=admGet();if(t==="rules"||t==="log"||t==="cat"){({rules:vRulesGM,log:vLog,cat:vCatalog})[t]();$("#app").insertAdjacentHTML("afterbegin",admBar(t));return}vAcc(t)}
+/* sub-tabs shared by Create, Quests (GM), Sheet and Aptitude: the choice is remembered per group */
+const nwSum=w=>{const p=nwParts();return String(w).split(",").reduce((a,x)=>a+(p[x]||0),0)};
+const subGet=(k,ids)=>{const t=uiGet("sub")[k];return ids.includes(t)?t:ids[0]};
+const subSet=(k,v)=>{uiGet("sub")[k]=v;uiSet("sub")};
+const subBar=(k,items,cur)=>`<div class="subt" role="tablist">${items.map(([i,l,w])=>{const n=w?nwSum(w):0;return `<button role="tab" aria-selected="${i===cur}" class="${i===cur?"on":""}" data-sub="${k}|${esc(i)}"${w?` data-snw="${w}"`:""}>${l}${n?`<b class="nwc">${n}</b>`:""}</button>`}).join("")}</div>`;
+function vAcc(t){const rows=Object.entries(ACC.u).filter(([u,a])=>a.id!=="mj"),free=Object.keys(S.ch).filter(i=>!Object.values(ACC.u).some(a=>a.id===i));
+ $("#app").innerHTML=admBar(t)+(t==="srv"?((store.api?fh("ac_tc","Table code")+'<div class="card" id="tcb"><p class="sm">Checking…</p></div></details>':"")+fh("tb_srv","Server")+`<div class="card"><button class="alt" data-fpull="1" style="width:100%">Reload from server</button><p class="sm" style="margin-top:6px">Replaces what this screen shows (sheets, log, accounts, settings) with what the server holds. Nothing on the server changes. Use it when your screen and the server disagree.</p>${fpMsg?`<p class="sm" style="margin-top:6px"><b>${esc(fpMsg)}</b></p>`:""}</div>
+ <div class="card"><b>Backup</b><p class="sm" style="margin-top:6px">Export saves everything the server holds in one file: sheets, log and archive, Balance, accounts (passwords are hashed) and settings. Keep the file private. Import restores it and you choose what.</p>
+ <div class="row" style="margin-top:8px"><button class="fix" data-bkx="1" style="flex:1">Export backup</button>${bkCanShare()?'<button class="alt fix" data-bks="1" style="flex:1">Share…</button>':""}</div>
+ <button class="alt" data-bki="1" style="width:100%;margin-top:8px">Import a backup…</button><input type="file" id="bkin" accept=".json,application/json" style="display:none"></div></details>`+
+ (store.api?fh("tb_bka","Automatic copies")+'<div class="card" id="bkb"><p class="sm">Loading…</p></div></details>':"")):((accMsg?`<div class="card own">${accMsg}</div>`:"")+fh("ac_pl","Player accounts",rows.length,1)+'<p class="sm" style="margin-bottom:6px">Disable logs the player out within a few seconds. Nothing more from them is saved, so your version stays.</p>'+(rows.map(([u,a])=>`<div class="card"><b>${esc(u)}</b><div class="sm">${S.ch[a.id]?pdot(a.id):""}${esc(S.ch[a.id]?.name||"?")} · ${a.off?"disabled":a.must?"temporary password":"active"}</div><div class="row" style="margin-top:8px"><button class="alt" data-ar="${esc(u)}">Reset password</button><button class="alt" data-ao="${esc(u)}">${a.off?"Enable":"Disable"}</button><button class="alt" data-ad="${esc(u)}">Delete</button></div></div>`).join("")||'<div class="card sm">No player accounts yet.</div>')+"</details>"+
+ (free.length?fh("ac_fr","Sheets without an account",free.length,1)+free.map(i=>`<div class="card"><b>${pdot(i)}${esc(S.ch[i].name)}</b><div class="sm">No account linked</div><div class="row" style="margin-top:8px"><button class="alt" data-fd="${i}">Delete sheet</button></div></div>`).join("")+"</details>":"")+
+ fh("ac_new","New account",undefined,1)+`<div class="card"><input id="nu" placeholder="Username (3–20: a–z, 0–9, . _ -)" autocapitalize="none"><select id="nc" style="margin-top:8px"><option value="">New character sheet</option>${free.map(i=>`<option value="${i}">${pcol(i)[1]} Existing sheet: ${esc(S.ch[i].name)}</option>`).join("")}</select><input id="nn" placeholder="Character name (for a new sheet)" style="margin-top:8px"><input id="np" value="${genPw()}" style="margin-top:8px"><p class="sm" style="margin-top:6px">Provisional password: the player must replace it at first login.</p><button id="nok" style="width:100%;margin-top:8px">Create account</button><p class="sm" id="nmsg" style="margin-top:8px"></p></div></details>`+fh("ac_pw","My GM password")+pwForm(false)+"</details>"));
+ accMsg="";if(t==="srv"){if(store.api)tcFill()}else bindPw(false);
+ const nok=$("#nok");if(nok)nok.onclick=async()=>{const u=$("#nu").value.trim().toLowerCase(),p=$("#np").value,ex=$("#nc").value,nm=$("#nn").value.trim(),m=$("#nmsg");
+  if(!okUser(u))return m.textContent="Username: 3–20 characters, a–z, 0–9, . _ -";if(ACC.u[u])return m.textContent="This username is taken.";if(!okPw(p))return m.textContent="Password: 8 characters minimum.";
+  let id=ex;if(!id){if(!nm)return m.textContent="Enter a character name.";id="c"+Date.now().toString(36);S.ch[id]=newChar(nm)}
+  ACC.u[u]={id,h:await hashPw(u,p),must:1,off:0};await saveAcc();await save("account created: "+u+" → "+S.ch[id].name,"GM");
+  accMsg=`Account created. Username <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">Give it to the player now; it will not be shown again.</span>${tcLine()}`;draw()};
+ on("[data-ar]",b=>b.onclick=async()=>{const u=b.dataset.ar,p=genPw();ACC.u[u].h=await hashPw(u,p);ACC.u[u].must=1;await saveAcc();await save("password reset: "+u,"GM");
+  accMsg=`Password reset for <b>${esc(u)}</b> · provisional password <b>${esc(p)}</b><br><span class="sm">The player must replace it at next login.</span>${tcLine()}`;draw()});
+ on("[data-ao]",b=>b.onclick=async()=>{const u=b.dataset.ao;ACC.u[u].off=ACC.u[u].off?0:1;await saveAcc();await save("account "+(ACC.u[u].off?"disabled":"enabled")+": "+u,"GM");draw()});
+ on("[data-ad]",b=>b.onclick=()=>{const u=b.dataset.ad,a=ACC.u[u];confirmBox("Delete account",`Delete <b>${esc(u)}</b> and the character sheet of <b>${esc(S.ch[a.id]?.name||"?")}</b>? This cannot be undone.`,"Delete",async()=>{
+  const n=S.ch[a.id]?.name;delete S.ch[a.id];delete ACC.u[u];await saveAcc();await save("account and sheet deleted: "+u+" ("+n+")","GM");draw()})});
+ on("[data-fd]",b=>b.onclick=()=>{const i=b.dataset.fd,c=S.ch[i];if(!c||Object.values(ACC.u).some(a=>a.id===i))return;confirmBox("Delete sheet",`Delete the character sheet of <b>${esc(c.name)}</b>? No account is linked to it. This cannot be undone.`,"Delete",async()=>{
+  const n=c.name;delete S.ch[i];await save("sheet deleted: "+n,"GM");draw()})})}
+let navKey="";

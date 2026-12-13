@@ -1,0 +1,321 @@
+/* ===== 14 · WINDOWS, PILLS AND EVENT BINDING — openRule, pillData, winPill, bind (all click and change handlers) ===== */
+function openRule(title,html){const m=$("#modal");m.innerHTML=`<div class="card rule"><h3>${title}</h3><div class="rb">${html}</div><button style="width:100%;margin-top:14px" id="mc">Close</button></div>`;m.style.display="flex";m.onclick=e=>{if(e.target===m||e.target.id==="mc")m.style.display="none"}}
+function pillData(c,kind,ref){
+ const out=(n,tags,d,us)=>({n,tags,d,us,m:us[0]?us[0].m:0,u:us[0]?us[0].u:0,set:us[0]?us[0].set:()=>{}});
+ if(kind==="pk"){const a=AV.find(x=>x[0]===ref);if(!a)return null;const p=pkx(ref);return out(a[1],cfJ(uTxP("p",p,c),"prk",p),pkClean(PD[ref]||"",a[4]).replace(/^./,x=>x.toUpperCase()),c.av.includes(ref)?usOf("p",p,c):[])}
+ if(kind==="pw"){const e=c.ev[+ref];if(!e)return null;return out(e.n,cfJ((hasU(e)?uTxP("o",e,c):"unlimited")+(e.v!=="private"?" · "+e.v:""),"pow",e),e.d||"",usOf("o",e,c))}
+ if(kind==="pe"){const[l,j]=ref.split("|"),x=l==="inv"?c.inv[+j]:c.eq[j];if(!x)return null;return out(x.n,cfJ((SZ[x.s]||x.s)+(hasU(x)?" · "+uTxP("o",x,c):"")+(l==="eq"?" · worn":""),"itm",x),x.d||"",usOf("o",x,c))}
+ if(kind==="gb"){const g=(S.cfg.gp||[]).find(y=>y.id===ref);if(!g)return null;return out(g.n,cfJ(hasU(g)?uTxP("g",g,c):"","bls",g),g.d||"",usOf("g",g,c))}
+ return null}
+function winPill(kind,ref){const c=S.ch[S.me],p=c&&pillData(c,kind,ref);if(!p)return;if(kind==="pw"||kind==="pe"||kind==="gb")nwClear(kind+"|"+ref);
+ const us=p.us,many=us.length>1,body=(p.tags?`<p class="sm">${esc(p.tags)}</p>`:"")+((p.d||"").trim()?esc(p.d).split(/\n+/).map(t=>"<p>"+t+"</p>").join(""):"<p>—</p>")+us.map((z,i)=>`<h4>${many||z.n?esc((z.n?z.n+" · ":"")+z.tag)+" — ":""}Uses left ${z.m-z.u}/${z.m}</h4><div class="row" style="justify-content:flex-start">${Array.from({length:z.m},(_,k)=>`<button class="chk fix ${k<z.u?"on":""}" data-wt="${k}${i?"|"+i:""}">${k<z.u?"✕":""}</button>`).join("")}</div>`).join("");
+ openRule(esc(p.n),body);const m=$("#modal"),close=m.onclick;
+ m.onclick=async e=>{const b=e.target.closest&&e.target.closest("[data-wt]");if(!b)return close(e);const[k,i]=b.dataset.wt.split("|"),z=us[+i||0];if(!z)return;z.set(+k);await save();draw();winPill(kind,ref)}}
+function bind(){qBind();uiPost();uiBind();
+ if(S.ed&&!document.querySelector(".ed.edon,[data-edsave]")){const d=document.createElement("div");d.className="card own";d.id="edbar";d.innerHTML=`Editing “${esc(S.ed.label)}” <div class="row" style="margin-top:8px"><button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button></div>`;$("#app").prepend(d)}
+ document.querySelectorAll(".ed.edro input,.ed.edro select,.ed.edro textarea,.ed.edro .xu button").forEach(e=>{e.disabled=true});
+ if(S.ed){const keep=[...document.querySelectorAll(".ed.edon,#edbar")];document.querySelectorAll("#app button,#app input,#app select,#app textarea").forEach(e=>{if(!keep.some(k=>k.contains(e)))e.disabled=true})}
+ if(S.role==="mj")pcSync();
+ on("[data-edmod]",b=>b.onclick=()=>{if(S.ed)return msg("Save or Cancel the open edit first.");S.ed={key:b.dataset.edmod,label:b.dataset.edl,msgs:[],tab:S.tab,spy:S.spy,snap:JSON.stringify({ch:S.ch,cfg:S.cfg})};const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-edsave]",b=>b.onclick=edSave);on("[data-edcancel]",b=>b.onclick=()=>edCancel());
+ on("[data-pcp]",b=>b.onclick=()=>pcPick(b.dataset.pcp));
+ on("[data-pi]",b=>b.onchange=async()=>{const[l,j,f]=b.dataset.pi.split("|"),c=S.ch[S.me],x=l==="inv"?c.inv[+j]:c.eq[j];if(!x||x.g)return;
+  if(f==="n"){const v=b.value.trim();if(!v){b.value=x.n;return msg("Give the item a name.")}x.n=v}
+  else if(f==="d")x.d=b.value.trim();
+  else if(f==="s"){const ns=+b.value;if(l==="inv"&&ns>x.s&&used(c)-x.s+ns>K.bag){b.value=String(x.s);return msg(`Not enough room in the backpack for that size (${Math.max(0,K.bag-used(c)+x.s)} slot(s) available).`)}x.s=ns}
+  await save("item edited: "+x.n,c.name)});
+ on("[data-purse]",b=>{b.onclick=()=>purseWin(b.dataset.purse);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();purseWin(b.dataset.purse)}}});
+ on("[data-hc]",b=>b.onclick=()=>{const[i,s]=b.dataset.hc.split("|");if(s==="b")return hp(i,-2,true);hp(i,+s*+$("#n_"+i).value,false)});
+ on("[data-st]",b=>b.onchange=async()=>{const[k,x]=b.dataset.st.split(":"),c=S.ch[S.me],o=+x?c.xs[+x-1]:c.st;if(k==="t"&&o.lk)return draw();o[k]=k==="t"?b.value:+b.value;await save();draw()});
+ on("[data-stl]",b=>b.onclick=()=>{const c=S.ch[S.me],x=+b.dataset.stl,o=x?c.xs[x-1]:c.st;confirmBox("Lock your Combat Style?","<b>"+o.t+"</b> · "+STY[o.t]+".<br>Once confirmed you cannot change the weapon. You can still change its dice. Only the GM can unlock it.","Confirm",async()=>{o.lk=1;await save("Combat Style locked: "+o.t,c.name);draw()})});
+ on("[data-slu]",b=>b.onclick=async()=>{const[i,x]=b.dataset.slu.split("|"),c=S.ch[i],o=+x?c.xs[+x-1]:c.st;o.lk=o.lk?0:1;await save("Combat Style "+(o.lk?"locked":"unlocked")+" → "+c.name,"GM");draw()});
+ on("[data-a]",b=>b.onchange=async()=>{const c=S.ch[S.me];if(ARMP[+b.value]&&!c.av.includes(ARMP[+b.value]))return draw();c.arm=+b.value;c.dur=ARM[c.arm][1];await save("armor "+ARM[c.arm][0]);draw()});
+ on("[data-sd]",b=>b.onclick=async()=>{const c=S.ch[S.me];if(!c.av.includes("boucliers"))return;c.sd=Math.max(0,(c.sd||0)+ +$("#n_sd").value*(b.dataset.sd==="-"?-1:1));await save();draw()});
+ on("[data-mc]",b=>b.onclick=async()=>{const[k,i,sg]=b.dataset.mc.split("|"),c=S.ch[i],n=+$("#m_"+k+"_"+i).value*(sg==="-"?-1:1);
+  if(k==="temp")c.temp=Math.max(0,c.temp+n);else if(k==="dur")c.dur=Math.max(0,Math.min(ARM[c.arm][1],c.dur+n));else c.sd=Math.max(0,(c.sd||0)+n);
+  await save({temp:"Temp HP",dur:"Armor Durability",sd:"Shield Durability"}[k]+" "+(n>0?"+":"")+n+" → "+c.name,"GM");draw()});
+ on("[data-dl]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.dl=Math.max(0,(c.dl||0)+ +b.dataset.dl);await save();draw()});
+ on("[data-d]",b=>b.onclick=async()=>{const c=S.ch[S.me];c.dur=Math.max(0,Math.min(ARM[c.arm][1],c.dur+ +$("#n_dur").value*(b.dataset.d==="-"?-1:1)));await save();draw()});
+ on("[data-wi]",b=>b.onclick=()=>openWound(+b.dataset.wi));
+ on("[data-mw]",b=>b.onclick=async()=>{const[i,k]=b.dataset.mw.split("|"),c=S.ch[i];c.w[+k]=c.w[+k]?0:1;await save("Wound "+WN[+k]+" ("+c.name+")","GM");draw()});
+ on("[data-rr]",b=>b.onclick=async()=>{const[k,i]=b.dataset.rr.split("|"),d=sb(S.ch[S.me],k,i),mx=d.l===2?K.er:K.mr;if((d.r||0)<mx)d.r=(d.r||0)+1;await save();draw()});
+ on("[data-sp]",b=>b.onclick=()=>{const c=S.ch[S.me],k=b.dataset.sp,st=STEP(c,k);if(!st)return;const from=c.sk[k];buy(c,st[1],"sp",k+" → "+st[0],{k,from,to:st[0]},()=>{c.sk[k]=st[0]})});
+ on("[data-th]",b=>b.onclick=async()=>{const c=S.ch[S.me],n=+$("#n_th").value*(b.dataset.th==="-"?-1:1);c.temp=Math.max(0,c.temp+n);await save();draw()});
+ on("[data-spy]",b=>b.onclick=()=>{S.spy=b.dataset.spy;S.me=S.spy;S.tab="combat";window.scrollTo(0,0);draw()});
+ on("[data-pk]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;S.pk[d.dataset.pk]=d.open});
+ on("[data-tb]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;tbGet()[d.dataset.tb]=d.open;tbSet()});
+ on("[data-sub]",b=>b.onclick=()=>{if(S.ed)edCancel(true);const v=b.dataset.sub,i=v.indexOf("|");subSet(v.slice(0,i),v.slice(i+1));const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-adm]",b=>b.onclick=()=>{if(S.ed)edCancel(true);uiGet("adm").t=b.dataset.adm;uiSet("adm");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-tball]",b=>b.onclick=()=>{const tb=tbGet(),ids=Object.keys(S.ch),open=!ids.some(i=>tb[i]!==false);ids.forEach(i=>tb[i]=open);tbSet();draw()});
+ on("[data-cd]",d=>d.ontoggle=()=>{S.cd[d.dataset.cd]=d.open});
+ on("[data-ir]",b=>b.onclick=()=>{const c=S.ch[S.me],i=+b.dataset.ir,x=c.inv[i];if(!x)return;confirmBox("Discard this item?",`“${esc(x.n)}” will be removed from your backpack. This cannot be undone.`,"Discard",async()=>{if(c.inv[i]!==x)return;c.inv.splice(i,1);await save("item discarded: "+x.n,c.name);draw()})});
+ on("[data-ie]",b=>b.onchange=async()=>{const c=S.ch[S.me],i=+b.dataset.ie,k=b.value,x=c.inv[i];if(!k||!x)return;const old=c.eq[k],u=used(c),nu=u-x.s+(old?old.s:0);
+  if(nu>K.bag&&nu>u){draw();return msg(`Not enough room to swap: "${old.n}" would take ${old.s} slot(s) in the backpack.`)}
+  c.inv.splice(i,1);if(old)c.inv.push(old);delete x.nw;c.eq[k]=x;await save("equipped: "+x.n+" → "+EQN[k]+(old?" (swapped with "+old.n+")":""),c.name);draw()});
+ on("[data-uq]",b=>b.onclick=async()=>{const c=S.ch[S.me],k=b.dataset.uq,x=c.eq[k];if(!x)return;const u=used(c);
+  if(u+x.s>K.bag)return msg(`Not enough room in the backpack: "${x.n}" takes ${x.s} slot(s), only ${Math.max(0,K.bag-u)} free.`);
+  c.eq[k]=null;c.inv.push(x);await save("unequipped: "+x.n+" ← "+EQN[k],c.name);draw()});
+ on("[data-ur]",b=>b.onclick=()=>{const c=S.ch[S.me],k=b.dataset.ur,x=c.eq[k];if(!x)return;confirmBox("Discard this item?",`“${esc(x.n)}” (${EQN[k]}) will be removed. This cannot be undone.`,"Discard",async()=>{if(c.eq[k]!==x)return;c.eq[k]=null;await save("worn item discarded: "+x.n,c.name);draw()})});
+ const iok=$("#iok");if(iok)iok.onclick=async()=>{const c=S.ch[S.me],n=$("#in").value.trim(),sz=+$("#is").value,dst=$("#iw").value;if(!n)return msg("Give the item a name.");const it={n,s:sz,d:$("#id").value.trim()};
+  if(dst){if(c.eq[dst])return msg(EQN[dst]+" is already occupied. Unequip it first.");c.eq[dst]=it;await save("item added, worn ("+EQN[dst]+"): "+n,c.name);return draw()}
+  const u=used(c);
+  if(u+sz>K.bag)return msg(`Not enough room: "${n}" takes ${sz} slot(s), only ${K.bag-u} free.`);c.inv.push(it);await save("item added: "+n,c.name);draw()};
+ ["pow","itm","fra","prk"].forEach(xrRef);
+ on("[data-xr]",b=>b.onclick=()=>{const q=b.dataset.xr.split("|");S.xr=S.xr||{};S.xr[q[0]]=S.xr[q[0]]||{};S.xr[q[0]][q[1]]=!S.xr[q[0]][q[1]];xrRef(q[0])});
+ Object.keys(xrBase).forEach(c=>{const e=$(xrBase[c]);if(e)e.onchange=()=>xrRef(c)});
+ const gok=$("#gok");if(gok)gok.onclick=async()=>{const n=$("#gn").value.trim(),p=$("#gp").value,sz=+$("#gs").value;if(!n)return msg("Give the item a name.");if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const ps=[p,...xrList("itm")],fq=$("#gf").value;
+  ps.forEach(q=>{const it=Object.assign({n,s:sz,d:$("#gd").value.trim(),g:1,nw:1},xuProp(xuRd($("#gxu")),true),cfProp(cfRd($("#cfi")),"itm"));if(fq!=="none"){it.f=fq;it.m=Math.max(1,Math.min(10,Math.round(+$("#gm").value||1)));it.u=0}S.ch[q].inv.push(it)});const wh=ps.map(q=>S.ch[q].name).join(", ");
+  await save("item given: “"+n+"” → "+wh,"GM");const over=ps.filter(q=>used(S.ch[q])>K.bag);if(over.length)msg(ps.length===1?S.ch[p].name+" is now over capacity ("+used(S.ch[p])+"/"+K.bag+").":over.map(q=>S.ch[q].name+" ("+used(S.ch[q])+"/"+K.bag+")").join(", ")+" over capacity.");else info("Given “"+n+"” → "+wh);xrClr("itm");$("#gn").value="";$("#gd").value="";$("#gf").value="none";$("#gm").value=1;$("#gxu").innerHTML=xuInner({});cfRst("cfi","itm")};
+ on("[data-rule]",b=>b.onclick=()=>{const r=ruleGet(b.dataset.rule),r2=ruleGet(b.dataset.rule2);if(r)openRule(r[0],r[1]+(r2?"<h4>"+r2[0]+"</h4>"+r2[1]:""))});
+ on("[data-gperk]",b=>b.onclick=()=>winPill("gb",b.dataset.gperk));
+ on("[data-pw]",b=>b.onclick=()=>winPill("pw",b.dataset.pw));
+ on("[data-pe]",b=>b.onclick=()=>winPill("pe",b.dataset.pe));
+ on("[data-perk]",b=>b.onclick=()=>winPill("pk",b.dataset.perk));
+ on("[data-bal]",b=>b.onclick=async()=>{const k=b.dataset.bal,B=S.bal;
+  if(k==="ls"){if(B.l<1)return msg("No light token left.");B.l--;B.d++}
+  else if(k==="ds"){if(B.d<1)return msg("No dark token left.");B.d--;B.l++}
+  else if(k==="note"){B.h.unshift({t:new Date().toLocaleDateString("en-GB"),l:B.l,d:B.d,n:$("#bn").value.trim()})}
+  await saveBal();await save("Balance "+k+" → "+B.l+" light / "+B.d+" dark","GM");draw()});
+ on("[data-gfs]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfs.split("|"),f=S.ch[i].fr[+j],o=f.s;if(+b.value>o)f.nw=1;f.s=+b.value;fixF(f);await save("Fragment “"+f.n+"”: stages unlocked "+o+" → "+f.s+" ("+S.ch[i].name+")","GM");draw()});
+ on("[data-gfx]",b=>b.onchange=async()=>{const[i,j,n]=b.dataset.gfx.split("|"),f=S.ch[i].fr[+j],k=+n,nx=b.checked?[...f.st,k]:f.st.filter(x=>x!==k);if(!nx.length){b.checked=true;return msg("A Fragment needs at least one Stage.")}
+  f.st=nx;fixF(f);await save("Fragment “"+f.n+"”: Stage "+k+(b.checked?" added":" removed")+" ("+S.ch[i].name+")","GM");draw()});
+ on("[data-gpl]",b=>b.onchange=async()=>{const i=b.dataset.gpl,c=S.ch[i],o=c.pool.lvl,n=Math.max(2,Math.min(50,Math.floor(+b.value)||o));b.value=n;if(n===o)return;c.pool.lvl=n;c.pool.cur=n>o?Math.min(n,c.pool.cur+(n-o)):Math.min(c.pool.cur,n);await save("Activation pool max "+o+" → "+n+" ("+c.name+")","GM");draw()});
+ on("[data-pke]",b=>b.onchange=async()=>{const[id,f]=b.dataset.pke.split("|");pkMat();const q=S.cfg.pk.find(x=>x.id===id);if(!q)return;
+  if(f==="n"){const v=b.value.trim();if(!v){b.value=q.n;return}q.n=v}
+  else if(f==="cost"){const v=Math.floor(+b.value);if(!(v>=0&&v<=99)||b.value.trim()===""){b.value=q.cost;return msg("Cost: a whole number from 0 to 99.")}q.cost=v}
+  else if(f==="cat")q.cat=+b.value;else if(f==="d")q.d=b.value;else if(f==="f")q.f=b.value==="none"?"":b.value;else if(f==="m"){q.m=Math.max(1,Math.min(10,Math.round(+b.value)||1));b.value=q.m}else if(f==="mu")q.mu=b.checked?1:0;
+  else if(f==="pre"){let z=b.value;while(z){if(z===id){b.value=q.pre||"";return msg("That would make the prerequisites loop.")}z=(S.cfg.pk.find(x=>x.id===z)||{}).pre}q.pre=b.value}
+  syncAV();await saveGP("Perk edited: “"+q.n+"”");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-pkd]",b=>b.onclick=()=>{const id=b.dataset.pkd,q=pkList().find(x=>x.id===id);if(!q)return;const n=Object.values(S.ch).filter(c=>c.av.includes(id)).length,
+  note={armleg:"Players can no longer wear light armor.",armint:"Players can no longer wear medium armor.",armlourde:"Players can no longer wear heavy armor.",boucliers:"The Shield control is locked for everyone.",xstyle:"Nobody can buy extra Combat Styles any more; the styles already created stay."}[id]||"";
+  confirmBox("Delete this perk?",`“${esc(q.n)}” disappears from the shop${n?` and from ${n} player${n>1?"s":""}, <b>without refund</b>`:""}.${note?" "+note:""} This cannot be undone.`,"Delete",async()=>{pkMat();S.cfg.pk=S.cfg.pk.filter(x=>x.id!==id);S.cfg.pk.forEach(x=>{if(x.pre===id)x.pre=""});Object.values(S.ch).forEach(c=>purgePerk(c,id));syncAV();
+   await saveGP("Perk deleted: “"+q.n+"”"+(n?" (removed from "+n+" player"+(n>1?"s":"")+", no refund)":""));const y=scrollY;draw();scrollTo(0,y)})});
+ on("[data-gft]",b=>b.onchange=async()=>{const[i,j,n]=b.dataset.gft.split("|");S.ch[i].fr[+j].lv[+n]=b.value;await save()});
+ on("[data-gfd]",b=>b.onclick=()=>{const[i,j]=b.dataset.gfd.split("|"),f=S.ch[i].fr[+j];confirmBox("Delete this Fragment?",`“${esc(f.n)}” (${fStg(f).length} Stage${fStg(f).length>1?"s":""} unlocked) will be removed from ${esc(S.ch[i].name)}. This cannot be undone.`,"Delete",async()=>{const k=S.ch[i].fr.indexOf(f);if(k<0)return;S.ch[i].fr.splice(k,1);await save("Fragment removed: "+f.n+" ("+S.ch[i].name+")","GM");draw()})});
+ on("[data-gsl]",b=>b.onclick=async()=>{const[i,d]=b.dataset.gsl.split("|"),c=S.ch[i],o=c.fs,n=Math.min(10,Math.max(0,o+ +d));if(n===o)return;c.fs=n;const out=[];let q=0;c.fr.forEach(f=>{if(f.e&&f.o!=="artifact"&&++q>n){f.e=0;out.push(f.n)}});await save("Fragment slots "+o+" → "+n+" ("+c.name+")"+(out.length?" · unequipped: "+out.join(", "):""),"GM");draw()});
+ const spok=$("#spok");if(spok)spok.onclick=async()=>{const n=$("#spn").value.trim();if(!n)return msg("Give the perk a name.");const raw=$("#spk").value.trim();if(!/^\d{1,2}$/.test(raw))return msg("Enter a cost in Shards (0 to 99).");pkMat();
+  const q={id:"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n,cat:+$("#spc").value,cost:+raw,f:$("#spf").value==="none"?"":$("#spf").value,m:Math.max(1,Math.min(10,Math.round(+$("#spu").value)||1)),mu:$("#spm").checked?1:0,pre:$("#spp").value,d:$("#spd").value};Object.assign(q,xuProp(xuRd($("#spxu")),false),cfProp(cfRd($("#cfs")),"prk"));S.cfg.pk.push(q);syncAV();
+  await saveGP("Perk created: “"+n+"” ("+q.cost+" S)");$("#spn").value="";$("#spd").value="";$("#spxu").innerHTML=xuInner({});cfRst("cfs","prk");$("#spp").innerHTML='<option value="">No prerequisite</option>'+AV.map(a=>`<option value="${a[0]}">Requires ${esc(a[1])}</option>`).join("");info("Created “"+n+"”: every player can buy it")};
+ const gkok=$("#gkok");if(gkok)gkok.onclick=async()=>{const n=$("#gkn").value.trim();if(!n)return;const to=$("#gkt").value,tg=to==="all"?["all"]:[to,...xrList("prk")],f=$("#gkf").value;
+  tg.forEach(t=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);(S.cfg.gp=S.cfg.gp||[]).push(Object.assign({id,n,d:$("#gkd").value,to:t},f!=="none"?{f,m:Math.max(1,Math.min(10,Math.round(+$("#gkm").value||1)))}:{},xuProp(xuRd($("#gkxu")),false),cfProp(cfRd($("#cfb")),"bls")));nwGive(id,t)});
+  const wh=tg.map(gpWho).join(", ");await saveGP("Blessing created: “"+n+"” → "+wh);xrClr("prk");draw();info("Created “"+n+"” → "+wh)};
+ /* ---- log: new session, archive ---- */
+ const sn=$("#slnew");if(sn)sn.onclick=()=>{if(!S.log.length)return msg("The current log is empty.");const nm=($("#sln").value||"").trim().slice(0,60);
+  confirmBox("New session log",`Archive the current log (${S.log.length} entr${S.log.length===1?"y":"ies"}) in the archive and start a clean one?`,"Archive & start",()=>newSession(nm))};
+ const ar=$("#arcr");if(ar)ar.onclick=()=>{S.arcErr=false;S.arcT=0;draw()};
+ on("[data-lg]",d=>d.ontoggle=()=>{uiGet("lg")[d.dataset.lg]=d.open;uiSet("lg")});
+ on("#lgq",b=>b.oninput=()=>{S.lgf=S.lgf||{pl:{}};S.lgf.q=b.value;clearTimeout(S.lgqT);S.lgqT=setTimeout(()=>{const p=b.selectionStart;draw();const n=$("#lgq");if(n){n.focus();n.setSelectionRange(p,p)}},140)});
+ on("[data-lgp]",b=>b.onclick=()=>{S.lgf=S.lgf||{pl:{}};S.lgf.pl=S.lgf.pl||{};const k=b.dataset.lgp;S.lgf.pl[k]=!S.lgf.pl[k];const y=scrollY;draw();scrollTo(0,y)});
+ on("#lgx",b=>b.onclick=()=>{S.lgf={q:"",pl:{}};draw()});
+ on("#lgcp",b=>b.onclick=()=>{const t0=S.log.map(x=>logEnt(x).ts).filter(Boolean);const L=lgF(S.log);copyText(logText(L,"Kleos · current session log"+(lgOn()?" (filtered)":"")+(t0.length?" · started "+dayL(Math.min(...t0))+" "+timeL(Math.min(...t0)):"")),"Log copied ("+L.length+" entries"+(lgOn()?", filtered":"")+")")});
+ on("[data-lgc]",b=>b.onclick=()=>{const s=(S.arc||[]).find(x=>x.id===b.dataset.lgc);if(!s)return;const L=lgF(s.e);copyText(logText(L,"Kleos · session log · "+sessLabel(s)+(lgOn()?" (filtered)":"")),"Session copied ("+L.length+" entries"+(lgOn()?", filtered":"")+")")});
+ on("[data-lgd]",b=>b.onclick=()=>{const id=b.dataset.lgd,s=(S.arc||[]).find(x=>x.id===id);if(!s)return;
+  confirmBox("Delete archived session?",`“${esc(sessLabel(s))}” (${s.e.length} entr${s.e.length===1?"y":"ies"}) will be deleted for good.`,"Delete",async()=>{let arc;try{arc=(await store.get("klogarc"))||[]}catch(e){return msg("Could not read the archive. Try again.")}
+   const next=arc.filter(x=>x.id!==id);S.rev=(S.rev||0)+1;saving++;let okw;try{okw=await store.set("klogarc",next)}finally{saving--}if(okw===false)return;S.arc=next;S.arcT=Date.now();draw()})});
+ /* ---- Creations tab ---- */
+ on("[data-cr]",d=>d.ontoggle=()=>{uiGet("cr")[d.dataset.cr]=d.open;uiSet("cr")});
+ on("[data-crv]",b=>b.onclick=()=>{uiGet("crv").v=b.dataset.crv;uiSet("crv");draw()});
+ on("[data-crall]",b=>b.onclick=()=>{const o=b.dataset.crall==="1",u=uiGet("cr");document.querySelectorAll("[data-cr]").forEach(d=>u[d.dataset.cr]=o);uiSet("cr");draw()});
+ const crName=(b,v)=>{const d=b.closest("details.cri"),t=d&&d.querySelector(".crn");if(t)t.textContent=v};
+ on("[data-ce]",b=>b.onchange=async()=>{const[pid,j,f]=b.dataset.ce.split("|"),c=S.ch[pid],e=c&&c.ev[+j];if(!e)return;let v=b.value;
+  if(f==="n"){v=v.trim();if(!v){b.value=e.n;return}}
+  if(f==="m"){v=Math.max(1,Math.min(10,Math.round(+v||1)));b.value=v;e.u=Math.min(e.u,v)}
+  if(f==="to"){if(v===pid||!S.ch[v])return;c.ev.splice(+j,1);e.nw=1;S.ch[v].ev.push(e);crReset("pow",pid);await save("power moved: “"+e.n+"” → "+S.ch[v].name,"GM");return draw()}
+  e[f]=v;await save("power edited: “"+e.n+"” ("+c.name+")","GM");if(f==="n")crName(b,v);else if(f!=="d")draw()});
+ on("[data-cp]",b=>b.onclick=async()=>{const[pid,j]=b.dataset.cp.split("|"),e=S.ch[pid]&&S.ch[pid].ev[+j];if(!e)return;e.u=0;xuOf(e).forEach(z=>z.u=0);await save("charges reset: “"+e.n+"” ("+S.ch[pid].name+")","GM");draw()});
+ on("[data-cpd]",b=>b.onclick=()=>{const[pid,j]=b.dataset.cpd.split("|"),c=S.ch[pid],e=c&&c.ev[+j];if(!e)return;
+  confirmBox("Delete this power?",`“${esc(e.n)}” will be removed from ${esc(c.name)}. This cannot be undone.`,"Delete",async()=>{const k=c.ev.indexOf(e);if(k<0)return;c.ev.splice(k,1);crReset("pow",pid);await save("power deleted: “"+e.n+"” ("+c.name+")","GM");draw()})});
+ on("[data-gfn]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfn.split("|"),f=S.ch[i]&&S.ch[i].fr[+j];if(!f)return;const v=b.value.trim();if(!v){b.value=f.n;return}f.n=v;await save("Fragment renamed: “"+v+"” ("+S.ch[i].name+")","GM");crName(b,v)});
+ on("[data-gfo]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfo.split("|"),c=S.ch[i],f=c&&c.fr[+j];if(!f)return;f.o=b.value;if(f.o!=="artifact"&&f.e&&c.fr.filter(x=>x!==f&&x.e&&x.o!=="artifact").length>=c.fs)f.e=0;await save("Fragment “"+f.n+"”: origin → "+f.o+" ("+c.name+")","GM");draw()});
+ on("[data-gfm]",b=>b.onchange=async()=>{const[i,j]=b.dataset.gfm.split("|"),to=b.value,f=S.ch[i]&&S.ch[i].fr[+j];if(!f||!S.ch[to]||to===i)return;S.ch[i].fr.splice(+j,1);f.e=0;f.nw=1;S.ch[to].fr.push(f);crReset("fra",i);await save("Fragment moved: “"+f.n+"” → "+S.ch[to].name,"GM");draw()});
+ on("[data-ci]",b=>b.onchange=async()=>{const p=b.dataset.ci.split("|"),f=p.pop(),t=itRef(p.join("|"));if(!t)return;let v=b.value;
+  if(f==="n"){v=v.trim();if(!v){b.value=t.x.n;return}}
+  if(f==="s")v=+v;
+  if(f==="m"){v=Math.max(1,Math.min(10,Math.round(+v||1)));b.value=v;t.x.u=Math.min(t.x.u||0,v)}
+  if(f==="f"){if(v==="none"){delete t.x.f;delete t.x.m;delete t.x.u;await save("item edited: "+t.x.n+" ("+t.c.name+")","GM");return draw()}t.x.m=t.x.m||1;t.x.u=Math.min(t.x.u||0,t.x.m)}
+  if(f==="to"){if(v===t.pid||!S.ch[v])return;if(t.loc==="inv")t.c.inv.splice(+t.j,1);else t.c.eq[t.j]=null;t.x.nw=1;S.ch[v].inv.push(t.x);crReset("itm",t.pid);await save("item moved: "+t.x.n+" → "+S.ch[v].name,"GM");return draw()}
+  t.x[f]=v;await save("item edited: "+t.x.n+" ("+t.c.name+")","GM");if(f==="n")crName(b,v);else if(f!=="d")draw()});
+ on("[data-cir]",b=>b.onclick=async()=>{const t=itRef(b.dataset.cir);if(!t)return;t.x.u=0;xuOf(t.x).forEach(z=>z.u=0);await save("uses reset: "+t.x.n+" ("+t.c.name+")","GM");draw()});
+ on("[data-cid]",b=>b.onclick=()=>{const t=itRef(b.dataset.cid);if(!t)return;
+  confirmBox("Delete this item?",`“${esc(t.x.n)}” will be removed from ${esc(t.c.name)}. This cannot be undone.`,"Delete",async()=>{const t2=itRef(b.dataset.cid);if(!t2||t2.x!==t.x)return;if(t.loc==="inv")t.c.inv.splice(+t.j,1);else t.c.eq[t.j]=null;crReset("itm",t.pid);await save("item deleted: "+t.x.n+" ("+t.c.name+")","GM");draw()})});
+ on("[data-rsp]",b=>b.onclick=async()=>{const[j,d]=b.dataset.rsp.split("|"),c=S.ch[S.me],r=c&&(c.rs||[])[+j],df=r&&rsDef(r.i);if(!df||!(S.role==="mj"||r.e))return;r.v=Math.max(0,Math.min(rsMax(df),rsVal(r,df)+(+d>0?1:-1)));if(S.role==="mj")await save("resource “"+df.n+"”: "+r.v+"/"+rsMax(df)+" ("+c.name+")","GM");else await save();draw()});
+ on("[data-rsk]",b=>b.onclick=async()=>{const p=b.dataset.rsk.split("|"),k=p[0],c=S.ch[p[1]],j=+p[2];if(!c)return;let msg="";
+  if(k==="rv"||k==="rx"){const r=(c.rs||[])[j],d=r&&rsDef(r.i);if(!d)return;if(k==="rx"){c.rs.splice(j,1);msg="resource removed: “"+d.n+"” ("+c.name+")"}else{r.v=Math.max(0,Math.min(rsMax(d),rsVal(r,d)+(+p[3]>0?1:-1)));msg="resource “"+d.n+"”: "+r.v+"/"+rsMax(d)+" ("+c.name+")"}}
+  else{const x=(c.sx||[])[j],d=x&&sxDef(x.i);if(!d)return;if(k==="sx"){c.sx.splice(j,1);msg="state removed: “"+d.n+"” ("+c.name+")"}else{x.r=Math.max(0,Math.min(99,(+x.r||0)+(+p[3]>0?1:-1)));msg="state “"+d.n+"”: "+sxTxt(x,d)+" ("+c.name+")"}}
+  await save(msg,"GM");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-rsg]",b=>b.onchange=async()=>{const p=b.dataset.rsg.split("|"),k=p[0],c=S.ch[p[1]],j=+p[2];if(!c)return;let msg="";
+  if(k==="rs"||k==="re"){const r=(c.rs||[])[j],d=r&&rsDef(r.i);if(!d)return;if(k==="rs")r.s=b.value==="pl"?"pl":"gm";else r.e=b.value==="1"?1:0;msg="resource “"+d.n+"”: "+(k==="rs"?(r.s==="pl"?"shown to":"hidden from")+" the player":(r.e?"player may edit":"GM edits"))+" ("+c.name+")"}
+  else if(k==="ss"){const x=(c.sx||[])[j],d=x&&sxDef(x.i);if(!d)return;x.s=b.value==="pl"?"pl":"gm";msg="state “"+d.n+"”: "+(x.s==="pl"?"shown to":"hidden from")+" the player ("+c.name+")"}
+  else if(k==="ra"){const d=rsDef(b.value);if(!d||(c.rs||[]).some(r=>r.i===d.id))return;(c.rs=c.rs||[]).push(rsNew(d));msg="resource added: “"+d.n+"” ("+c.name+")"}
+  else if(k==="sa"){const d=sxDef(b.value);if(!d||(c.sx||[]).some(x=>x.i===d.id))return;(c.sx=c.sx||[]).push(sxNew(d));msg="state added: “"+d.n+"” ("+c.name+")"}
+  else return;await save(msg,"GM");const y=scrollY;draw();scrollTo(0,y)});
+ const rsok=$("#rsok");if(rsok)rsok.onclick=async()=>{const n=$("#rsn").value.trim();if(!n)return msg("Give the resource a name.");const mx=Math.max(1,Math.min(99,Math.round(+$("#rsm").value)||1)),z=Math.max(0,Math.min(mx,Math.round(+$("#rsz").value)||0));
+  (S.cfg.rs=Array.isArray(S.cfg.rs)?S.cfg.rs:[]).push({id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n,d:"",max:mx,v0:z,st:$("#rss").value==="bar"?"bar":"pips",dv:$("#rsv").value==="pl"?"pl":"gm",de:$("#rse").value==="1"?1:0});
+  await saveGP("Resource created: “"+n+"”");draw();info("Created “"+n+"”")};
+ on("[data-rse]",b=>b.onchange=async()=>{const[id,f]=b.dataset.rse.split("|"),d=rsDef(id);if(!d)return;
+  if(f==="n"){const v=b.value.trim();if(!v){b.value=d.n;return}d.n=v}
+  else if(f==="max"){d.max=Math.max(1,Math.min(99,Math.round(+b.value)||1));b.value=d.max;d.v0=Math.min(Math.floor(+d.v0)||0,d.max)}
+  else if(f==="v0"){d.v0=Math.max(0,Math.min(rsMax(d),Math.round(+b.value)||0));b.value=d.v0}
+  else if(f==="st")d.st=b.value==="bar"?"bar":"pips";else if(f==="dv")d.dv=b.value==="pl"?"pl":"gm";else if(f==="de")d.de=b.value==="1"?1:0;else if(f==="d")d.d=b.value;
+  await saveGP("Resource edited: “"+d.n+"”");if(f==="n"){const e=b.closest("details.cri"),t=e&&e.querySelector(".crn");if(t)t.textContent=d.n}});
+ on("[data-rsd]",b=>b.onclick=()=>{const d=rsDef(b.dataset.rsd);if(!d)return;const n=rsUse(d.id);confirmBox("Delete this resource?",`“${esc(d.n)}” disappears from the catalog${n?` and from ${n} sheet${n>1?"s":""}`:""}. This cannot be undone.`,"Delete",async()=>{S.cfg.rs=S.cfg.rs.filter(x=>x.id!==d.id);Object.values(S.ch).forEach(c=>{c.rs=(c.rs||[]).filter(r=>r.i!==d.id)});await saveGP("Resource deleted: “"+d.n+"”");draw()})});
+ on("[data-rsall]",b=>b.onclick=async()=>{const d=rsDef(b.dataset.rsall);if(!d)return;let n=0;Object.values(S.ch).forEach(c=>{c.rs=c.rs||[];if(!c.rs.some(r=>r.i===d.id)){c.rs.push(rsNew(d));n++}});await save("resource “"+d.n+"” given to "+n+" sheet"+(n===1?"":"s"),"GM");draw();info(n?"Given to "+n+" sheet"+(n===1?"":"s"):"Every sheet already has it")});
+ const sxok=$("#sxok");if(sxok)sxok.onclick=async()=>{const n=$("#sxn").value.trim();if(!n)return msg("Give the state a name.");const un=$("#sxu").value;
+  (S.cfg.sx=Array.isArray(S.cfg.sx)?S.cfg.sx:[]).push({id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n,d:"",un:SXU[un]?un:"none",r:Math.max(1,Math.min(99,Math.round(+$("#sxr").value)||3)),dv:$("#sxv").value==="pl"?"pl":"gm"});
+  await saveGP("State created: “"+n+"”");draw();info("Created “"+n+"”")};
+ on("[data-sxe]",b=>b.onchange=async()=>{const[id,f]=b.dataset.sxe.split("|"),d=sxDef(id);if(!d)return;
+  if(f==="n"){const v=b.value.trim();if(!v){b.value=d.n;return}d.n=v}
+  else if(f==="r"){d.r=Math.max(1,Math.min(99,Math.round(+b.value)||3));b.value=d.r}
+  else if(f==="un")d.un=SXU[b.value]?b.value:"none";else if(f==="dv")d.dv=b.value==="pl"?"pl":"gm";else if(f==="d")d.d=b.value;
+  await saveGP("State edited: “"+d.n+"”");if(f==="n"){const e=b.closest("details.cri"),t=e&&e.querySelector(".crn");if(t)t.textContent=d.n}});
+ on("[data-sxd]",b=>b.onclick=()=>{const d=sxDef(b.dataset.sxd);if(!d)return;const n=sxUse(d.id);confirmBox("Delete this state?",`“${esc(d.n)}” disappears from the catalog${n?` and from ${n} sheet${n>1?"s":""}`:""}. This cannot be undone.`,"Delete",async()=>{S.cfg.sx=S.cfg.sx.filter(x=>x.id!==d.id);Object.values(S.ch).forEach(c=>{c.sx=(c.sx||[]).filter(x=>x.i!==d.id)});await saveGP("State deleted: “"+d.n+"”");draw()})});
+ on(".xu",w=>{const sp=w.dataset.xu,live=sp!=="new",rows=()=>[...w.querySelectorAll("[data-xur]")],
+  rd=()=>{const n0=w.querySelector(".xn0");return{fn:n0?n0.value:"",rows:rows().map(r=>({n:r.querySelector(".xn").value,f:r.querySelector(".xf").value,m:r.querySelector(".xm").value}))}},
+  go=async mut=>{const t=xuTarget(sp);if(!t)return;mut(t);await t.save();const y=scrollY;draw();scrollTo(0,y)};
+  w.onchange=()=>{if(!live)return;const d=rd();go(t=>xuApply(t,d.rows,d.fn))};
+  w.onclick=e=>{const b=e.target.closest&&e.target.closest("button");if(!b||b.disabled)return;const del=b.classList.contains("xud"),add=b.classList.contains("xua");if(!del&&!add)return;
+   const d=rd(),idx=del?rows().indexOf(b.closest("[data-xur]")):-1,nr=del?d.rows.filter((_,i)=>i!==idx):[...d.rows,{n:"",f:"short",m:1}];
+   if(!live){w.innerHTML=xuInner({fn:d.fn,xu:nr});return}
+   go(t=>{const u0=xuOf(t.x).map(z=>z.u);if(del){u0.splice(idx,1);if(t.kind!=="o")Object.values(S.ch).forEach(c=>{const st=uvStore(t.kind,c),q=st[1][t.x.id];if(q){q.splice(idx,1);if(!q.some(Boolean))delete st[1][t.x.id]}})}xuApply(t,nr,d.fn,u0)})}});
+ on("[data-gk]",b=>b.onchange=async()=>{const[id,f]=b.dataset.gk.split("|"),g=(S.cfg.gp||[]).find(x=>x.id===id);if(!g)return;if(f==="n"&&!b.value.trim()){b.value=g.n;return}if(f==="m"){g.m=Math.max(1,Math.min(10,Math.round(+b.value||1)));b.value=g.m}else if(f==="f"){if(b.value==="none")delete g.f;else{g.f=b.value;g.m=g.m||1}}else g[f]=b.value;await saveGP("Blessing edited: “"+g.n+"”");if(f==="n"){const d=b.closest("details.cri"),t=d&&d.querySelector(".crn");if(t)t.textContent=g.n}});
+ on("[data-gkt]",b=>b.onchange=async()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkt);if(!g)return;const old=g.to;g.to=b.value;(b.value==="all"?Object.keys(S.ch):[b.value]).forEach(i=>{if(old==="all"||old===i)return;const c=S.ch[i];if(c){c.nwb=c.nwb||{};c.nwb[g.id]=1}});await saveGP("Blessing “"+g.n+"” → "+gpWho(g.to));draw()});
+ on("[data-gkd]",b=>b.onclick=()=>{const g=(S.cfg.gp||[]).find(x=>x.id===b.dataset.gkd);if(!g)return;confirmBox("Delete this blessing?",`“${esc(g.n)}” will disappear from the Blessings of ${g.to==="all"?"every player":esc(gpWho(g.to))}. This cannot be undone.`,"Delete",async()=>{S.cfg.gp=S.cfg.gp.filter(x=>x.id!==g.id);Object.values(S.ch).forEach(c=>{if(c.nwb)delete c.nwb[g.id]});await saveGP("GM perk deleted: “"+g.n+"”");draw()})});
+ const fxs=[...document.querySelectorAll(".fsx")];fxs.forEach(x=>x.onchange=()=>{const sel=$("#fs0"),keep=sel.value,on=fxs.filter(y=>y.checked).map(y=>+y.value);sel.innerHTML=on.map(n=>`<option value="${n}">Stage ${n}</option>`).join("");if(on.includes(+keep))sel.value=keep});
+ const fok=$("#fok");if(fok)fok.onclick=async()=>{const n=$("#fn").value.trim();if(!n)return msg("Give the Fragment a name.");const p=$("#fp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const st=fxs.filter(x=>x.checked).map(x=>+x.value),s0=+$("#fs0").value;if(!st.length)return msg("Pick at least one Stage.");if(!st.includes(s0))return msg("Pick the Stage it starts at.");const lv=["","","",""];lv[s0-1]=$("#ft").value;const ps=[p,...xrList("fra")];ps.forEach(q=>S.ch[q].fr.push(fixF({n,s:s0,u:s0,st:[...st],o:$("#fo").value,lv:[...lv],e:0,nw:1})));const wh=ps.map(q=>S.ch[q].name).join(", ");await save("Fragment created: “"+n+"” → "+wh,"GM");$("#fn").value="";$("#ft").value="";xrClr("fra");info("Created “"+n+"” → "+wh)};
+ on("#crq",b=>b.oninput=()=>{S.crq=b.value;clearTimeout(S.crqT);S.crqT=setTimeout(()=>{const p=b.selectionStart;draw();const n=$("#crq");if(n){n.focus();n.setSelectionRange(p,p)}},140)});
+ on("#crqx",b=>b.onclick=()=>{S.crq="";draw()});
+ on("[data-rle]",b=>b.onchange=async()=>{const k=b.dataset.rle,r=RULES[k];if(!r)return;const v=b.value.replace(/\r/g,"").trim(),cur=ruleCur(k)!==null?ruleCur(k):ruleDefMk(k);
+  if(!v){b.value=cur;return msg("A rule text cannot be empty. Use “Reset to default” to restore it.")}
+  if(v.length>6000){b.value=cur;return msg("This rule text is too long (6000 characters at most).")}
+  if(!S.cfg.rl||typeof S.cfg.rl!=="object"||Array.isArray(S.cfg.rl))S.cfg.rl={};
+  if(v===ruleDefMk(k))delete S.cfg.rl[k];else S.cfg.rl[k]=v;
+  await saveGP("Rule text edited: "+r[0]);const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-rlx]",b=>b.onclick=rlExportAsk);on("[data-rlr]",b=>b.onclick=()=>{const k=b.dataset.rlr,r=RULES[k];if(!r)return;confirmBox("Reset this rule text?","The default text of “"+esc(r[0])+"” comes back. Your version is lost.","Reset",async()=>{if(S.cfg.rl)delete S.cfg.rl[k];await saveGP("Rule text reset: "+r[0]);const y=scrollY;draw();scrollTo(0,y)})});
+ on("[data-ke]",b=>b.onchange=async()=>{const f=b.dataset.ke,F=KF[f],v=Number(b.value);
+  if(b.value.trim()===""||!Number.isInteger(v)||v<F[1]||v>F[2]){b.value=K[f];return msg(F[0]+": a whole number from "+F[1]+" to "+F[2]+".")}
+  const nk=Object.assign({},K);nk[f]=v;
+  if(nk.hp0>nk.hpcap){b.value=K[f];return msg("The starting Endurance cannot be above the cap.")}
+  if(nk.bl+nk.bd<1){b.value=K[f];return msg("The Balance needs at least one token.")}
+  const o=kObj();if(v===KD[f])delete o[f];else o[f]=v;applyK();await saveGP("Game numbers edited: "+KG[Object.keys(KG).find(g=>KG[g][1].includes(f))][0]);const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kz]",b=>b.onchange=async()=>{const[i,f]=b.dataset.kz.split("|"),cur=K.sz.map(x=>x.slice()),x=cur[+i];if(!x)return;
+  if(f==="n"){const n=b.value.trim().slice(0,20);if(!n){b.value=x[1];return msg("Give the size a name.")}x[1]=n}
+  else{const v=Number(b.value);if(b.value.trim()===""||!kHalf(v)){b.value=x[0];return msg("Slots: a multiple of 0.5, from 0.5 to 20.")}
+   if(cur.some((y,j)=>j!==+i&&y[0]===v)){b.value=x[0];return msg("Another size already uses "+v+" slots.")}
+   const old=x[0];x[0]=v;Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&+it.s===old)it.s=v})})}
+  kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kza]",b=>b.onclick=async()=>{const cur=K.sz.map(x=>x.slice());if(cur.length>=10)return msg("Ten sizes at most.");const have=new Set(cur.map(x=>x[0]));let v=Math.min(20,Math.max(...have)+1);while(have.has(v)&&v>0.5)v-=0.5;if(have.has(v))return msg("No free slot value left.");cur.push([v,"New size"]);kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kzd]",b=>b.onclick=async()=>{const cur=K.sz.map(x=>x.slice()),i=+b.dataset.kzd,x=cur[i];if(!x||cur.length<2)return;if(szUse(x[0]))return msg("Items still use this size.");cur.splice(i,1);kSetSz(cur);await saveGP("Game numbers edited: Item sizes");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kr]",b=>b.onchange=async()=>{const[id,f]=b.dataset.kr.split("|"),cur=RC.map(r=>({id:r.id,n:r.n,rb:r.rb.slice()})),r=cur.find(x=>x.id===id);if(!r)return;
+  if(f==="n"){const n=b.value.trim().slice(0,20),lc=n.toLowerCase();if(!n){b.value=r.n;return msg("Give the recovery type a name.")}
+   if(lc==="unlimited"||Object.values(FREQ0).some(v=>v.slice(1)===lc)||cur.some(y=>y.id!==id&&y.n.toLowerCase()===lc)){b.value=r.n;return msg("That name is already used.")}r.n=n}
+  else{const k=f.slice(1);r.rb=RB.filter(q=>q===k?b.checked:r.rb.includes(q))}
+  kSetRc(cur);await saveGP("Game numbers edited: Recovery types");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kra]",b=>b.onclick=async()=>{const cur=RC.map(r=>({id:r.id,n:r.n,rb:r.rb.slice()}));if(cur.length>=RC_MAX)return msg("Six recovery types at most.");
+  let n="New recovery",i=1;while(cur.some(y=>y.n.toLowerCase()===n.toLowerCase()))n="New recovery "+(++i);let id;do id="rc"+(Date.now().toString(36)+Math.random().toString(36).slice(2,4)).slice(-6);while(cur.some(y=>y.id===id));
+  cur.push({id,n,rb:["adventure"]});kSetRc(cur);await saveGP("Game numbers edited: Recovery types");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-krd]",b=>b.onclick=async()=>{const id=b.dataset.krd;if(!RCX(id))return;if(rcUse(id))return msg("Powers, items, blessings, perks or states still use it. Change them first.");
+  kSetRc(RC.filter(r=>r.id!==id).map(r=>({id:r.id,n:r.n,rb:r.rb.slice()})));await saveGP("Game numbers edited: Recovery types");const y=scrollY;draw();scrollTo(0,y)});
+ const cdok=$("#cdok");if(cdok)cdok.onclick=async()=>{const n=$("#cdn").value.trim().slice(0,30);if(!n)return msg("Give the field a name.");const k=$("#cdk").value,t=$("#cdt").value;if(!CFK[k]||!CFT[t])return;
+  if(CFD().length>=CF_MAX)return msg("Twelve custom fields at most.");if(CFD().some(x=>x.k===k&&x.n.toLowerCase()===n.toLowerCase()))return msg("That kind of element already has a field with this name.");
+  const o={id:"cf"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),n,k,t,v:$("#cdv").value==="gm"?"gm":"pl"};
+  if(t==="ch"){const a=cfParse($("#cdc").value);if(a.length<2)return msg("A choice field needs at least two choices, separated by commas.");o.ch=a}
+  (S.cfg.cf=Array.isArray(S.cfg.cf)?S.cfg.cf:[]).push(o);syncAV();await saveGP("Custom field created: “"+n+"” ("+CFK[k]+")");draw();info("Created “"+n+"”")};
+ on("[data-cfq]",b=>b.onchange=async()=>{const[id,k]=b.dataset.cfq.split("|");syncAV();const f=cfDef(id);if(!f)return;
+  if(k==="n"){const v=b.value.trim().slice(0,30);if(!v){b.value=f.n;return msg("Give the field a name.")}if(CFD().some(x=>x.id!==id&&x.k===f.k&&x.n.toLowerCase()===v.toLowerCase())){b.value=f.n;return msg("That kind of element already has a field with this name.")}f.n=v}
+  else if(k==="ch"){const a=cfParse(b.value);if(a.length<2){b.value=cfChoices(f).join(", ");return msg("Give at least two choices.")}f.ch=a;b.value=a.join(", ")}
+  else f.v=b.value==="gm"?"gm":"pl";
+  syncAV();cfNormAll();await saveGP("Custom field edited: “"+f.n+"”");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-cfdd]",b=>b.onclick=()=>{const f=cfDef(b.dataset.cfdd);if(!f)return;const n=cfUse(f.id);confirmBox("Delete this field?",`“${esc(f.n)}” disappears from the catalog${n?` and from ${n} element${n>1?"s":""}`:""}. This cannot be undone.`,"Delete",async()=>{S.cfg.cf=S.cfg.cf.filter(x=>x.id!==f.id);cfPurge(f.id);syncAV();await saveGP("Custom field deleted: “"+f.n+"”");draw()})});
+ on("[data-cfe]",b=>b.onchange=async()=>{const w=b.closest("[data-cfx]"),f=cfDef(b.dataset.cfe);if(!w||!f)return;const t=xuTarget(w.dataset.cfx);if(!t)return;
+  const v=cfCv(f,f.t==="yn"?b.checked:b.value);t.x.cf=t.x.cf&&typeof t.x.cf==="object"&&!Array.isArray(t.x.cf)?t.x.cf:{};if(cfEmpty(f,v))delete t.x.cf[f.id];else t.x.cf[f.id]=v;if(!Object.keys(t.x.cf).length)delete t.x.cf;
+  if(f.t==="text"||f.t==="num")b.value=cfEmpty(f,v)?"":String(v);await t.save();const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-cfc]",b=>b.onchange=async()=>{const w=b.closest("[data-cfx]"),f=cfDef(b.dataset.cfc);if(!w||!f||f.k!=="chr")return;const pid=w.dataset.cfx.split("|")[1],c=S.ch[pid];if(!c)return;if(S.role!=="mj"&&(pid!==S.me||f.v==="gm"))return;
+  const v=cfCv(f,f.t==="yn"?b.checked:b.value);c.cf=c.cf&&typeof c.cf==="object"&&!Array.isArray(c.cf)?c.cf:{};if(cfEmpty(f,v))delete c.cf[f.id];else c.cf[f.id]=v;if(!Object.keys(c.cf).length)delete c.cf;
+  if(f.t==="text"||f.t==="num")b.value=cfEmpty(f,v)?"":String(v);if(S.role==="mj")await save("details edited: “"+f.n+"” ("+c.name+")","GM");else await save();const y=scrollY;draw();scrollTo(0,y)});
+ const lsGo=async m=>{await saveGP("Lists edited: "+m);const y=scrollY;draw();scrollTo(0,y)};
+ on("[data-lse]",b=>b.onchange=async()=>{const[g,k]=b.dataset.lse.split("|"),v=b.value.trim().slice(0,g==="co"?16:20),old=g==="wn"?WN[+k]:g==="eq"?EQN[k]:COIN[k][0];if(!v){b.value=old;return msg("Give it a name.")}
+  if(g==="wn")lsSetWn(+k,v);else lsSetMap(g,k,v);await lsGo(g==="co"?"Coins":"Wounds and slots")});
+ on("[data-lsp]",b=>b.onchange=async()=>{const id=+b.dataset.lsp,x=PCL.find(y=>y.id===id);if(!x)return;const v=b.value.trim().slice(0,24);if(!v){b.value=x.n;return msg("Give the category a name.")}
+  if(PCL.some(y=>y.id!==id&&y.n.toLowerCase()===v.toLowerCase())){b.value=x.n;return msg("Another category already has this name.")}
+  lsSetPc(PCL.map(y=>({id:y.id,n:y.id===id?v:y.n})));await lsGo("Perk categories")});
+ on("[data-lspa]",b=>b.onclick=async()=>{if(PCL.length>=PCX_MAX)return msg("Eight categories at most.");let id=4;while(PCL.some(y=>y.id===id))id++;let n="New category",i=1;while(PCL.some(y=>y.n.toLowerCase()===n.toLowerCase()))n="New category "+(++i);
+  lsSetPc(PCL.map(y=>({id:y.id,n:y.n})).concat([{id,n}]));await lsGo("Perk categories")});
+ on("[data-lspd]",b=>b.onclick=async()=>{const id=+b.dataset.lspd;if(id<4||!PCL.some(y=>y.id===id))return;if(pcUse(id))return msg("Perks still use this category. Move them first.");
+  lsSetPc(PCL.filter(y=>y.id!==id).map(y=>({id:y.id,n:y.n})));await lsGo("Perk categories")});
+ on("[data-lso]",b=>b.onchange=async()=>{const[id,f]=b.dataset.lso.split("|"),t0=ORI[id];if(!t0)return;const t=t0.slice();let l=OLT[id],h=ORH.has(id);
+  if(f==="h")h=b.checked;else if(f==="l"){const v=b.value.trim().slice(0,1);if(!v){b.value=l;return msg("Give the origin a letter.")}l=v}
+  else{const i={n:0,s:1,m:2,u:3,d:4}[f],v=b.value.trim().slice(0,[30,30,40,300,300][i]);if(i<3&&!v){b.value=t0[i];return msg("This field cannot be empty.")}
+   if(i===0&&Object.keys(ORI).some(k=>k!==id&&ORI[k][0].toLowerCase()===v.toLowerCase())){b.value=t0[0];return msg("Another origin already has this name.")}t[i]=v}
+  lsSetOr(id,t,l,h);await lsGo("Origins")});
+ on("[data-lsoa]",b=>b.onclick=async()=>{if(Object.keys(ORI).filter(k=>!LD0.or[k]).length>=ORC_MAX)return msg("Twelve origins of your own at most.");let n="New origin",i=1;while(Object.values(ORI).some(t=>t[0].toLowerCase()===n.toLowerCase()))n="New origin "+(++i);
+  let id;do id="og"+(Date.now().toString(36)+Math.random().toString(36).slice(2,4)).slice(-6);while(ORI[id]);lsSetOr(id,[n,"Talent","Mark","",""],"N",false);await lsGo("Origins")});
+ on("[data-lsod]",b=>b.onclick=()=>{const id=b.dataset.lsod,t=ORI[id];if(!t||LD0.or[id])return;if(orUse(id))return msg("Sheets still use this origin.");
+  confirmBox("Delete this origin?","“"+esc(t[0])+"” will be removed from the list.","Delete",async()=>{if(orUse(id))return;const o=lsObj();if(o.or)delete o.or[id];lsClean();lsApply();await lsGo("Origins")})});
+ on("[data-lsr]",b=>b.onclick=()=>{const g=b.dataset.lsr;
+  if(g==="pc"&&PCL.some(x=>x.id>=4&&pcUse(x.id)))return msg("Perks still use categories you added. Move them first.");
+  if(g==="or"&&Object.keys(ORI).some(k=>!LD0.or[k]&&orUse(k)))return msg("Sheets still use origins you added. Change those first.");
+  confirmBox("Reset to default?","This list goes back to the original names.","Reset",async()=>{const o=lsObj();if(g==="ws"){delete o.wn;delete o.eq}else delete o[g==="pc"?"pc":g==="co"?"co":"or"];lsClean();lsApply();await lsGo({ws:"Wounds and slots",co:"Coins",pc:"Perk categories",or:"Origins"}[g])})});
+ on("[data-ka]",b=>b.onchange=async()=>{const[lvs,f]=b.dataset.ka.split("|"),lv=+lvs,a=ARM[lv];if(!a)return;let n=a[0],d=a[1];const st=kArmSt(lv),v=Number(b.value);
+  if(f==="n"){n=b.value.trim().slice(0,20);if(!n){b.value=a[0];return msg("Give the armor a name.")}}
+  else if(f==="d"){if(b.value.trim()===""||!Number.isInteger(v)||v<1||v>99){b.value=a[1];return msg("Durability: a whole number from 1 to 99.")}d=v}
+  else{const j=+f.slice(1),t=f[0]==="t";if(b.value.trim()===""||!Number.isInteger(v)||v<0||v>(t?99:20)){b.value=st[j][t?0:1];return msg(t?"Durability: a whole number from 0 to 99.":"Absorption: a whole number from 0 to 20.")}st[j][t?0:1]=v}
+  const o=kObj();o.arm=o.arm&&typeof o.arm==="object"?o.arm:{};const df=KD0.arm[lv];
+  if(n===df[0]&&d===df[1]&&JSON.stringify(st)===JSON.stringify(df[2]))delete o.arm[lv];else o.arm[lv]={n,d,a:st};if(!Object.keys(o.arm).length)delete o.arm;
+  applyK();Object.values(S.ch).forEach(c=>{if(c.arm===lv)c.dur=Math.min(c.dur,ARM[lv][1])});await saveGP("Game numbers edited: Armor");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-kw]",b=>b.onchange=async()=>{const[w,f]=b.dataset.kw.split("|");if(!(w in KD0.sty))return;const v=b.value.trim(),cur={d:STY[w],b:W[w][0],p:W[w][1]};
+  if(!v){b.value=cur[f];return msg("This text cannot be empty.")}
+  cur[f]=v.slice(0,f==="d"?60:400);const o=kObj();o.sty=o.sty&&typeof o.sty==="object"?o.sty:{};
+  if(cur.d===KD0.sty[w]&&cur.b===KD0.w[w][0]&&cur.p===KD0.w[w][1])delete o.sty[w];else o.sty[w]=cur;if(!Object.keys(o.sty).length)delete o.sty;
+  applyK();await saveGP("Game numbers edited: Weapons");const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-krs]",b=>b.onclick=()=>{const g=b.dataset.krs;if(!KG[g])return;
+  if(g==="rc"&&RC.some(r=>rcUse(r.id)))return msg("Some powers, items, blessings, perks or states still use your recovery types. Change those first.");if(g==="sz"){const ok=new Set(KD0.sz.map(x=>x[0])),bad=new Set();Object.values(S.ch).forEach(c=>{[...c.inv,...Object.values(c.eq)].forEach(it=>{if(it&&!ok.has(+it.s))bad.add(+it.s)})});if(bad.size)return msg("Some items use sizes the default list does not have ("+[...bad].sort((a,c)=>a-c).join(", ")+" slots). Change those items first.")}
+  confirmBox("Reset to default?","“"+esc(KG[g][0])+"” goes back to the original values.","Reset",async()=>{const o=kObj();KG[g][1].forEach(f=>delete o[f]);applyK();if(g==="arm")Object.values(S.ch).forEach(c=>{c.dur=Math.min(c.dur,ARM[c.arm][1])});await saveGP("Game numbers reset: "+KG[g][0]);const y=scrollY;draw();scrollTo(0,y)})});
+ on("[data-dup]",b=>b.onclick=()=>{const i=b.dataset.dup.indexOf("|");dupAsk(b.dataset.dup.slice(0,i),b.dataset.dup.slice(i+1))});
+ if(store.api){const d=document.querySelector('[data-fold="tb_bka"]');if(d){if(d.open)bkFill();d.addEventListener("toggle",()=>{if(d.open)bkFill()})}}
+  on("[data-bkx]",b=>b.onclick=()=>bkExport(false));
+ on("[data-bks]",b=>b.onclick=()=>bkExport(true));
+ on("[data-bki]",b=>b.onclick=()=>{if(S.ed)return msg("Save or Cancel the open edit first.");const f=$("#bkin");f.value="";f.click()});
+ on("#bkin",b=>b.onchange=async()=>{const f=b.files&&b.files[0];if(!f)return;if(f.size>5000000)return msg("This file is too large to be a Kleos backup.");let o;try{o=bkParse(await f.text())}catch(e){return msg(e.message)}bkAsk(o)});
+ on("[data-fpull]",b=>b.onclick=async()=>{const r=await pull();if(r==="edit")return msg("Save or Cancel the open edit first.");if(r==="busy")return msg("A save is in progress. Try again in a moment.");if(r==="kick")return draw();
+  fpMsg=r?"Reloaded from the server at "+tnow()+".":"Could not reach the server. Your screen was not changed.";const y=scrollY;draw();scrollTo(0,y)});
+ on("[data-fu]",b=>b.onclick=async()=>{const[i,n]=b.dataset.fu.split("|"),f=S.ch[S.me].fr[+i];if(fStg(f).includes(+n))f.u=+n;await save();draw()});
+ on("[data-fe]",b=>b.onchange=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fe];if(b.checked&&f.o!=="artifact"&&c.fr.filter(x=>x.e&&x.o!=="artifact").length>=c.fs){b.checked=false;return msg("No free Fragment slot. Ask your GM to unlock one.")}f.e=b.checked?1:0;await save();draw()});
+ on("[data-fa]",b=>b.onclick=async()=>{const c=S.ch[S.me],f=c.fr[+b.dataset.fa];if(!f.e)return;const lv=f.u,over=Math.max(0,lv-c.pool.cur);if(over&&c.max-over<1)return msg("Not enough max Endurance to force this Fragment: it can never drop below 1.");
+  const go=async()=>{c.pool.cur=Math.max(0,c.pool.cur-lv);if(over){c.max=Math.max(1,c.max-over);c.hp=Math.min(c.hp,c.max)}await save("Fragment "+(over?"FORCED":"activated")+": "+(f.n||"?")+" (Stage "+lv+", −"+lv+(over?", −"+over+" max Endurance":"")+")",c.name);draw()};
+  if(!over)return go();
+  confirmBox("Force the Fragment?",`Your pool only has ${c.pool.cur} point(s) left and “${esc(f.n)}” at Stage ${lv} costs ${lv}. Forcing it <b>permanently removes ${over} max Endurance</b> (${c.max} → ${Math.max(1,c.max-over)}). Recovering each point later costs 2 Shards.`,"Force it (−"+over+" max Endurance)",go)});
+ on("[data-pp]",b=>b.onclick=()=>{const c=S.ch[S.me],x=PC[c.pool.lvl];if(!x)return;buy(c,x,"pp","Activation pool "+(c.pool.lvl+1),{to:c.pool.lvl+1},()=>{c.pool.lvl++;c.pool.cur++;c.rep.pool++})});
+ on("[data-sf]",b=>b.onclick=async()=>{const[k,i,w]=b.dataset.sf.split("|"),d=sb(S.ch[S.me],k,i);d[w]++;await save();draw()});
+ on("[data-sy]",b=>b.onclick=()=>{const[k,i]=b.dataset.sy.split("|"),c=S.ch[S.me],d=sb(c,k,i),x=d.l?K.ec:K.mc;if(d.l?d.u<K.eu:d.f<K.mf)return;buy(c,x,"sy",(d.l?"Expertise ":"Mastery ")+SUB[k][i],{k,i,to:d.l+1,u:d.u},()=>{d.l++;d.u=0})});
+ on("[data-pm]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.pm.split("|"),c=S.ch[i];c.pm[k]=Math.max(0,Math.min(10,(c.pm[k]||0)+ +d));await save("permanent malus "+k+" −"+c.pm[k]+" → "+c.name,"GM");draw()});
+ on("[data-og]",b=>b.onchange=async()=>{const c=S.ch[S.me];if(c.origin.l)return;c.origin.o=b.value;await save("Origin chosen: "+(b.value?ORI[b.value][0]:"none"));draw()});
+ on("[data-ol]",b=>b.onclick=()=>{const c=S.ch[S.me],t=ORI[c.origin.o];if(!t)return;confirmBox("Lock your Origin?","<b>"+t[0]+"</b> · Talent <b>"+t[1]+"</b> · Mark <b>"+t[2]+"</b>.<br>Once confirmed you cannot change them. Only the GM can unlock them.","Confirm",async()=>{c.origin.l=1;await save("Origin locked: "+t[0],c.name);draw()})});
+ on("[data-ou]",b=>b.onclick=async()=>{const c=S.ch[b.dataset.ou];c.origin.l=c.origin.l?0:1;await save("Origin "+(c.origin.l?"locked":"unlocked")+" → "+c.name,"GM");draw()});
+ on("[data-bn]",b=>b.onclick=async()=>{const[i,k,d]=b.dataset.bn.split("|"),c=S.ch[i];c.bon[k]=Math.max(-5,Math.min(5,(c.bon[k]||0)+ +d));await save("GM bonus "+k+" "+(c.bon[k]>0?"+":"")+c.bon[k]+" → "+c.name,"GM");draw()});
+ on("[data-f]",b=>b.oninput=()=>{const p=b.dataset.f.split("."),c=S.ch[S.me];let o=c;for(let j=0;j<p.length-1;j++)o=o[p[j]];o[p[p.length-1]]=b.value;window._pend=1;clearTimeout(window._t);window._t=setTimeout(async()=>{await save();window._pend=0},600)});
+ on("[data-b]",b=>b.onclick=()=>{const c=S.ch[S.me],id=b.dataset.b;
+  if(id==="endurance"){if(c.max>=K.hpcap)return;return buy(c,2,"en","Max Endurance +1",{},()=>{c.max+=1;c.rep.endurance++})}
+  const a=AV.find(x=>x[0]===id);if(!a||(a[5]!=="multi"&&c.av.includes(id))||(a[6]&&!c.av.includes(a[6])))return;
+  buy(c,a[3],"pk",a[1],{id},()=>{c.av.push(id);if(id==="xstyle"){c.xs.push({t:"Sword",n:1,d:6});c.sk["Style "+(c.xs.length+1)]=3}},id==="xstyle"?"agree the narrative investment with your GM":"")});
+ on("[data-un]",b=>b.onclick=()=>{const[i,eid]=b.dataset.un.split("|");undoSpend(i,eid)});
+ on("[data-sx]",b=>b.onclick=()=>{const i=b.dataset.sx,c=S.ch[i],go=async r=>{const n=stripBenefits(c,r);await save("All shard benefits removed"+(r?" (+"+n+" S refunded)":" (no refund)")+" → "+c.name,"GM");draw()};
+  choiceBox("Remove all shard benefits?",`Resets <b>${esc(c.name)}</b> to a blank slate: abilities and Combat Styles back to their starting dice, all Mastery and Expertise, every purchased perk, extra Endurance and extra activation pool. <b>${c.spent}</b> Shards were spent. Fragments, powers, items and Wounds are not touched.`,[{t:"Remove and refund "+c.spent+" Shards",f:()=>go(1)},{t:"Remove, no refund",alt:1,f:()=>go(0)}])});
+ on("[data-lock]",b=>b.onclick=()=>{const go=async()=>{const was=S.cfg.spend;S.cfg.spend=was?0:1;if(was)Object.values(S.ch).forEach(c=>c.led=[]);S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}await save("Shard spending "+(was?"locked — purchases are final":"unlocked"),"GM");draw()};
+  if(S.cfg.spend)confirmBox("Lock spending?","Purchases made so far become <b>final</b>: nobody can undo them afterwards.","Lock and make final",go);else go()});
+ on("[data-iu]",b=>b.onclick=async()=>{const[l,j,k,i]=b.dataset.iu.split("|"),c=S.ch[S.me],x=l==="inv"?c.inv[+j]:c.eq[j];if(!x)return;if(+i){if(!uvTog("o",x,null,+i,+k))return}else{if(!hasF(x))return;x.m=x.m||1;x.u=(+k<(x.u||0))?+k:+k+1}await save();draw()});
+ on("[data-gu]",b=>b.onclick=async()=>{const[id,k,i]=b.dataset.gu.split("|"),c=S.ch[S.me],g=(S.cfg.gp||[]).find(y=>y.id===id);if(!g||!uvTog("g",g,c,+i||0,+k))return;await save();draw()});
+ on("[data-fold]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;uiGet("fd")[d.dataset.fold]=d.open?1:0;uiSet("fd")});
+ on("[data-u]",b=>b.onclick=async()=>{const[j,k,i]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];if(+i){if(!uvTog("o",e,null,+i,+k))return}else e.u=(+k<e.u)?+k:+k+1;await save();draw()});
+ on("[data-sh]",b=>b.onclick=shardWin);
+ const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const ps=[p,...xrList("pow")],rd=xuRd($("#cxu"));ps.forEach(q=>S.ch[q].ev.push(Object.assign({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value,nw:1},xuProp(rd,true),cfProp(cfRd($("#cfp")),"pow"))));const wh=ps.map(q=>S.ch[q].name).join(", ");await save("created “"+n+"” → "+wh,"GM");$("#cn").value="";$("#cd").value="";$("#cxu").innerHTML=xuInner({});cfRst("cfp","pow");xrClr("pow");info("Created “"+n+"” → "+wh)};
+ on("[data-rtp]",b=>b.onclick=()=>{S.rtSel=S.rtSel||{};S.rtSel[b.dataset.rtp]=!rtOn(b.dataset.rtp);rtRef()});
+ on("[data-rtall]",b=>b.onclick=()=>{S.rtSel={};rtRef()});
+ on("[data-rtnone]",b=>b.onclick=()=>{S.rtSel={};Object.keys(S.ch).forEach(i=>S.rtSel[i]=false);rtRef()});
+ on("[data-r]",b=>b.onclick=async()=>{const ids=rtIds(),k=b.dataset.r;if(!ids.length)return msg("Pick at least one player to rest.");
+  ids.forEach(i=>{const c=S.ch[i];c.sx=(c.sx||[]).filter(x=>{const d=sxDef(x.i);return d&&!sxEnd(d.un,k)});c.ev.forEach(e=>{rst(k,e);xuOf(e).forEach(z=>{if(hasF(z))rst(k,z)})});[...c.inv,...Object.values(c.eq)].forEach(x=>{if(!x)return;if(hasF(x))rst(k,x);xuOf(x).forEach(z=>{if(hasF(z))rst(k,z)})});(S.cfg.gp||[]).forEach(g=>rstU(k,"g",g,c));
+   Object.values(c.sub).forEach(d=>{const mx=d.l===2?7:d.l===1?4:0;if(k==="long"||k==="adventure")d.r=0;if(k==="inter")d.r=Math.max(0,(d.r||0)-Math.floor(mx/2))});
+   for(const id of new Set([...Object.keys(c.pu),...Object.keys(c.pux||{})])){if(AV.some(a=>a[0]===id))rstU(k,"p",pkx(id),c)}
+   if(k==="long")c.temp=0;
+   if(k==="long")c.hp=c.max;if(k==="adventure")c.pool.cur=c.pool.lvl;if(k==="inter")c.hp=Math.min(c.max,c.hp+Math.floor((c.max-c.hp)/2))});
+  if(k==="adventure"){S.bal.l=K.bl;S.bal.d=K.bd;await saveBal()}
+  await save((RCX(k)?"recovery: "+RCX(k).n:{combat:"end of combat",short:"short rest",long:"long rest",inter:"interrupted long rest",adventure:"new adventure"}[k])+" → "+(ids.length===Object.keys(S.ch).length?"table":ids.map(i=>S.ch[i].name).join(", ")),"GM");draw()})}

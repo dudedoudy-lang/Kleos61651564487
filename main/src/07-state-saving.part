@@ -1,0 +1,70 @@
+/* ===== 4 · STATE, LOADING AND SAVING — S, load, saveGP, save, buy ===== */
+let S={me:null,role:null,tab:"combat",ch:{},log:[],bal:{l:2,d:2,h:[]},cfg:{spend:0},pk:{},cd:{},spy:null};
+const $=s=>document.querySelector(s),on=(s,f)=>document.querySelectorAll(s).forEach(f);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){const cf0=(await store.get("kcfg"))||{spend:0};syncAV(cf0);const ch=(await store.get("kch"))||(store.api?{}:{p1:newChar("Player 1"),p2:newChar("Player 2"),p3:newChar("Player 3")});
+ for(const i in ch)norm(ch[i]);S.ch=ch;store.adopt("kch",ch);S.log=(await store.get("klog"))||[];S.bal=(await store.get("kbal"))||{l:K.bl,d:K.bd,h:[]};ACC.u=(await store.get("kacc"))||{};S.qp=qNorm(await store.get("kq"));S.cfg=cf0;store.adopt("kch",ch)}
+let saving=0;
+const gpFor=id=>(S.cfg.gp||[]).filter(g=>g.to==="all"||g.to===id);
+async function saveGP(msg){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,"GM"]);return}S.rev=(S.rev||0)+1;saving++;try{await store.set("kcfg",S.cfg)}finally{saving--}if(msg)await save(msg,"GM")}
+async function save(msg,who){if(S.ed&&!S.ed.commit){if(msg)S.ed.msgs.push([msg,who]);return}S.rev=(S.rev||0)+1;saving++;try{await save0(msg,who)}finally{saving--}}
+async function save0(msg,who){if(S.dead||!(await alive(true)))return;if(msg)S.log.unshift([Date.now(),S.spy?"GM":(who||S.ch[S.me]?.name||"GM"),S.spy&&S.ch[S.spy]&&!msg.includes(S.ch[S.spy].name)?msg+" → "+S.ch[S.spy].name:msg]);
+ if(!(await logOverflow()))S.log=S.log.slice(0,LOGHARD);await store.set("kch",S.ch);await store.set("klog",S.log)}
+let snap=null,tt=null;
+const tnow=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+function toastU(l,i,eid){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;$("#un").onclick=()=>{$("#toast").innerHTML="";undoSpend(i,eid)};tt=setTimeout(()=>$("#toast").innerHTML="",7000)}
+async function buy(c,x,k,label,a,fn,note){if(!canSpend())return msg("Shard spending is locked. Ask your GM to unlock it.");if(bal(c)<x)return;
+ fn();c.spent+=x;const e={n:Date.now().toString(36)+Math.random().toString(36).slice(2,5),k,x,l:label,a,t:tnow()};c.led.unshift(e);c.led=c.led.slice(0,40);c.hist.unshift(`−${x} · ${label}`);
+ await save("spent "+x+" Shards: "+label,c.name);draw();toastU(`Spent ${x} S · ${label}${note?" — "+note:""}`,S.me,e.n)}
+function undoWhy(c,e){const a=e.a;
+ if(e.k==="sp")return c.sk[a.k]===a.to?"":"Raised again since";
+ if(e.k==="pp")return c.pool.lvl===a.to?"":"A later pool step exists";
+ if(e.k==="sy")return((c.sub[a.k+"."+a.i]||{l:0}).l===a.to)?"":"Expertise bought since";
+ if(e.k==="en")return c.rep.endurance>0&&c.max>1?"":"Already removed";
+ if(e.k==="pk"){if(!c.av.includes(a.id))return "Already removed";const r=AV.find(x=>x[6]===a.id&&c.av.includes(x[0]));return r?"Needed by "+r[1]:""}
+ return ""}
+function dropStyle(c){const k="Style "+(c.xs.length+1);delete c.sk[k];delete c.bon[k];delete c.pm[k];c.xs.pop();c.wsk=c.wsk.map(x=>c.sk[x]===undefined?"Strength":x)}
+function dropPerk(c,id){const j=c.av.lastIndexOf(id);if(j>=0)c.av.splice(j,1);if(id==="xstyle"&&c.xs.length)dropStyle(c);
+ if(!c.av.includes(id)){delete c.pu[id];if(c.pux)delete c.pux[id];if(id==="boucliers")c.sd=0;fixArm(c)}}
+async function undoSpend(i,eid){const c=S.ch[i],j=c.led.findIndex(e=>e.n===eid);if(j<0)return;const e=c.led[j],a=e.a,w=undoWhy(c,e);
+ if(!canSpend())return msg("Purchases are final once spending is locked.");if(w)return msg("Cannot undo: "+w.toLowerCase()+".");
+ if(e.k==="sp")c.sk[a.k]=a.from;
+ else if(e.k==="pp"){c.pool.lvl--;c.pool.cur=Math.min(c.pool.cur,c.pool.lvl);c.rep.pool=Math.max(0,c.rep.pool-1)}
+ else if(e.k==="sy"){const d=sb(c,a.k,a.i);d.l--;d.u=a.u||0;d.r=d.l?Math.min(d.r||0,K.mr):0}
+ else if(e.k==="en"){c.max=Math.max(1,c.max-1);c.rep.endurance=Math.max(0,c.rep.endurance-1);c.hp=Math.min(c.hp,c.max)}
+ else if(e.k==="pk")dropPerk(c,a.id);
+ c.spent=Math.max(0,c.spent-e.x);c.led.splice(j,1);c.hist.unshift(`+${e.x} · undone: ${e.l}`);
+ await save("Shard spend undone: "+e.l+" (+"+e.x+" S)"+(S.role==="mj"?" → "+c.name:""),S.role==="mj"?"GM":c.name);$("#toast").innerHTML="";draw()}
+function stripBenefits(c,refund){const back=c.spent;SK.forEach(k=>c.sk[k]=SK.indexOf(k)<6?1:3);
+ c.xs.forEach((_,j)=>{const k="Style "+(j+2);delete c.sk[k];delete c.bon[k];delete c.pm[k]});c.xs=[];c.wsk=c.wsk.map(x=>c.sk[x]===undefined?"Strength":x);
+ Object.values(c.sub).forEach(x=>{x.l=0;x.r=0});
+ c.max=Math.max(1,c.max-c.rep.endurance);c.hp=Math.min(c.hp,c.max);c.pool.lvl=Math.max(2,c.pool.lvl-c.rep.pool);c.rep={endurance:0,pool:0};c.pool.cur=Math.min(c.pool.cur,c.pool.lvl);
+ c.av=[];c.pu={};c.pux={};fixArm(c);c.sd=0;if(refund)c.spent=0;c.led=[];
+ c.hist.unshift(refund?`+${back} · all shard benefits removed, Shards refunded`:"All shard benefits removed (no refund)");return back}
+function choiceBox(title,html,opts){const m=$("#modal");m.innerHTML=`<div class="card"><b>${title}</b><p style="margin-top:8px">${html}</p><div style="display:grid;gap:8px;margin-top:10px">${opts.map((o,k)=>`<button class="${o.alt?"alt":""}" data-ch="${k}">${o.t}</button>`).join("")}<button class="alt" id="cn">Cancel</button></div></div>`;m.style.display="flex";
+ m.onclick=e=>{if(e.target===m||e.target.id==="cn")m.style.display="none";const k=e.target.dataset&&e.target.dataset.ch;if(k!==undefined){m.style.display="none";opts[+k].f()}}}
+const pre=id=>{const L=(Array.isArray(id)?id:[id]).filter(k=>k&&S.ch[k]).map(k=>({id:k,c:JSON.stringify(S.ch[k])}));snap=L.length?{id:L[0].id,c:L[0].c,all:L}:null};
+function toast(l){clearTimeout(tt);$("#toast").innerHTML=`<div class="toast"><span>${esc(l)}</span><button id="un">Undo</button></div>`;
+ $("#un").onclick=async()=>{$("#toast").innerHTML="";if(!snap)return;const L=snap.all||[snap];if(!L.some(x=>S.ch[x.id]))return;for(const x of L)if(S.ch[x.id])S.ch[x.id]=JSON.parse(x.c);await save("undo");draw()};tt=setTimeout(()=>$("#toast").innerHTML="",5000)}
+async function hp(id,d,bonus){const c=S.ch[id];pre(id);
+ if(d<0){let x=-d;if(!bonus){const t=Math.min(c.temp,x);c.temp-=t;x-=t}c.hp=Math.max(0,c.hp-x)}else c.hp=Math.min(c.max,c.hp+d);
+ let ex="";if(c.hp===0){const n=c.w.filter(Boolean).length;
+  if(n<3){c.w[c.w.indexOf(0)]=1;const half=Math.floor(c.max/2),con=eff(c,"Constitution");c.hp=Math.min(c.max,half+con);ex=` → Wound ${n+1} (${WN[n]}), back up to ${c.hp} (half ${half} + Constitution ${con})`}else ex=" → already 3 Wounds: stays at 0"}
+ const m=`Endurance ${d>0?"+":""}${d}${bonus?" (bonus action)":""}${ex}`;await save(m,S.role==="mj"?"GM":c.name);toast(m);draw()}
+const cashUnits=`<option value="1">drachmas</option><option value="100">minas</option><option value="10000">talents</option>`;
+const purseCard=id=>{const c=S.ch[id];return `<div class="card pbt" role="button" tabindex="0" data-purse="${id}" title="Add or remove money"><div class="big pc" style="font-size:26px;line-height:1.2" role="img" aria-label="${cashTx(c.cash)}">${cashHtml(c.cash)}</div><div class="sm" style="margin:6px 0 0">${c.cash.toLocaleString("en-GB")} drachma${c.cash===1?"":"s"} in total · tap to add or remove</div></div>`};
+function purseWin(id){const c=S.ch[id];if(!c)return;const m=$("#modal");
+ m.innerHTML=`<div class="card"><b>Purse</b><div class="big pc" style="font-size:26px;line-height:1.2;margin-top:8px">${cashHtml(c.cash)}</div><div class="sm" style="margin:6px 0 10px">${c.cash.toLocaleString("en-GB")} drachma${c.cash===1?"":"s"} in total</div>
+ <div class="row"><input id="cash_${id}" type="number" inputmode="numeric" min="1" step="1" placeholder="Amount" style="min-width:0"><select id="cu_${id}" class="fix" style="width:116px" aria-label="Unit">${cashUnits}</select></div>
+ <div class="row" style="margin-top:8px"><button data-cc="${id}|1">+ Add</button><button data-cc="${id}|-1">− Remove</button></div>
+ <p class="sm" id="pmerr" style="margin-top:8px;color:#e0584c;min-height:1em"></p><button class="alt" id="pmc" style="width:100%">Close</button></div>`;
+ m.style.display="flex";
+ m.onclick=async e=>{if(e.target===m||e.target.id==="pmc"){m.style.display="none";return}const b=e.target.closest&&e.target.closest("[data-cc]");if(b)await purseDo(id,b.dataset.cc.split("|")[1])}}
+async function purseDo(i,sg){const c=S.ch[i];if(!c)return;const inp=$("#cash_"+i),er=$("#pmerr"),bad=t=>{if(er)er.textContent=t;else msg(t)},raw=inp.value.trim();
+ if(!/^\d{1,9}$/.test(raw)||+raw<1)return bad("Enter a whole number of at least 1.");
+ const amt=+raw*+$("#cu_"+i).value,d=+sg*amt;
+ if(d<0&&amt>c.cash)return bad("Not enough money: the purse holds "+cashTx(c.cash)+".");
+ if(c.cash+d>CASH_MAX)return bad("That is more than a purse can hold.");
+ pre(i);c.cash+=d;const m="Purse "+(d>0?"+":"−")+cashTx(amt)+" → now "+cashTx(c.cash);$("#modal").style.display="none";await save(m,S.role==="mj"?"GM":c.name);toast(m);draw()}
+const hpCtl=id=>`<div class="row"><select id="n_${id}" class="fix" style="width:76px">${Array.from({length:20},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
+ <button data-hc="${id}|1">+ Restore</button><button data-hc="${id}|-1">− Lose</button></div><div class="row" style="margin-top:8px"><button class="alt" data-hc="${id}|b">Bonus action −2 SP</button></div>`;

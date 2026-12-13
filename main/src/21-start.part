@@ -1,0 +1,2 @@
+load().then(()=>{resume();draw();setInterval(()=>poll().catch(()=>svSet("off")),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
+</script></body></html>

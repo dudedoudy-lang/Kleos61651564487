@@ -105,9 +105,11 @@ details.cri.isnew{border-color:var(--gold);box-shadow:0 0 0 1px rgba(211,171,82,
 .subt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.subt button{flex:1 1 auto;white-space:nowrap;position:relative;min-height:42px;padding:0 10px;background:transparent;border:1px solid var(--gold2);color:var(--ink);border-radius:8px;font-size:14px}.subt button.on{border-color:var(--gold);background:rgba(211,171,82,.16);color:var(--gold);font-weight:700}
 .subt .nwc{top:2px;left:auto;right:3px}.pbt{cursor:pointer}.pbt:focus-visible{outline:2px solid var(--gold)}
 #mapf{display:none;position:fixed;left:0;right:0;width:100%;border:0;background:#0e0f12;z-index:4}body.onmap #mapf{display:block}body.onmap{overflow:hidden}
+[hidden]{display:none!important}.srt{width:auto;flex:0 0 auto;max-width:48%}.row>input[type=search]{flex:1;min-width:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><h1><span id="logo"></span>Kleos</h1><span><span id="sv" class="sv" aria-live="polite"></span><span id="who" class="sm"></span> <button id="rf" class="alt" aria-label="Refresh from the server" title="Refresh from the server" style="min-height:32px;min-width:36px;padding:0 9px;margin-right:4px;display:none;vertical-align:middle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button><button id="exit" class="alt" style="min-height:32px;padding:0 10px;display:none">Exit</button></span></header>
-<main id="app"></main><nav id="nav"></nav><iframe id="mapf" title="Map"></iframe><div id="toast"></div><div id="modal"></div>
+<main id="app"></main><nav id="nav"></nav><iframe id="mapf" title="Map"></iframe><div id="toast" role="status" aria-live="polite"></div><div id="modal" role="dialog" aria-modal="true"></div>
 <script>
 /* SECTIONS (search for "=====" to jump): 1 storage · 2 game data · 3 helpers and character maths · 4 state, loading and saving · 5 login and accounts · 6 navigation and drawing · 7 player screens · 8 gm: character tools · 9 game numbers and rules tab · 10 backup, export and import · 11 gm: table, perks, shards, creations, log · 12 quests · 13 map tab · 14 windows, pills and event binding · 15 sync and start-up */
 "use strict";
@@ -324,7 +326,7 @@ function lsCatHtml(){const o=S.cfg.ls||{},over=g=>g==="ws"?!!(o.wn||o.eq):g==="c
  +cri("ls_co","Coins",tg("co"),edBox("ls|co","Coins",co)+rst("co"))
  +cri("ls_pc","Perk categories",tg("pc"),edBox("ls|pc","Perk categories",pc)+rst("pc"))
  +cri("ls_or","Origins",tg("or"),`<button class="alt" data-lsoa="1" style="width:100%;margin-bottom:8px">Add an origin</button>`+orl+rst("or"))}
-function vCatalog(){$("#app").innerHTML=`<h2>Catalog</h2><div class="card sm">Everything you define here can be used on any sheet. Perks are bought by players with Shards. Resources and states are applied by you from the Table and stay hidden from players until you show them. Lists rename wounds, slots, coins, perk categories and origins. Custom fields add your own information to powers, items, perks, blessings and characters.</div>`
+function vCatalog(){$("#app").innerHTML=`<h2>Catalog</h2><div class="card sm">Everything you define here can be used on any sheet. Perks are bought by players with Shards. Resources and states are applied by you from the Table and stay hidden from players until you show them. Lists rename wounds, slots, coins, perk categories and origins. Custom fields add your own information to powers, items, perks, blessings and characters.</div>`+catBar()
  +fh("cat_pk","Perks",pkList().length)+perksGMHtml()+"</details>"
  +fh("cat_rs","Resources",RSD().length)+rsCatHtml()+"</details>"
  +fh("cat_sx","States",SXD().length)+sxCatHtml()+"</details>"
@@ -700,10 +702,9 @@ function vCombat(){const c=S.ch[S.me],ab=absorb(c),lk=k=>ARMP[k]&&!c.av.includes
  ${stWin(c)}<details class="cdd" data-cd="perks" ${S.cd.perks?"open":""}><summary>Benefits ${I("perks")}${nwParts().all?'<span class="nw" data-nwh="all">New</span>':""}<span class="pkn">${perkN(c)||""}</span></summary><div>${perkSections(c)}</div></details>
  <details class="cdd" data-cd="style" ${S.cd.style?"open":""}><summary>Combat Style ${I("style")}<span class="pkn">${c.st.t}</span></summary><div>${styleCards(c)}</div></details>
  <details class="cdd" data-cd="act" ${S.cd.act?"open":""}><summary>Combat actions<span class="pkn"></span></summary><div class="card"><div class="ag"><h4>Each round</h4><div class="ac"><div class="an">Main action</div><div class="ad">Attack with your Style, an active skill, or a universal action</div></div><div class="ac"><div class="an">Extra action <span class="tag">2 HP</span></div><div class="ad">Costs 2 HP (temp HP cannot pay it)</div></div><div class="ac"><div class="an">Move <span class="tag">free</span></div><div class="ad">8 m, free</div></div></div><div class="ag"><h4>Movement</h4><div class="ac"><div class="an">Dash</div><div class="ad">+ Agility in meters (uses both actions with a Club)</div></div><div class="ac"><div class="an">Fall back <span class="tag">no roll</span></div><div class="ad">Leave melee ${I("melee")}</div></div></div><div class="ag"><h4>Control and support</h4><div class="ac"><div class="an">Help <span class="tag">no roll</span></div><div class="ad">+1 Blood die on an ally's next roll</div></div><div class="ac"><div class="an">Restrain <span class="tag">Agility</span></div><div class="ad">Target speed 0; attacks against it need 1 fewer success, its attacks need 1 more (except vs the one holding it)</div></div><div class="ac"><div class="an">Stabilize a fallen ally <span class="tag">Knowledge</span></div><div class="ad">Physical contact required</div></div><div class="ac"><div class="an">Push / Pull <span class="tag">roll</span></div><div class="ad">Strength roll</div></div><div class="ac"><div class="an">Ready an action <span class="tag">no roll</span></div><div class="ad">Lost if the trigger never happens</div></div><div class="ac"><div class="an">Change weapon / equipment</div><div class="ad">Drawing an equipped weapon is always free</div></div></div><div class="ag"><h4>Special attacks</h4><div class="ac"><div class="an">Narrative attack</div><div class="ad">Inflict a particular state or effect, accepting either a handicap (2+ successes required) or a backlash on failure (the same effect turns against you)</div></div><div class="ac"><div class="an">Indirect attack</div><div class="ad">Use a plausible terrain element with a skill other than your Style; the GM sets a threshold, never an opposed roll; bypasses resistances and immunities</div></div></div></div></div></details>${lockNote()}`}
-const perksShop=c=>pcIds().map(cat=>`<details class="pkc" data-pk="${cat}" ${S.pk[cat]?"open":""}><summary>${pcName(cat)}<span class="pkn">${cat?AV.filter(a=>a[2]===cat&&c.av.includes(a[0])).length+" / "+AV.filter(a=>a[2]===cat).length:""}</span></summary><div class="pkb">`+AV.filter(a=>a[2]===cat).map(a=>{
+const perksShop=c=>`<div class="card"><input id="pkq" type="search" placeholder="Search perks…" value="${esc(S.pkq||"")}" autocomplete="off" aria-label="Search perks"></div><p class="sm" id="pkno" hidden>No perk matches.</p><div id="pkroot">`+pcIds().map(cat=>`<details class="pkc" data-pk="${cat}" ${S.pk[cat]?"open":""}><summary>${pcName(cat)}<span class="pkn">${cat?AV.filter(a=>a[2]===cat&&c.av.includes(a[0])).length+" / "+AV.filter(a=>a[2]===cat).length:""}</span></summary><div class="pkb">`+AV.filter(a=>a[2]===cat).map(a=>{
   const has=c.av.filter(x=>x===a[0]).length,ok=canSpend()&&bal(c)>=a[3]&&(a[5]==="multi"||!has)&&(!a[6]||c.av.includes(a[6]));
-  return `<div class="sk ${has&&cat?"own":""}"><span style="display:flex;align-items:center;gap:8px">${cat?owned(has):""}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${esc(a[1])} ${uTags("p",pkx(a[0]),null)}${cfTagsP("prk",pkx(a[0]))}</summary><span class="sm">${esc(pkClean(PD[a[0]]||"",a[4]))}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")+(cat===0?repRows(c):"")+"</div></details>").join("")+
- `<h2>Recent purchases</h2><div class="card"><div class="scr" id="scl">${ledHtml(c,S.me,false)}</div><p class="sm" style="margin-top:6px">Undo refunds the Shards and removes the benefit. Only the latest step of each can be undone. Purchases become final when the GM locks spending.</p></div><h2>History</h2><div class="card sm"><div class="scr" id="sch">${c.hist.map(esc).join("<br>")||"—"}</div></div>`;
+  return `<div class="sk ${has&&cat?"own":""}"><span style="display:flex;align-items:center;gap:8px">${cat?owned(has):""}<details style="margin:0"><summary style="font-weight:400;color:var(--ink);padding:0">${esc(a[1])} ${uTags("p",pkx(a[0]),null)}${cfTagsP("prk",pkx(a[0]))}</summary><span class="sm">${esc(pkClean(PD[a[0]]||"",a[4]))}</span></details></span><button class="fix" ${ok?"":"disabled"} data-b="${a[0]}">${a[3]} S</button></div>`}).join("")+(cat===0?repRows(c):"")+"</div></details>").join("")+`</div><h2>Recent purchases</h2><div class="card"><div class="scr" id="scl">${ledHtml(c,S.me,false)}</div><p class="sm" style="margin-top:6px">Undo refunds the Shards and removes the benefit. Only the latest step of each can be undone. Purchases become final when the GM locks spending.</p></div><h2>History</h2><div class="card sm"><div class="scr" id="sch">${c.hist.map(esc).join("<br>")||"—"}</div></div>`;
 const evHtml=(c,all)=>(all?c.ev:c.ev.filter(e=>e.v!=="hidden")).map(e=>{const j=c.ev.indexOf(e);return `<div class="card"><b>${esc(e.n)}</b> <span class="tag">${FREQ[e.f]}</span> ${e.v!=="private"?`<span class="tag">${e.v}</span>`:""}<p class="sm">${esc(e.d)}</p>
  <div class="row" style="justify-content:flex-start">${Array.from({length:e.m},(_,k)=>`<button class="chk fix ${k<e.u?"on":""}" data-u="${j}|${k}">${k<e.u?"✕":""}</button>`).join("")}</div></div>`}).join("");
 function powersHtml(){const c=S.ch[S.me],nq=c.fr.filter(f=>f.e&&f.o!=="artifact").length,pl=c.pool.lvl;
@@ -991,14 +992,14 @@ async function bkApply(o,sc,one){if(S.ed)return msg("Save or Cancel the open edi
  S.arc=undefined;S.qm=undefined;const r=await pull();if(r!==true){draw();return msg("Imported, but this screen could not reload. Use “Reload from server” before changing anything.")}
  await save("backup restored: "+label+" (exported "+(isNaN(new Date(o.exported))?"?":dayL(new Date(o.exported).getTime())+" "+timeL(new Date(o.exported).getTime()))+")","GM");draw();info("Backup restored: "+label)}
 const rtOn=i=>!(S.rtSel&&S.rtSel[i]===false),rtIds=()=>Object.keys(S.ch).filter(rtOn);
-const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`};
+const rtRef=()=>{document.querySelectorAll("[data-rtp]").forEach(b=>{const o=rtOn(b.dataset.rtp);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});const c=$("#rtc");if(c)c.textContent=`Who rests · ${rtIds().length}/${Object.keys(S.ch).length} selected`;const g=$("#gac");if(g)g.textContent=String(rtIds().length)};
 /* ===== 11 · GM: TABLE, PERKS, SHARDS, CREATIONS, LOG — Table tab, Perks, Award Shards, Create, Log and sessions, Creations list ===== */
 function vTable(){const ids=Object.keys(S.ch),tb=tbGet(),anyOpen=ids.some(i=>tb[i]!==false);
  $("#app").innerHTML=spendCard()+
  `<h2>Rests (GM only)</h2><div class="card"><div class="sm" id="rtc">Who rests · ${ids.filter(rtOn).length}/${ids.length} selected</div><div class="rtw" style="margin-top:8px">${ids.map(i=>`<button class="alt fix rtp ${rtOn(i)?"on":""}" data-rtp="${i}" aria-pressed="${rtOn(i)}">${pdot(i)}${esc(S.ch[i].name)}</button>`).join("")}</div><div class="row" style="margin-bottom:6px"><button class="alt fix" data-rtall="1">All</button><button class="alt fix" data-rtnone="1">None</button></div>
  <div class="row" style="margin-top:8px"><button data-r="combat">End of combat</button><button data-r="short">Short rest</button></div>
  <div class="row" style="margin-top:8px"><button data-r="long">Long rest</button><button class="alt" data-r="inter">Interrupted long rest</button></div>
- <div class="row" style="margin-top:8px"><button class="alt" data-r="adventure">New adventure</button></div>${rcBtns()}</div>`+
+ <div class="row" style="margin-top:8px"><button class="alt" data-r="adventure">New adventure</button></div>${rcBtns()}</div>`+gaHtml()+
  balGM()+`<h2>Players</h2>`+(ids.length?`<div class="row" style="margin-bottom:10px"><button class="alt" data-tball="1" style="min-height:36px">${anyOpen?"Collapse all":"Expand all"}</button></div>`:'<div class="card sm">No player sheets yet. Create the first account in the Admin tab.</div>')+
  ids.map(i=>{const c=S.ch[i],nw=c.w.filter(Boolean).length;return `<details class="pkc" data-tb="${i}" style="border-left:6px solid ${pcol(i)[0]}" ${tb[i]===false?"":"open"}><summary class="tbs"><span class="tbn">${pdot(i)}${esc(c.name)}</span><span class="pkn">Endurance ${c.hp}/${c.max}${nw?` · ${nw} wound${nw>1?"s":""}`:""}</span></summary><div class="pkb" style="padding-top:10px">
  <div class="bar"><i style="width:${c.max?c.hp/c.max*100:0}%"></i></div>
@@ -1123,7 +1124,7 @@ function vCre(){const all0=crAll(),q=(S.crq||"").trim().toLowerCase(),all=q?all0
  if(v==="cat")list=cats.map(c=>{const xs=all.filter(x=>x.cat===c);return grp("g|"+c,CRC[c],xs.length,pids(xs).map(p=>{const ys=xs.filter(x=>x.pid===p);return grp("g|"+c+"|"+p,crWho(p),ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
  else list=pids(all).map(p=>{const xs=all.filter(x=>x.pid===p);return grp("p|"+p,crWho(p),xs.length,cats.filter(c=>xs.some(x=>x.cat===c)).map(c=>{const ys=xs.filter(x=>x.cat===c);return grp("p|"+p+"|"+c,CRC[c],ys.length,ys.map(ent).join(""),1)}).join(""))}).join("");
  $("#app").innerHTML=`<h2>Creations</h2><div class="card"><div class="sm">${all0.length} in total · ${cnt0("pow")} power${cnt0("pow")===1?"":"s"} · ${cnt0("prk")} blessing${cnt0("prk")===1?"":"s"} · ${cnt0("fra")} Fragment${cnt0("fra")===1?"":"s"} · ${cnt0("itm")} item${cnt0("itm")===1?"":"s"}${q?" · "+all.length+" shown":""}</div>
- <div class="row" style="margin-top:8px"><input id="crq" type="search" placeholder="Search creations (name, text, player)…" value="${esc(S.crq||"")}" autocomplete="off">${q?'<button class="alt fix" id="crqx">Clear</button>':""}</div>
+ <div class="row" style="margin-top:8px"><input id="crq" type="search" placeholder="Search creations (name, text, player)…" value="${esc(S.crq||"")}" autocomplete="off">${srtSel("cre","creso")}${q?'<button class="alt fix" id="crqx">Clear</button>':""}</div>
  <div class="row" style="margin-top:8px"><button class="${v==="cat"?"":"alt"}" data-crv="cat">By category</button><button class="${v==="pl"?"":"alt"}" data-crv="pl">By player</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" data-crall="0">Collapse all</button><button class="alt" data-crall="1">Expand all</button></div></div>`+
  (all.length?list:q?`<div class="card sm">No creation matches “${esc(S.crq.trim())}”.</div>`:'<div class="card sm">Nothing created yet. Use the Create tab to add powers, blessings, Fragments or items.</div>')}
@@ -1237,7 +1238,7 @@ function winPill(kind,ref){const c=S.ch[S.me],p=c&&pillData(c,kind,ref);if(!p)re
  const us=p.us,many=us.length>1,body=(p.tags?`<p class="sm">${esc(p.tags)}</p>`:"")+((p.d||"").trim()?esc(p.d).split(/\n+/).map(t=>"<p>"+t+"</p>").join(""):"<p>—</p>")+us.map((z,i)=>`<h4>${many||z.n?esc((z.n?z.n+" · ":"")+z.tag)+" — ":""}Uses left ${z.m-z.u}/${z.m}</h4><div class="row" style="justify-content:flex-start">${Array.from({length:z.m},(_,k)=>`<button class="chk fix ${k<z.u?"on":""}" data-wt="${k}${i?"|"+i:""}">${k<z.u?"✕":""}</button>`).join("")}</div>`).join("");
  openRule(esc(p.n),body);const m=$("#modal"),close=m.onclick;
  m.onclick=async e=>{const b=e.target.closest&&e.target.closest("[data-wt]");if(!b)return close(e);const[k,i]=b.dataset.wt.split("|"),z=us[+i||0];if(!z)return;z.set(+k);await save();draw();winPill(kind,ref)}}
-function bind(){qBind();
+function bind(){qBind();uiPost();uiBind();
  if(S.ed&&!document.querySelector(".ed.edon,[data-edsave]")){const d=document.createElement("div");d.className="card own";d.id="edbar";d.innerHTML=`Editing “${esc(S.ed.label)}” <div class="row" style="margin-top:8px"><button class="fix" data-edsave="1">Save</button><button class="alt fix" data-edcancel="1">Cancel</button></div>`;$("#app").prepend(d)}
  document.querySelectorAll(".ed.edro input,.ed.edro select,.ed.edro textarea,.ed.edro .xu button").forEach(e=>{e.disabled=true});
  if(S.ed){const keep=[...document.querySelectorAll(".ed.edon,#edbar")];document.querySelectorAll("#app button,#app input,#app select,#app textarea").forEach(e=>{if(!keep.some(k=>k.contains(e)))e.disabled=true})}
@@ -1268,8 +1269,8 @@ function bind(){qBind();
  on("[data-sp]",b=>b.onclick=()=>{const c=S.ch[S.me],k=b.dataset.sp,st=STEP(c,k);if(!st)return;const from=c.sk[k];buy(c,st[1],"sp",k+" → "+st[0],{k,from,to:st[0]},()=>{c.sk[k]=st[0]})});
  on("[data-th]",b=>b.onclick=async()=>{const c=S.ch[S.me],n=+$("#n_th").value*(b.dataset.th==="-"?-1:1);c.temp=Math.max(0,c.temp+n);await save();draw()});
  on("[data-spy]",b=>b.onclick=()=>{S.spy=b.dataset.spy;S.me=S.spy;S.tab="combat";window.scrollTo(0,0);draw()});
- on("[data-pk]",d=>d.ontoggle=()=>{S.pk[d.dataset.pk]=d.open});
- on("[data-tb]",d=>d.ontoggle=()=>{tbGet()[d.dataset.tb]=d.open;tbSet()});
+ on("[data-pk]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;S.pk[d.dataset.pk]=d.open});
+ on("[data-tb]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;tbGet()[d.dataset.tb]=d.open;tbSet()});
  on("[data-sub]",b=>b.onclick=()=>{if(S.ed)edCancel(true);const v=b.dataset.sub,i=v.indexOf("|");subSet(v.slice(0,i),v.slice(i+1));const y=scrollY;draw();scrollTo(0,y)});
  on("[data-adm]",b=>b.onclick=()=>{if(S.ed)edCancel(true);uiGet("adm").t=b.dataset.adm;uiSet("adm");const y=scrollY;draw();scrollTo(0,y)});
  on("[data-tball]",b=>b.onclick=()=>{const tb=tbGet(),ids=Object.keys(S.ch),open=!ids.some(i=>tb[i]!==false);ids.forEach(i=>tb[i]=open);tbSet();draw()});
@@ -1530,7 +1531,7 @@ function bind(){qBind();
   if(S.cfg.spend)confirmBox("Lock spending?","Purchases made so far become <b>final</b>: nobody can undo them afterwards.","Lock and make final",go);else go()});
  on("[data-iu]",b=>b.onclick=async()=>{const[l,j,k,i]=b.dataset.iu.split("|"),c=S.ch[S.me],x=l==="inv"?c.inv[+j]:c.eq[j];if(!x)return;if(+i){if(!uvTog("o",x,null,+i,+k))return}else{if(!hasF(x))return;x.m=x.m||1;x.u=(+k<(x.u||0))?+k:+k+1}await save();draw()});
  on("[data-gu]",b=>b.onclick=async()=>{const[id,k,i]=b.dataset.gu.split("|"),c=S.ch[S.me],g=(S.cfg.gp||[]).find(y=>y.id===id);if(!g||!uvTog("g",g,c,+i||0,+k))return;await save();draw()});
- on("[data-fold]",d=>d.ontoggle=()=>{uiGet("fd")[d.dataset.fold]=d.open?1:0;uiSet("fd")});
+ on("[data-fold]",d=>d.ontoggle=()=>{if(d.dataset.wo!==undefined)return;uiGet("fd")[d.dataset.fold]=d.open?1:0;uiSet("fd")});
  on("[data-u]",b=>b.onclick=async()=>{const[j,k,i]=b.dataset.u.split("|"),e=S.ch[S.me].ev[+j];if(+i){if(!uvTog("o",e,null,+i,+k))return}else e.u=(+k<e.u)?+k:+k+1;await save();draw()});
  on("[data-sh]",b=>b.onclick=shardWin);
  const cok=$("#cok");if(cok)cok.onclick=async()=>{const n=$("#cn").value.trim();if(!n)return;const p=$("#cp").value;if(!S.ch[p])return msg("No player sheet yet. Create an account first.");const ps=[p,...xrList("pow")],rd=xuRd($("#cxu"));ps.forEach(q=>S.ch[q].ev.push(Object.assign({n,d:$("#cd").value,f:$("#cf").value,m:Math.max(1,+$("#cm").value||1),u:0,v:$("#cv").value,nw:1},xuProp(rd,true),cfProp(cfRd($("#cfp")),"pow"))));const wh=ps.map(q=>S.ch[q].name).join(", ");await save("created “"+n+"” → "+wh,"GM");$("#cn").value="";$("#cd").value="";$("#cxu").innerHTML=xuInner({});cfRst("cfp","pow");xrClr("pow");info("Created “"+n+"” → "+wh)};
@@ -1571,5 +1572,60 @@ async function poll(){logIdle();if(S.ed||!S.me||S.force||saving||window._pend||d
 (()=>{let ly=0;addEventListener("scroll",()=>{const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;if(y<0||y>mx+1)return;const d=y-ly,h=$("header"),n=$("nav");
  if(y<=70){h.classList.remove("hid");n.classList.remove("hid");ly=y}else if(d>8){h.classList.add("hid");n.classList.add("hid");ly=y}else if(d<-8){h.classList.remove("hid");n.classList.remove("hid");ly=y}},{passive:true})})();
 document.addEventListener("click",e=>{if(innerWidth>=800||e.target.closest("button,a,select,input,textarea,label,summary,[role=button],[data-rule],[data-perk],#modal,header,nav,.toast,.chip"))return;const h=$("header"),n=$("nav");if(!h||!n||!S.me)return;const hide=!h.classList.contains("hid");h.classList.toggle("hid",hide);n.classList.toggle("hid",hide)});
+/* ---- search in long lists, order of catalog and creations (this device only), group actions on the Table ---- */
+const SRT=[["o","Order added"],["r","Newest first"],["a","A → Z"]];
+const srtSel=(k,id)=>`<select id="${id}" class="srt" aria-label="Order">${SRT.map(([v,l])=>`<option value="${v}" ${(uiGet("sort")[k]||"o")===v?"selected":""}>${l}</option>`).join("")}</select>`;
+const catBar=()=>`<div class="card"><div class="row"><input id="catq" type="search" placeholder="Search the catalog…" value="${esc(S.catq||"")}" autocomplete="off" aria-label="Search the catalog">${srtSel("cat","catso")}</div><p class="sm" id="catno" hidden style="margin-top:6px">Nothing matches.</p></div>`;
+const crLeaf=r=>!r.querySelector("details.cri");
+const fltTx=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("select,option")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let t="",n;while(n=w.nextNode())t+=n.nodeValue+" ";return t.toLowerCase()};
+function fltRun(root,q,rowSel,grpSel,no){q=String(q||"").trim().toLowerCase();
+ const rows=[...root.querySelectorAll(rowSel)].filter(r=>rowSel!=="details.cri"||crLeaf(r));
+ rows.forEach(r=>{r.hidden=!!q&&!fltTx(r).includes(q)});
+ const vis=r=>!r.hidden&&(rowSel!=="details.cri"||crLeaf(r));
+ [...root.querySelectorAll(grpSel)].filter(g=>!(g.matches("details.cri")&&crLeaf(g))).reverse().forEach(g=>{const any=!q||[...g.querySelectorAll(rowSel)].some(vis);g.hidden=!any;
+  if(q&&any){if(g.dataset.wo===undefined)g.dataset.wo=g.open?"1":"0";g.open=true}else if(!q&&g.dataset.wo!==undefined){g.open=g.dataset.wo==="1";delete g.dataset.wo}});
+ if(no)no.hidden=!q||rows.some(vis)}
+function srtRuns(root,mode){const seen=new Set(),col=new Intl.Collator("en",{sensitivity:"base",numeric:true}),nm=n=>((n.querySelector(".crn")||{}).textContent||"").trim();
+ root.querySelectorAll("details.cri").forEach(d=>{const P=d.parentElement;if(!P||seen.has(P))return;seen.add(P);
+  const flush=run=>{if(run.length<2)return;run.forEach((n,i)=>{if(n.dataset.o===undefined)n.dataset.o=i});const a=run[run.length-1].nextSibling;
+   run.slice().sort(mode==="a"?(x,y)=>col.compare(nm(x),nm(y))||x.dataset.o-y.dataset.o:mode==="r"?(x,y)=>y.dataset.o-x.dataset.o:(x,y)=>x.dataset.o-y.dataset.o).forEach(n=>P.insertBefore(n,a))};
+  let run=[];[...P.children].forEach(ch=>{if(ch.matches("details.cri"))run.push(ch);else{flush(run);run=[]}});flush(run)})}
+function uiPost(){const app=$("#app");if(!app)return;
+ const pk=$("#pkroot");if(pk)fltRun(pk,S.pkq,".sk","details.pkc",$("#pkno"));
+ if($("#catq")){srtRuns(app,uiGet("sort").cat||"o");fltRun(app,S.catq,"details.cri","details.cdd, details.pkc.sub, details.cri",$("#catno"))}
+ if($("#creso"))srtRuns(app,uiGet("sort").cre||"o")}
+const gaHtml=()=>{const R=RSD(),X=SXD(),o=a=>a.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join("");
+ const body=(X.length||R.length)?`<p class="sm">Acts on the players selected under “Who rests” above: <b id="gac">${rtIds().length}</b> selected.</p>`
+  +(X.length?`<div class="sm" style="margin-top:8px">State</div><div class="row"><select id="gaSx" aria-label="State" style="flex:1;min-width:0">${o(X)}</select><button class="alt fix" data-ga="sxa">Apply</button><button class="alt fix" data-ga="sxr">Remove</button></div>`:"")
+  +(R.length?`<div class="sm" style="margin-top:8px">Resource</div><div class="row"><select id="gaRs" aria-label="Resource" style="flex:1;min-width:0">${o(R)}</select><button class="alt fix" data-ga="rsa">Add</button><button class="alt fix" data-ga="rsr">Remove</button></div>`:"")
+  :'<p class="sm">Nothing to apply yet. Define resources and states in Admin › Catalog.</p>';
+ return fh("tb_ga","Group actions (GM only)",X.length+R.length||"")+`<div class="card">${body}</div></details>`};
+function uiBind(){
+ const pq=$("#pkq");if(pq)pq.oninput=()=>{S.pkq=pq.value;uiPost()};
+ const cq=$("#catq");if(cq)cq.oninput=()=>{S.catq=cq.value;uiPost()};
+ [["#catso","cat"],["#creso","cre"]].forEach(([q,k])=>{const e=$(q);if(e)e.onchange=()=>{uiGet("sort")[k]=e.value;uiSet("sort");uiPost()}});
+ on("[data-ga]",b=>b.onclick=async()=>{const ids=rtIds(),k=b.dataset.ga;if(!ids.length)return msg("Pick at least one player under “Who rests” first.");
+  const isS=k[0]==="s",add=k[2]==="a",sel=$(isS?"#gaSx":"#gaRs"),d=sel&&(isS?sxDef:rsDef)(sel.value);if(!d)return msg(isS?"Pick a state first.":"Pick a resource first.");
+  const key=isS?"sx":"rs",done=[];
+  ids.forEach(i=>{const c=S.ch[i];if(!c)return;const a=c[key]=Array.isArray(c[key])?c[key]:[],has=a.some(x=>x.i===d.id);
+   if(add&&!has){a.push(isS?sxNew(d):rsNew(d));done.push(c)}else if(!add&&has){c[key]=a.filter(x=>x.i!==d.id);done.push(c)}});
+  if(!done.length)return msg(add?"They already have it.":"None of the selected players has it.");
+  for(const c of done)await save((isS?"state ":"resource ")+(add?"added":"removed")+": “"+d.n+"” ("+c.name+")","GM");
+  const y=scrollY;draw();scrollTo(0,y);info("“"+d.n+"” "+(add?"added to ":"removed from ")+done.length+" player"+(done.length>1?"s":""))})}
+/* ---- dialogs: label, Escape, focus in and back, Tab kept inside, the page behind made inert ---- */
+(()=>{const m=$("#modal");if(!m)return;let prev=null,was=false;
+ const fx=()=>[...m.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(e=>!e.disabled&&e.offsetParent!==null);
+ const bg=o=>["#app","#nav","#mapf"].forEach(q=>{const e=$(q);if(e){if(o)e.setAttribute("inert","");else e.removeAttribute("inert")}});
+ const sync=()=>{const open=m.style.display==="flex";if(open===was)return;was=open;
+  if(open){prev=document.activeElement&&document.activeElement!==document.body&&!m.contains(document.activeElement)?document.activeElement:null;
+   const c=m.querySelector(".card"),t=m.querySelector("b,h3,h2");
+   if(t){t.id="mdt";m.setAttribute("aria-labelledby","mdt");m.removeAttribute("aria-label")}else{m.removeAttribute("aria-labelledby");m.setAttribute("aria-label","Dialog")}
+   bg(true);if(c){c.setAttribute("tabindex","-1");try{c.focus({preventScroll:true})}catch(e){}}}
+  else{m.removeAttribute("aria-labelledby");bg(false);const p=prev;prev=null;if(p&&document.contains(p)){try{p.focus({preventScroll:true})}catch(e){}}}};
+ new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:["style"]});
+ document.addEventListener("keydown",e=>{if(m.style.display!=="flex")return;
+  if(e.key==="Escape"){e.preventDefault();m.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
+  if(e.key==="Tab"){const a=fx();if(!a.length){e.preventDefault();return}const f=a[0],l=a[a.length-1],c=document.activeElement,card=m.querySelector(".card");
+   if(e.shiftKey&&(c===f||c===card||!m.contains(c))){e.preventDefault();l.focus()}else if(!e.shiftKey&&(c===l||!m.contains(c))){e.preventDefault();f.focus()}}})})();
 load().then(()=>{resume();draw();setInterval(()=>poll().catch(()=>svSet("off")),4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll().catch(()=>{})})}).catch(e=>{console.error(e);$("#app").innerHTML='<div class="card"><p>Cannot reach the server.</p><button id="rtry" style="width:100%;margin-top:10px">Retry</button></div>';$("#rtry").onclick=()=>location.reload()});
 </script></body></html>

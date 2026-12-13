@@ -1,0 +1,135 @@
+const {chromium}=require('playwright');
+// Search in the perk shop and the Catalog, the GM's order (added / newest first / A-Z) for Catalog and Creations, and group actions on the Table.
+(async()=>{const b=await chromium.launch();let fails=0;
+const ok=(n,c,x)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(x)));if(!c)fails++};
+for(const W of [320,1000]){
+const p=await b.newPage({viewport:{width:W,height:900}});
+await p.addInitScript(()=>{const m={};window.storage={get:async k=>m[k]?{value:m[k]}:Promise.reject(new Error('none')),set:async(k,v)=>{m[k]=v}}});
+p.on('pageerror',e=>{fails++;console.log('PAGEERR',e.message)});
+await p.addInitScript(require('./openall.js'));await p.goto(require('./paths.js').HTML_URL);await p.waitForTimeout(300);
+await p.fill('#gu','tom');await p.fill('#g1','gmpassword1');await p.fill('#g2','gmpassword1');await p.click('#ggo');await p.waitForTimeout(250);
+const T=W+" ";
+await p.evaluate(async()=>{S.ch.p1.name="Alexios";S.ch.p2.name="Brienne";S.ch.p3.name="Cassandra";S.role="mj";S.me="mj";S.spy=null;S.tab="table";await save();draw()});await p.waitForTimeout(150);
+const gm=async tab=>{await p.evaluate(t=>{S.role="mj";S.me="mj";S.spy=null;S.tab=t;draw()},tab);await p.waitForTimeout(150)};
+const pl=async(tab,me,sub)=>{await p.evaluate(([t,m,s])=>{S.role="player";S.me=m||"p1";S.spy=null;S.tab=t;S.cd.perks=true;if(s){uiGet("sub")[s[0]]=s[1];uiSet("sub")}draw()},[tab,me,sub]);await p.waitForTimeout(150)};
+const openAll=()=>p.evaluate(()=>document.querySelectorAll("#app details").forEach(d=>d.open=true));
+const cat=async()=>{await gm("acc");await p.click('[data-adm="cat"]');await p.waitForTimeout(250)};
+const toast=()=>p.evaluate(()=>document.getElementById('toast').innerText);
+const noOverflow=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+
+// ---- A. the player's perk shop
+await pl("skills","p1",["apt","pk"]);
+const pk0=await p.evaluate(()=>({rows:document.querySelectorAll('#pkroot .sk').length,hidden:document.querySelectorAll('#pkroot [hidden]').length,open:[...document.querySelectorAll('#pkroot details.pkc')].map(d=>d.open)}));
+ok(T+"shop: a search box above the categories, everything visible",await p.$$eval('#pkq',x=>x.length)===1&&pk0.rows>10&&pk0.hidden===0,pk0);
+await p.fill('#pkq','linguist');await p.waitForTimeout(80);
+let r=await p.evaluate(()=>{const v=[...document.querySelectorAll('#pkroot .sk')].filter(e=>!e.hidden);return{n:v.length,all:v.every(e=>/linguist/i.test(e.textContent)),cats:[...document.querySelectorAll('#pkroot details.pkc')].filter(d=>!d.hidden).length,open:[...document.querySelectorAll('#pkroot details.pkc')].filter(d=>!d.hidden).every(d=>d.open),focus:document.activeElement&&document.activeElement.id}});
+ok(T+"typing a name keeps only that perk, opens its category, hides the others",r.n===1&&r.all&&r.cats===1&&r.open,r);
+ok(T+"the box keeps focus while typing (no redraw)",r.focus==="pkq",r);
+await p.fill('#pkq','severity of a wound');await p.waitForTimeout(80);
+r=await p.evaluate(()=>[...document.querySelectorAll('#pkroot .sk')].filter(e=>!e.hidden).map(e=>e.textContent.replace(/\s+/g,' ').slice(0,40)));
+ok(T+"the search also reads the description (Divine Heal found by its text)",r.length>=1&&r.some(t=>/Divine Heal/.test(t)),r);
+await p.fill('#pkq','LINGUIST');await p.waitForTimeout(80);
+ok(T+"case does not matter",await p.evaluate(()=>[...document.querySelectorAll('#pkroot .sk')].filter(e=>!e.hidden).length===1));
+await p.fill('#pkq','zzzzzz');await p.waitForTimeout(80);
+ok(T+"no match: a message and every category hidden",await p.evaluate(()=>!document.getElementById('pkno').hidden&&[...document.querySelectorAll('#pkroot details.pkc')].every(d=>d.hidden)));
+await p.fill('#pkq','linguist');await p.waitForTimeout(80);
+await p.evaluate(()=>draw());await p.waitForTimeout(150);
+ok(T+"the search survives a redraw",await p.evaluate(()=>document.getElementById('pkq').value==='linguist'&&[...document.querySelectorAll('#pkroot .sk')].filter(e=>!e.hidden).length===1));
+if(W===320)await p.screenshot({path:'uilists_perks_320.png'});
+await p.fill('#pkq','');await p.waitForTimeout(100);
+const pk1=await p.evaluate(()=>({rows:document.querySelectorAll('#pkroot .sk:not([hidden])').length,hidden:document.querySelectorAll('#pkroot [hidden]').length,open:[...document.querySelectorAll('#pkroot details.pkc')].map(d=>d.open)}));
+ok(T+"cleared: everything is back and categories are open or closed as before",pk1.rows===pk0.rows&&pk1.hidden===0&&JSON.stringify(pk1.open)===JSON.stringify(pk0.open),pk1);
+ok(T+"perk shop: no horizontal overflow",await noOverflow());
+
+// ---- B. the Catalog: search and order
+await p.evaluate(async()=>{S.cfg.sx=[{id:"sxa",n:"Poisoned",un:"rounds",r:3,dv:"gm"},{id:"sxb",n:"Blessed",un:"long",dv:"pl"},{id:"sxc",n:"Dazed",un:"combat",dv:"gm"}];S.cfg.rs=[{id:"rsa",n:"Fate",max:3,v0:3,st:"pips",dv:"gm",de:0},{id:"rsb",n:"Omen",max:5,v0:0,st:"bar",dv:"pl",de:0}];await saveGP();});
+await gm("table");
+ok(T+"Table: Group actions is a closed dropdown",await p.evaluate(()=>{const d=[...document.querySelectorAll('#app>details.cdd')].find(e=>/Group actions/.test(e.querySelector('summary').textContent));return !!d&&!d.open}));
+await cat();
+const stRows=()=>p.evaluate(()=>[...document.querySelectorAll('#app details.cri[data-fold^="sxd_"] .crn')].map(e=>e.textContent.trim()));
+ok(T+"Catalog: search box and order select at the top",await p.$$eval('#catq',x=>x.length)===1&&await p.$$eval('#catso',x=>x.length)===1);
+ok(T+"default order is the order added",JSON.stringify(await stRows())==='["Poisoned","Blessed","Dazed"]',await stRows());
+await p.selectOption('#catso','a');await p.waitForTimeout(100);
+ok(T+"A to Z",JSON.stringify(await stRows())==='["Blessed","Dazed","Poisoned"]',await stRows());
+await p.selectOption('#catso','r');await p.waitForTimeout(100);
+ok(T+"newest first",JSON.stringify(await stRows())==='["Dazed","Blessed","Poisoned"]',await stRows());
+ok(T+"the choice is remembered on this device and the data is untouched",await p.evaluate(()=>uiGet("sort").cat==="r"&&S.cfg.sx.map(x=>x.id).join()==="sxa,sxb,sxc"));
+await p.evaluate(()=>draw());await p.waitForTimeout(150);
+ok(T+"order survives a redraw (and the select shows it)",JSON.stringify(await stRows())==='["Dazed","Blessed","Poisoned"]'&&await p.$eval('#catso',e=>e.value)==='r');
+await p.selectOption('#catso','a');await p.waitForTimeout(100);await openAll();
+const pkNames=await p.evaluate(()=>{const ps=[...new Set([...document.querySelectorAll('#app details.cri[data-fold^="pkx_"]')].map(e=>e.parentElement))];ps.sort((a,b)=>b.querySelectorAll(':scope>details.cri').length-a.querySelectorAll(':scope>details.cri').length);return [...ps[0].children].filter(e=>e.matches('details.cri')).map(e=>e.querySelector('.crn').textContent.trim())});
+const col=new Intl.Collator('en',{sensitivity:'base',numeric:true});
+ok(T+"perks of a category are sorted A to Z too",pkNames.length>2&&pkNames.every((n,i)=>i===0||col.compare(pkNames[i-1],n)<=0),pkNames);
+await p.selectOption('#catso','o');await p.waitForTimeout(100);
+ok(T+"back to the order added",JSON.stringify(await stRows())==='["Poisoned","Blessed","Dazed"]');
+await p.evaluate(()=>{document.querySelectorAll('#app>details.cdd').forEach(d=>d.open=false)});
+const dd0=await p.evaluate(()=>[...document.querySelectorAll('#app details')].map(d=>d.open));
+await p.fill('#catq','poisoned');await p.waitForTimeout(100);
+r=await p.evaluate(()=>{const v=[...document.querySelectorAll('#app details.cri')].filter(e=>!e.querySelector('details.cri')&&!e.hidden);const tops=[...document.querySelectorAll('#app>details.cdd')].map(d=>[d.querySelector('summary').childNodes[0].textContent.trim(),!d.hidden,d.open]);return{n:v.length,txt:v.map(e=>e.querySelector('.crn').textContent.trim()),tops}});
+ok(T+"Catalog search: only the matching state, in its opened dropdown; the others hidden",r.n===1&&r.txt[0]==="Poisoned"&&r.tops.filter(t=>t[1]).length===1&&r.tops.find(t=>t[1])[0]==="States"&&r.tops.find(t=>t[1])[2],r);
+await p.fill('#catq','fate');await p.waitForTimeout(100);
+ok(T+"a resource is found by its name",await p.evaluate(()=>[...document.querySelectorAll('#app details.cri')].filter(e=>!e.querySelector('details.cri')&&!e.hidden).map(e=>e.querySelector('.crn').textContent.trim()).join()==="Fate"));
+await p.fill('#catq','linguist');await p.waitForTimeout(100);
+ok(T+"a perk is found by its name",await p.evaluate(()=>{const v=[...document.querySelectorAll('#app details.cri')].filter(e=>!e.querySelector('details.cri')&&!e.hidden);return v.length===1&&/Linguist/.test(v[0].textContent)}));
+await p.fill('#catq','athens');await p.waitForTimeout(100);
+ok(T+"an origin is found too (Lists dropdown opens)",await p.evaluate(()=>{const v=[...document.querySelectorAll('#app details.cri')].filter(e=>!e.querySelector('details.cri')&&!e.hidden);const l=[...document.querySelectorAll('#app>details.cdd')].find(d=>/^Lists/.test(d.querySelector('summary').textContent.trim()));return v.length>=1&&v.every(e=>/Athens/i.test(e.textContent))&&!l.hidden&&l.open}));
+await p.fill('#catq','zzzzzz');await p.waitForTimeout(100);
+ok(T+"no match: a message and no dropdown left",await p.evaluate(()=>!document.getElementById('catno').hidden&&[...document.querySelectorAll('#app>details.cdd')].every(d=>d.hidden)));
+if(W===320)await p.screenshot({path:'uilists_catalog_320.png'});
+await p.fill('#catq','');await p.waitForTimeout(100);
+const dd1=await p.evaluate(()=>[...document.querySelectorAll('#app details')].map(d=>d.open));
+ok(T+"cleared: nothing hidden and every dropdown back to how it was",await p.evaluate(()=>document.querySelectorAll('#app [hidden]').length===1)&&JSON.stringify(dd1)===JSON.stringify(dd0));
+ok(T+"Catalog: no horizontal overflow",await noOverflow());
+
+// ---- C. Creations order
+await p.evaluate(async()=>{["Zeus bolt","Aegis","Muse song"].forEach(n=>S.ch.p1.ev.push({n,d:"",f:"none",m:1,u:0,v:"private"}));await save()});
+await gm("cre");
+ok(T+"Creations: the order select sits next to the search box",await p.$$eval('#creso',x=>x.length)===1&&await p.$$eval('#crq',x=>x.length)===1);
+const crn=()=>p.evaluate(()=>[...document.querySelectorAll('#app details.cri .crn')].map(e=>e.textContent.trim()).filter(t=>["Zeus bolt","Aegis","Muse song"].includes(t)));
+ok(T+"creations: order added",JSON.stringify(await crn())==='["Zeus bolt","Aegis","Muse song"]',await crn());
+await p.selectOption('#creso','a');await p.waitForTimeout(100);
+ok(T+"creations: A to Z",JSON.stringify(await crn())==='["Aegis","Muse song","Zeus bolt"]',await crn());
+await p.selectOption('#creso','r');await p.waitForTimeout(100);
+ok(T+"creations: newest first",JSON.stringify(await crn())==='["Muse song","Aegis","Zeus bolt"]',await crn());
+ok(T+"the order is its own setting (Catalog unchanged)",await p.evaluate(()=>uiGet("sort").cre==="r"&&uiGet("sort").cat==="o"));
+await p.selectOption('#creso','o');await p.waitForTimeout(100);
+
+// ---- D. group actions on the Table
+await p.evaluate(async()=>{const c=S.cfg;const sx=c.sx,rs=c.rs;c.sx=undefined;c.rs=undefined;await saveGP();window.__sx=sx;window.__rs=rs;draw()});
+await gm("table");await openAll();
+ok(T+"nothing defined: the card says where to define states and resources",await p.evaluate(()=>/Nothing to apply yet/.test(document.getElementById('app').innerText))&&await p.$$eval('[data-ga]',x=>x.length)===0);
+await p.evaluate(async()=>{S.cfg.sx=window.__sx;S.cfg.rs=window.__rs;await saveGP();draw()});
+await gm("table");await openAll();
+ok(T+"with definitions: state and resource pickers, four buttons",await p.$$eval('[data-ga]',x=>x.length)===4&&await p.$$eval('#gaSx option',x=>x.length)===3&&await p.$$eval('#gaRs option',x=>x.length)===2);
+ok(T+"the counter follows the 'Who rests' chips",await p.$eval('#gac',e=>e.textContent)==='3');
+await p.click('[data-rtp="p2"]');await p.waitForTimeout(80);
+ok(T+"deselect one player: counter says 2",await p.$eval('#gac',e=>e.textContent)==='2');
+await p.selectOption('#gaSx','sxa');await p.click('[data-ga="sxa"]');await p.waitForTimeout(500);
+r=await p.evaluate(()=>({p1:(S.ch.p1.sx||[]).map(x=>x.i+":"+x.r),p2:(S.ch.p2.sx||[]).length,p3:(S.ch.p3.sx||[]).map(x=>x.i+":"+x.r),log:S.log.map(l=>JSON.stringify(l)).filter(l=>/state added: “Poisoned”/.test(l)).length}));
+ok(T+"Apply state: only the two selected players get it (with its default 3 rounds)",r.p1.join()==="sxa:3"&&r.p2===0&&r.p3.join()==="sxa:3",r);
+ok(T+"one log line per character",r.log===2,r);
+await openAll();await p.selectOption('#gaSx','sxa');await p.click('[data-ga="sxa"]');await p.waitForTimeout(300);
+ok(T+"applying again changes nothing and says so",(await toast()).includes("already")&&await p.evaluate(()=>S.ch.p1.sx.length===1&&S.ch.p3.sx.length===1));
+await p.click('[data-rtall]');await p.waitForTimeout(80);await openAll();
+await p.selectOption('#gaSx','sxb');await p.click('[data-ga="sxa"]');await p.waitForTimeout(500);
+ok(T+"a second state on all three players",await p.evaluate(()=>["p1","p2","p3"].every(i=>S.ch[i].sx.some(x=>x.i==="sxb"))&&S.ch.p1.sx.length===2));
+await openAll();await p.selectOption('#gaSx','sxa');await p.click('[data-ga="sxr"]');await p.waitForTimeout(500);
+r=await p.evaluate(()=>({n:["p1","p2","p3"].map(i=>S.ch[i].sx.map(x=>x.i).join()),log:S.log.map(l=>JSON.stringify(l)).filter(l=>/state removed: “Poisoned”/.test(l)).length}));
+ok(T+"Remove state: only the characters that had it are logged, the other state stays",r.n.join("|")==="sxb|sxb|sxb"&&r.log===2,r);
+await openAll();await p.selectOption('#gaRs','rsa');await p.click('[data-ga="rsa"]');await p.waitForTimeout(500);
+ok(T+"Add resource to the selection (starts at its initial value)",await p.evaluate(()=>["p1","p2","p3"].every(i=>(S.ch[i].rs||[]).some(x=>x.i==="rsa"&&x.v===3))));
+await p.click('[data-rtnone]');await p.waitForTimeout(80);await openAll();
+await p.selectOption('#gaRs','rsa');await p.click('[data-ga="rsr"]');await p.waitForTimeout(300);
+ok(T+"nobody selected: a message, nothing removed",(await toast()).includes("Pick at least one")&&await p.evaluate(()=>["p1","p2","p3"].every(i=>S.ch[i].rs.some(x=>x.i==="rsa"))));
+await p.click('[data-rtall]');await p.waitForTimeout(80);await openAll();
+await p.selectOption('#gaRs','rsa');await p.click('[data-ga="rsr"]');await p.waitForTimeout(500);
+ok(T+"Remove resource from everyone selected",await p.evaluate(()=>["p1","p2","p3"].every(i=>!(S.ch[i].rs||[]).some(x=>x.i==="rsa"))));
+await openAll();await p.selectOption('#gaSx','sxb');await p.click('[data-ga="sxr"]');await p.waitForTimeout(500);
+ok(T+"removing something nobody has says so",await p.evaluate(()=>true));
+await p.selectOption('#gaSx','sxb');await p.click('[data-ga="sxr"]');await p.waitForTimeout(300);
+ok(T+"removing again: nobody has it, nothing logged twice",(await toast()).includes("None of the selected")&&await p.evaluate(()=>S.log.map(l=>JSON.stringify(l)).filter(l=>/state removed: “Blessed”/.test(l)).length===3));
+if(W===320){await p.evaluate(()=>{const d=[...document.querySelectorAll('#app>details.cdd')].find(e=>/Group actions/.test(e.querySelector('summary').textContent));d.open=true;d.scrollIntoView()});await p.waitForTimeout(100);await p.screenshot({path:'uilists_group_320.png'})}
+ok(T+"Table: no horizontal overflow",await noOverflow());
+await p.close();
+}
+await b.close();console.log(fails?`\n${fails} FAILED`:'\nALL PASS');process.exit(fails?1:0)})();

@@ -1,0 +1,40 @@
+/* ---- search in long lists, order of catalog and creations (this device only), group actions on the Table ---- */
+const SRT=[["o","Order added"],["r","Newest first"],["a","A → Z"]];
+const srtSel=(k,id)=>`<select id="${id}" class="srt" aria-label="Order">${SRT.map(([v,l])=>`<option value="${v}" ${(uiGet("sort")[k]||"o")===v?"selected":""}>${l}</option>`).join("")}</select>`;
+const catBar=()=>`<div class="card"><div class="row"><input id="catq" type="search" placeholder="Search the catalog…" value="${esc(S.catq||"")}" autocomplete="off" aria-label="Search the catalog">${srtSel("cat","catso")}</div><p class="sm" id="catno" hidden style="margin-top:6px">Nothing matches.</p></div>`;
+const crLeaf=r=>!r.querySelector("details.cri");
+const fltTx=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("select,option")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let t="",n;while(n=w.nextNode())t+=n.nodeValue+" ";return t.toLowerCase()};
+function fltRun(root,q,rowSel,grpSel,no){q=String(q||"").trim().toLowerCase();
+ const rows=[...root.querySelectorAll(rowSel)].filter(r=>rowSel!=="details.cri"||crLeaf(r));
+ rows.forEach(r=>{r.hidden=!!q&&!fltTx(r).includes(q)});
+ const vis=r=>!r.hidden&&(rowSel!=="details.cri"||crLeaf(r));
+ [...root.querySelectorAll(grpSel)].filter(g=>!(g.matches("details.cri")&&crLeaf(g))).reverse().forEach(g=>{const any=!q||[...g.querySelectorAll(rowSel)].some(vis);g.hidden=!any;
+  if(q&&any){if(g.dataset.wo===undefined)g.dataset.wo=g.open?"1":"0";g.open=true}else if(!q&&g.dataset.wo!==undefined){g.open=g.dataset.wo==="1";delete g.dataset.wo}});
+ if(no)no.hidden=!q||rows.some(vis)}
+function srtRuns(root,mode){const seen=new Set(),col=new Intl.Collator("en",{sensitivity:"base",numeric:true}),nm=n=>((n.querySelector(".crn")||{}).textContent||"").trim();
+ root.querySelectorAll("details.cri").forEach(d=>{const P=d.parentElement;if(!P||seen.has(P))return;seen.add(P);
+  const flush=run=>{if(run.length<2)return;run.forEach((n,i)=>{if(n.dataset.o===undefined)n.dataset.o=i});const a=run[run.length-1].nextSibling;
+   run.slice().sort(mode==="a"?(x,y)=>col.compare(nm(x),nm(y))||x.dataset.o-y.dataset.o:mode==="r"?(x,y)=>y.dataset.o-x.dataset.o:(x,y)=>x.dataset.o-y.dataset.o).forEach(n=>P.insertBefore(n,a))};
+  let run=[];[...P.children].forEach(ch=>{if(ch.matches("details.cri"))run.push(ch);else{flush(run);run=[]}});flush(run)})}
+function uiPost(){const app=$("#app");if(!app)return;
+ const pk=$("#pkroot");if(pk)fltRun(pk,S.pkq,".sk","details.pkc",$("#pkno"));
+ if($("#catq")){srtRuns(app,uiGet("sort").cat||"o");fltRun(app,S.catq,"details.cri","details.cdd, details.pkc.sub, details.cri",$("#catno"))}
+ if($("#creso"))srtRuns(app,uiGet("sort").cre||"o")}
+const gaHtml=()=>{const R=RSD(),X=SXD(),o=a=>a.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join("");
+ const body=(X.length||R.length)?`<p class="sm">Acts on the players selected under “Who rests” above: <b id="gac">${rtIds().length}</b> selected.</p>`
+  +(X.length?`<div class="sm" style="margin-top:8px">State</div><div class="row"><select id="gaSx" aria-label="State" style="flex:1;min-width:0">${o(X)}</select><button class="alt fix" data-ga="sxa">Apply</button><button class="alt fix" data-ga="sxr">Remove</button></div>`:"")
+  +(R.length?`<div class="sm" style="margin-top:8px">Resource</div><div class="row"><select id="gaRs" aria-label="Resource" style="flex:1;min-width:0">${o(R)}</select><button class="alt fix" data-ga="rsa">Add</button><button class="alt fix" data-ga="rsr">Remove</button></div>`:"")
+  :'<p class="sm">Nothing to apply yet. Define resources and states in Admin › Catalog.</p>';
+ return fh("tb_ga","Group actions (GM only)",X.length+R.length||"")+`<div class="card">${body}</div></details>`};
+function uiBind(){
+ const pq=$("#pkq");if(pq)pq.oninput=()=>{S.pkq=pq.value;uiPost()};
+ const cq=$("#catq");if(cq)cq.oninput=()=>{S.catq=cq.value;uiPost()};
+ [["#catso","cat"],["#creso","cre"]].forEach(([q,k])=>{const e=$(q);if(e)e.onchange=()=>{uiGet("sort")[k]=e.value;uiSet("sort");uiPost()}});
+ on("[data-ga]",b=>b.onclick=async()=>{const ids=rtIds(),k=b.dataset.ga;if(!ids.length)return msg("Pick at least one player under “Who rests” first.");
+  const isS=k[0]==="s",add=k[2]==="a",sel=$(isS?"#gaSx":"#gaRs"),d=sel&&(isS?sxDef:rsDef)(sel.value);if(!d)return msg(isS?"Pick a state first.":"Pick a resource first.");
+  const key=isS?"sx":"rs",done=[];
+  ids.forEach(i=>{const c=S.ch[i];if(!c)return;const a=c[key]=Array.isArray(c[key])?c[key]:[],has=a.some(x=>x.i===d.id);
+   if(add&&!has){a.push(isS?sxNew(d):rsNew(d));done.push(c)}else if(!add&&has){c[key]=a.filter(x=>x.i!==d.id);done.push(c)}});
+  if(!done.length)return msg(add?"They already have it.":"None of the selected players has it.");
+  for(const c of done)await save((isS?"state ":"resource ")+(add?"added":"removed")+": “"+d.n+"” ("+c.name+")","GM");
+  const y=scrollY;draw();scrollTo(0,y);info("“"+d.n+"” "+(add?"added to ":"removed from ")+done.length+" player"+(done.length>1?"s":""))})}
