@@ -3,7 +3,7 @@ const SRT=[["o","Order added"],["r","Newest first"],["a","A → Z"]];
 const srtSel=(k,id)=>`<select id="${id}" class="srt" aria-label="Order">${SRT.map(([v,l])=>`<option value="${v}" ${(uiGet("sort")[k]||"o")===v?"selected":""}>${l}</option>`).join("")}</select>`;
 const catBar=()=>`<div class="card"><div class="row"><input id="catq" type="search" placeholder="Search the catalog…" value="${esc(S.catq||"")}" autocomplete="off" aria-label="Search the catalog">${srtSel("cat","catso")}</div><p class="sm" id="catno" hidden style="margin-top:6px">Nothing matches.</p></div>`;
 const crLeaf=r=>!r.querySelector("details.cri");
-const fltTx=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("select,option")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let t="",n;while(n=w.nextNode())t+=n.nodeValue+" ";return t.toLowerCase()};
+const fltTx=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("select,option")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let t="",n;while(n=w.nextNode())t+=n.nodeValue+" ";r.querySelectorAll("input:not([type]),input[type=text],textarea").forEach(e=>{t+=e.value+" "});return t.toLowerCase()};
 function fltRun(root,q,rowSel,grpSel,no){q=String(q||"").trim().toLowerCase();
  const rows=[...root.querySelectorAll(rowSel)].filter(r=>rowSel!=="details.cri"||crLeaf(r));
  rows.forEach(r=>{r.hidden=!!q&&!fltTx(r).includes(q)});
@@ -19,7 +19,8 @@ function srtRuns(root,mode){const seen=new Set(),col=new Intl.Collator("en",{sen
 function uiPost(){const app=$("#app");if(!app)return;
  const pk=$("#pkroot");if(pk)fltRun(pk,S.pkq,".sk","details.pkc",$("#pkno"));
  if($("#catq")){srtRuns(app,uiGet("sort").cat||"o");fltRun(app,S.catq,"details.cri","details.cdd, details.pkc.sub, details.cri",$("#catno"))}
- if($("#creso"))srtRuns(app,uiGet("sort").cre||"o")}
+ if($("#creso"))srtRuns(app,uiGet("sort").cre||"o");
+ if($("#qsq"))fltRun(app,S.qq,'details.cri[data-fold^="qq_"]',"details.cdd",$("#qsno"))}
 const gaHtml=()=>{const R=RSD(),X=SXD(),o=a=>a.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join("");
  const body=(X.length||R.length)?`<p class="sm">Acts on the players selected under “Who rests” above: <b id="gac">${rtIds().length}</b> selected.</p>`
   +(X.length?`<div class="sm" style="margin-top:8px">State</div><div class="row"><select id="gaSx" aria-label="State" style="flex:1;min-width:0">${o(X)}</select><button class="alt fix" data-ga="sxa">Apply</button><button class="alt fix" data-ga="sxr">Remove</button></div>`:"")
@@ -28,6 +29,7 @@ const gaHtml=()=>{const R=RSD(),X=SXD(),o=a=>a.map(d=>`<option value="${d.id}">$
  return fh("tb_ga","Group actions (GM only)",X.length+R.length||"")+`<div class="card">${body}</div></details>`};
 function uiBind(){
  const pq=$("#pkq");if(pq)pq.oninput=()=>{S.pkq=pq.value;uiPost()};
+ const qq=$("#qsq");if(qq)qq.oninput=()=>{S.qq=qq.value;uiPost()};const qo=$("#qso");if(qo)qo.onchange=()=>{uiGet("sort").q=qo.value;uiSet("sort");qRedraw()};
  const cq=$("#catq");if(cq)cq.oninput=()=>{S.catq=cq.value;uiPost()};
  [["#catso","cat"],["#creso","cre"]].forEach(([q,k])=>{const e=$(q);if(e)e.onchange=()=>{uiGet("sort")[k]=e.value;uiSet("sort");uiPost()}});
  on("[data-ga]",b=>b.onclick=async()=>{const ids=rtIds(),k=b.dataset.ga;if(!ids.length)return msg("Pick at least one player under “Who rests” first.");

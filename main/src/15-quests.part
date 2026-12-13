@@ -18,6 +18,13 @@ const qTx=s=>esc(s).replace(/\n/g,"<br>");
 const qRoot=ctx=>ctx==="m"?(S.qm?S.qm.q:null):(S.ch[S.me]?S.ch[S.me].pq:null);
 function qFind(ctx,path){const ids=String(path||"").split("/").filter(Boolean);let list=qRoot(ctx),node=null,par=null;for(const id of ids){if(!list)return null;const i=list.findIndex(x=>x.id===id);if(i<0)return null;par=list;node=list[i];list=node.o}return node?{node,par,i:par.indexOf(node)}:null}
 const qRedraw=()=>{const y=scrollY;draw();scrollTo(0,y)};
+/* search and order of the quests list (the order is kept per device and changes no data; the ▲ ▼ buttons only make sense in "My order") */
+const QSRT=[["o","My order"],["r","Newest first"],["a","A → Z"],["s","Status"]];
+const qSortMode=()=>{const m=uiGet("sort").q;return QSRT.some(x=>x[0]===m)?m:"o"};
+const qSorted=l=>{const m=qSortMode();if(m==="o"||l.length<2)return l;const col=new Intl.Collator("en",{sensitivity:"base",numeric:true}),ix=new Map(l.map((x,i)=>[x,i])),k=x=>String(x.id).slice(0,8);
+ const cmp={r:(a,b)=>k(b)<k(a)?-1:k(b)>k(a)?1:0,a:(a,b)=>col.compare(a.n,b.n),s:(a,b)=>a.st-b.st}[m];
+ return l.slice().sort((a,b)=>cmp(a,b)||ix.get(a)-ix.get(b))};
+const qBar=n=>n<2?"":`<div class="card"><div class="row"><input id="qsq" type="search" placeholder="Search quests…" value="${esc(S.qq||"")}" autocomplete="off" aria-label="Search quests"><select id="qso" class="srt" aria-label="Order">${QSRT.map(([v,l])=>`<option value="${v}" ${qSortMode()===v?"selected":""}>${l}</option>`).join("")}</select></div>${qSortMode()==="o"?"":'<p class="sm" style="margin-top:6px">Reordering with ▲ ▼ is available in “My order” only.</p>'}<p class="sm" id="qsno" hidden style="margin-top:6px">No quest matches.</p></div>`;
 async function qSaveM(){const pub=qPub(S.qm);S.rev=(S.rev||0)+1;saving++;try{if(await store.set("kqm",S.qm)===false)return false;if(await store.set("kq",pub)===false)return false;S.qp=qNorm(pub);return true}finally{saving--}}
 const qCommit=ctx=>ctx==="m"?qSaveM():save();
 async function qLoadM(){if(S.qmBusy)return;S.qmBusy=1;let t=null,bad=false;try{t=await store.get("kqm")}catch(e){bad=true}S.qmBusy=0;
@@ -42,7 +49,7 @@ const qSubEd=(ctx,q)=>q.o.map(s=>{const p=q.id+"/"+s.id;return cri("qs_"+q.id+"_
 const qChips=(q)=>`<div class="sm" style="margin-top:8px">Assigned to</div><div class="rtw" style="margin-top:4px"><button class="alt fix rtp ${q.to==="all"?"on":""}" data-qx="m|to|${q.id}|*" aria-pressed="${q.to==="all"}">All players</button>${Object.keys(S.ch).map(i=>{const on=q.to!=="all"&&q.to.includes(i);return `<button class="alt fix rtp ${on?"on":""}" data-qx="m|to|${q.id}|${i}" aria-pressed="${on}">${pdot(i)}${esc(S.ch[i].name)}</button>`}).join("")}</div>`;
 function qCardEd(ctx,q){const T=S.qm,asg=ctx==="m"?(q.to==="all"?"all":q.to.map(i=>S.ch[i]?S.ch[i].name:"?").join(", ")):"";
  return cri("qq_"+q.id,q.n,qTags(q,ctx,1)+(ctx==="m"?` <span class="tag">${esc(asg)}</span>`:""),
- `<div class="qo ${q.h?"qdim":""}">${qSt(ctx,q.id,q.st)}<input data-qf="${ctx}|n|${q.id}" value="${esc(q.n)}" maxlength="${QL.n}" aria-label="Quest title">${ctx==="m"?qHide(q.id,q.h):""}${qMv(ctx,q.id)}${qDel(ctx,q.id)}</div>
+ `<div class="qo ${q.h?"qdim":""}">${qSt(ctx,q.id,q.st)}<input data-qf="${ctx}|n|${q.id}" value="${esc(q.n)}" maxlength="${QL.n}" aria-label="Quest title">${ctx==="m"?qHide(q.id,q.h):""}${qSortMode()==="o"?qMv(ctx,q.id):""}${qDel(ctx,q.id)}</div>
  <textarea data-qf="${ctx}|d|${q.id}" rows="3" maxlength="${QL.d}" placeholder="Description" aria-label="Quest description" style="margin-top:6px">${esc(q.d)}</textarea>
  <input data-qf="${ctx}|r|${q.id}" value="${esc(q.r)}" maxlength="${QL.r}" placeholder="Reward (free text)" aria-label="Quest reward" style="margin-top:6px">
  ${ctx==="m"?`<div class="sm" style="margin-top:8px">Category</div><select data-qf="m|c|${q.id}" aria-label="Category">${T.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===qCatOf(T,q)?"selected":""}>${esc(c.n)}</option>`).join("")}</select>${qChips(q)}`:""}
@@ -52,7 +59,7 @@ function vQuestsGM(){
  const T=S.qm,ids=[...T.cats.map(c=>c.id),"__cats"],k=subGet("qst",ids),bar=subBar("qst",[...T.cats.map(c=>[c.id,esc(c.n)]),["__cats","Categories"]],k);
  let body;
  if(k==="__cats")body=`<div class="card"><p class="sm">Rename a category, or add your own. A category can be deleted once it holds no quest.</p>${T.cats.map(c=>`<div class="qo"><input data-qcn="${esc(c.id)}" value="${esc(c.n)}" maxlength="${QL.cat}" aria-label="Category name"><button class="alt fix qst" data-qcd="${esc(c.id)}" aria-label="Delete category">✕</button></div>`).join("")}${T.cats.length<QL.cats?`<div class="qo"><input id="qcnew" placeholder="New category" maxlength="${QL.cat}" aria-label="New category"><button class="fix" id="qcadd">Add</button></div>`:""}</div>`;
- else{const c=T.cats.find(x=>x.id===k),items=T.q.filter(q=>qCatOf(T,q)===c.id);body=`<div class="card sm">Create quests, give them sub-quests and objectives, and assign them to everyone or to some players. Tap ○ to change a status (○ active, ✔ done, ✖ failed). Tap the eye to hide a quest: a crossed-out eye means it is hidden and is not sent to the players until you tap it again. Players cannot change what you write: they add their own private notes and their own quests. Open a player’s live sheet to read them.</div>`+(items.map(q=>qCardEd("m",q)).join("")||'<div class="card sm">No quest here yet.</div>')+(T.q.length<QL.q?`<button class="alt" data-qx="m|addq|${esc(c.id)}" style="width:100%;margin-top:8px">＋ New quest</button>`:"")}
+ else{const c=T.cats.find(x=>x.id===k),items=T.q.filter(q=>qCatOf(T,q)===c.id);body=qBar(items.length)+`<div class="card sm">Create quests, give them sub-quests and objectives, and assign them to everyone or to some players. Tap ○ to change a status (○ active, ✔ done, ✖ failed). Tap the eye to hide a quest: a crossed-out eye means it is hidden and is not sent to the players until you tap it again. Players cannot change what you write: they add their own private notes and their own quests. Open a player’s live sheet to read them.</div>`+(qSorted(items).map(q=>qCardEd("m",q)).join("")||'<div class="card sm">No quest here yet.</div>')+(T.q.length<QL.q?`<button class="alt" data-qx="m|addq|${esc(c.id)}" style="width:100%;margin-top:8px">＋ New quest</button>`:"")}
  $("#app").innerHTML=`<h2>Quests</h2>`+bar+body}
 function qCardV(q,c){const sub=q.o.map(s=>cri("qs_"+q.id+"_"+s.id,s.n,qTags(s,"v"),(s.d?`<p>${qTx(s.d)}</p>`:"")+(s.r?`<p class="sm"><b>Reward:</b> ${qTx(s.r)}</p>`:"")+s.o.map(o=>`<div class="qo"><span class="qsym" title="${qSymL[o.st]}">${qSym[o.st]}</span><span style="flex:1">${esc(o.n)}</span></div>`).join("")+qNoteBox(c,q.id+"/"+s.id))).join("");
  return cri("qq_"+q.id,q.n,qTags(q,"v",1),(q.d?`<p>${qTx(q.d)}</p>`:"")+(q.r?`<p class="sm"><b>Reward:</b> ${qTx(q.r)}</p>`:"")+(sub?`<div class="sm" style="margin-top:8px"><b>Sub-quests</b></div>`+sub:"")+qNoteBox(c,q.id))}
@@ -60,13 +67,13 @@ const qNoteBox=(c,k)=>`<textarea data-qn="${esc(k)}" rows="2" maxlength="${QL.no
 const questsN=c=>{const P=S.qp||qNorm(null);return P.q.filter(q=>q.to==="all"||q.to.includes(S.me)).length+c.pq.length};
 function questsHtml(){
  const c=S.ch[S.me],P=S.qp||qNorm(null),mine=P.q.filter(q=>q.to==="all"||q.to.includes(S.me));
- const sec=P.cats.map(ct=>{const it=mine.filter(q=>qCatOf(P,q)===ct.id);return it.length?fh("qc_"+ct.id,esc(ct.n),it.length,1)+it.map(q=>qCardV(q,c)).join("")+"</details>":""}).join("");
- return (sec||'<div class="card sm">No quest yet. Your GM will add them here.</div>')+
- fh("pq_mine","My own quests",c.pq.length,1)+`<div class="card sm">Quests you write for yourself. Only you and the GM can see them.</div>`+c.pq.map(q=>qCardEd("p",q)).join("")+(c.pq.length<QL.pq?`<button class="alt" data-qx="p|addq|" style="width:100%;margin-top:8px">＋ New personal quest</button>`:"")+"</details>"}
+ const sec=P.cats.map(ct=>{const it=mine.filter(q=>qCatOf(P,q)===ct.id);return it.length?fh("qc_"+ct.id,esc(ct.n),it.length,1)+qSorted(it).map(q=>qCardV(q,c)).join("")+"</details>":""}).join("");
+ return qBar(mine.length+c.pq.length)+(sec||'<div class="card sm">No quest yet. Your GM will add them here.</div>')+
+ fh("pq_mine","My own quests",c.pq.length,1)+`<div class="card sm">Quests you write for yourself. Only you and the GM can see them.</div>`+qSorted(c.pq).map(q=>qCardEd("p",q)).join("")+(c.pq.length<QL.pq?`<button class="alt" data-qx="p|addq|" style="width:100%;margin-top:8px">＋ New personal quest</button>`:"")+"</details>"}
 function vQuests(){if(S.role==="mj"&&!S.spy)return vQuestsGM();$("#app").innerHTML=`<h2>Quests</h2>`+questsHtml()}
 /* sibling list of a top-level GM quest = the quests of the same category */
 async function qAct(spec){const[ctx,act,path,ex]=spec.split("|");const root=qRoot(ctx);if(!root)return;const f=path&&act!=="addq"?qFind(ctx,path):null;if(path&&act!=="addq"&&!f)return;
- if(act==="addq"){if(root.length>=(ctx==="m"?QL.q:QL.pq))return msg("Too many quests.");const cat=ctx==="m"?(S.qm.cats.some(c=>c.id===path)?path:S.qm.cats[0].id):"";const q=ctx==="m"?qQs({n:"New quest",c:cat}):qPq({n:"New personal quest"});root.push(q);qOpen("qq_"+q.id);qOpen(ctx==="m"?"qc_"+cat:"pq_mine")}
+ if(act==="addq"){if(root.length>=(ctx==="m"?QL.q:QL.pq))return msg("Too many quests.");const cat=ctx==="m"?(S.qm.cats.some(c=>c.id===path)?path:S.qm.cats[0].id):"";const q=ctx==="m"?qQs({n:"New quest",c:cat}):qPq({n:"New personal quest"});root.push(q);S.qq="";qOpen("qq_"+q.id);qOpen(ctx==="m"?"qc_"+cat:"pq_mine")}
  else if(act==="adds"){if(f.node.o.length>=QL.s)return msg("Too many sub-quests.");const s=qSb({n:"New sub-quest"});f.node.o.push(s);qOpen("qs_"+f.node.id+"_"+s.id)}
  else if(act==="addo"){if(f.node.o.length>=QL.o)return msg("Too many objectives.");f.node.o.push(qOb({n:"New objective"}))}
  else if(act==="st")f.node.st=(f.node.st+1)%3;

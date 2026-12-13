@@ -54,7 +54,8 @@ await p.click(`[data-u="${fi}|0|2"]`);await p.waitForTimeout(250);
 ok(T+"clicking again un-ticks it",await p.evaluate(i=>S.ch.p1.ev[i].xu[1].u,fi)===0);
 
 // ---- 3. rests only reset the matching uses
-const setU=(a,b2,c2)=>p.evaluate(([i,a,b2,c2])=>{const e=S.ch.p1.ev[i];e.u=a;e.xu[0].u=b2;e.xu[1].u=c2},[fi,a,b2,c2]);
+// saved at once: a value changed only in memory is lost when the 4-second poll lands before the next click (that made this suite flaky)
+const setU=(a,b2,c2)=>p.evaluate(async([i,a,b2,c2])=>{const e=S.ch.p1.ev[i];e.u=a;e.xu[0].u=b2;e.xu[1].u=c2;await save()},[fi,a,b2,c2]);
 const getU=()=>p.evaluate(i=>{const e=S.ch.p1.ev[i];return [e.u,e.xu[0].u,e.xu[1].u]},fi);
 await setU(1,3,1);await rest("combat");ok(T+"end of combat: only the per-combat use resets",JSON.stringify(await getU())==='[0,3,1]',await getU());
 await setU(1,3,1);await rest("short");ok(T+"short rest: combat and short uses reset, adventure kept",JSON.stringify(await getU())==='[0,0,1]',await getU());
