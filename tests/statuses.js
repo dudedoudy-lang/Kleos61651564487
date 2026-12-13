@@ -24,7 +24,7 @@ await gm("acc");
 ok(T+"Admin sub-tabs: Accounts, Server, Rules, Catalog, Log",await p.$$eval('#app .subt button',x=>x.map(b=>b.textContent).join(","))==="Accounts,Server,Rules,Catalog,Log");
 await p.evaluate(()=>{S.tab="pks";draw()});await p.waitForTimeout(150);
 ok(T+"an old 'pks' tab opens Admin on Catalog",await p.evaluate(()=>S.tab==="acc"&&document.querySelector('#app .subt .on').dataset.adm==="cat"));
-ok(T+"Catalog: Perks, Resources, States dropdowns, all closed",await p.$$eval('#app>details.cdd>summary',x=>x.map(e=>e.childNodes[0].textContent.trim()).join(","))==="Perks,Resources,States"&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0);
+ok(T+"Catalog: Perks, Resources, States, Lists, Custom fields dropdowns, all closed",await p.$$eval('#app>details.cdd>summary',x=>x.map(e=>e.childNodes[0].textContent.trim()).join(","))==="Perks,Resources,States,Lists,Custom fields"&&await p.$$eval('#app>details.cdd[open]',x=>x.length)===0);
 ok(T+"Catalog > Perks keeps the four categories",await p.$$eval('#app>details.cdd:first-of-type>details.cdd',x=>x.length)===4);
 ok(T+"Rules sub-tab is untouched (rule texts and game numbers, nothing from the Catalog)",await (async()=>{await p.click('[data-adm="rules"]');await p.waitForTimeout(250);const r=await p.evaluate(()=>/Game numbers/.test(document.querySelector('#app').textContent)&&/Export all rules/.test(document.querySelector('#app').textContent)&&!!document.querySelector('[data-ke]')&&!document.querySelector('#rsok,[data-rse],[data-pke]'));await p.click('[data-adm="cat"]');await p.waitForTimeout(200);return r})());
 

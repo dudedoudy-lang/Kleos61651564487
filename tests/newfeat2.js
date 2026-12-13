@@ -92,7 +92,8 @@ await p.evaluate(()=>{S.role="mj";S.me="mj";S.spy=null;S.tab="pks";draw()});awai
 const n0=await p.evaluate(()=>DEFPK.length);
 const cats=await p.$$eval('#app>details.cdd>details.cdd>summary',x=>x.map(e=>e.textContent.replace(/\s+/g,' ').trim().toLowerCase()));
 ok(cats.length===4&&/^repeatable/.test(cats[0])&&/^category 3/.test(cats[3]),T+'GM Admin > Catalog > Perks: 4 category dropdowns '+cats.join('|'));
-ok(await p.$$eval('#app details.cri',x=>x.length)===n0&&await p.$$eval('#app details.cri[open]',x=>x.length)===0,T+'every base perk is a closed dropdown ('+n0+')');
+const pkCri=await p.evaluate(()=>{const d=[...document.querySelectorAll('#app>details.cdd')].find(e=>/^perks/i.test(e.querySelector(':scope>summary').textContent.trim()));return d?[d.querySelectorAll('details.cri').length,d.querySelectorAll('details.cri[open]').length]:[-1,-1]});
+ok(pkCri[0]===n0&&pkCri[1]===0,T+'every base perk is a closed dropdown ('+n0+')');
 await openAll();await sleep(100);
 // rename + cost + effect on a base perk
 await mod(p,'[data-pke="boucliers|n"]');
