@@ -87,11 +87,11 @@ await mod(p,'[data-gk="b1|n"]');await p.fill('[data-gk="b1|n"]','Blessing of Her
 ok(await p.evaluate(()=>S.cfg.gp[0].n==="Blessing of Hera"),T+'blessing renamed in the open edit');await sv(p);
 ok(await p.evaluate(()=>S.log.some(l=>/Blessing edited/.test(l[2]))&&S.cfg.gp[0].n==="Blessing of Hera"),T+'blessing saved (log "Blessing edited")');
 await p.screenshot({path:`nf2_gm_${W}.png`,fullPage:true});
-// ===== E. GM Perks tab
+// ===== E. GM Perks (now Admin > Catalog > Perks; the old 'pks' tab redirects there)
 await p.evaluate(()=>{S.role="mj";S.me="mj";S.spy=null;S.tab="pks";draw()});await sleep(250);
 const n0=await p.evaluate(()=>DEFPK.length);
-const cats=await p.$$eval('#app>details.cdd>summary',x=>x.map(e=>e.innerText.replace(/\s+/g,' ').trim().toLowerCase()));
-ok(cats.length===4&&/^repeatable/.test(cats[0])&&/^category 3/.test(cats[3]),T+'GM Perks tab: 4 category dropdowns '+cats.join('|'));
+const cats=await p.$$eval('#app>details.cdd>details.cdd>summary',x=>x.map(e=>e.textContent.replace(/\s+/g,' ').trim().toLowerCase()));
+ok(cats.length===4&&/^repeatable/.test(cats[0])&&/^category 3/.test(cats[3]),T+'GM Admin > Catalog > Perks: 4 category dropdowns '+cats.join('|'));
 ok(await p.$$eval('#app details.cri',x=>x.length)===n0&&await p.$$eval('#app details.cri[open]',x=>x.length)===0,T+'every base perk is a closed dropdown ('+n0+')');
 await openAll();await sleep(100);
 // rename + cost + effect on a base perk

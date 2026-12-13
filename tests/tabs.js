@@ -1,4 +1,4 @@
-// Tab layout with sub-tabs: player 5 tabs (Primary, Aptitude, Inventory, Sheet, Map), GM 6 (Table, Quests, Map, Create, Perks, Admin).
+// Tab layout with sub-tabs: player 5 tabs (Primary, Aptitude, Inventory, Sheet, Map), GM 5 (Table, Quests, Map, Create, Admin; the Perks live in Admin > Catalog).
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();let fails=0,pass=0;
 const ok=(n,c,x)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(x)));c?pass++:fails++};
@@ -19,7 +19,7 @@ const noOv=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1
 await PLr("combat");
 ok(T+"player tabs: Primary, Aptitude, Inventory, Sheet, Map",JSON.stringify(await navs())==='["Primary","Aptitude","Inventory","Sheet","Map"]',await navs());
 await GMr("table");
-ok(T+"GM tabs: Table, Quests, Map, Create, Perks, Admin",JSON.stringify(await navs())==='["Table","Quests","Map","Create","Perks","Admin"]',await navs());
+ok(T+"GM tabs: Table, Quests, Map, Create, Admin",JSON.stringify(await navs())==='["Table","Quests","Map","Create","Admin"]',await navs());
 await p.evaluate(()=>{S.role="mj";S.me="p1";S.spy="p1";S.tab="combat";draw()});await sl(200);
 ok(T+"GM looking at a sheet: ◂ Table, Primary, Aptitude, Inventory, Sheet, Map, GM",JSON.stringify(await navs())==='["◂ Table","Primary","Aptitude","Inventory","Sheet","Map","GM"]',await navs());
 // ---- old tab names still land somewhere sensible
@@ -130,19 +130,19 @@ ok(T+"Quests (GM): no horizontal overflow on every sub-tab",await (async()=>{let
 // ---- Admin sub-tabs
 await GMr("acc");await p.click('[data-adm="acc"]');await sl(150);
 const sub=()=>p.$$eval('#app .subt button',x=>x.map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join());
-ok(T+"Admin: four sub-tabs, Accounts first and selected",await sub()==="Accounts*,Server,Rules,Log",await sub());
+ok(T+"Admin: five sub-tabs (Catalog between Rules and Log), Accounts first and selected",await sub()==="Accounts*,Server,Rules,Catalog,Log",await sub());
 ok(T+"Admin/Accounts: accounts and password, no backup",await p.evaluate(()=>!!document.querySelector('#nu')&&!!document.querySelector('[data-fold="ac_pw"]')&&!document.querySelector('[data-bkx]')&&!document.querySelector('[data-fold="tb_srv"]')));
 await p.click('[data-adm="srv"]');await sl(200);
-ok(T+"Admin/Server: reload and backup, no accounts",await sub()==="Accounts,Server*,Rules,Log"&&await p.evaluate(()=>!!document.querySelector('[data-fold="tb_srv"]')&&!!document.querySelector('[data-bkx]')&&!document.querySelector('#nu')&&!document.querySelector('[data-fold="ac_pw"]')));
+ok(T+"Admin/Server: reload and backup, no accounts",await sub()==="Accounts,Server*,Rules,Catalog,Log"&&await p.evaluate(()=>!!document.querySelector('[data-fold="tb_srv"]')&&!!document.querySelector('[data-bkx]')&&!document.querySelector('#nu')&&!document.querySelector('[data-fold="ac_pw"]')));
 await p.evaluate(()=>draw());await sl(150);
-ok(T+"Admin: the chosen sub-tab is remembered",await sub()==="Accounts,Server*,Rules,Log");
+ok(T+"Admin: the chosen sub-tab is remembered",await sub()==="Accounts,Server*,Rules,Catalog,Log");
 await p.click('[data-adm="rules"]');await sl(250);
-ok(T+"Admin/Rules: the rules page",await sub()==="Accounts,Server,Rules*,Log"&&await p.evaluate(()=>!!document.querySelector('[data-ke]')&&!document.querySelector('[data-bkx]')));
+ok(T+"Admin/Rules: the rules page",await sub()==="Accounts,Server,Rules*,Catalog,Log"&&await p.evaluate(()=>!!document.querySelector('[data-ke]')&&!document.querySelector('[data-bkx]')));
 await p.click('[data-adm="log"]');await sl(300);
-ok(T+"Admin/Log: the session log, its search and the archive, under the sub-tabs",await sub()==="Accounts,Server,Rules,Log*"&&await p.evaluate(()=>!!document.querySelector('#slnew')&&!!document.querySelector('#lgq')&&/Archive/.test(document.querySelector('#app').textContent)&&document.querySelector('#app').firstElementChild.classList.contains('subt')));
+ok(T+"Admin/Log: the session log, its search and the archive, under the sub-tabs",await sub()==="Accounts,Server,Rules,Catalog,Log*"&&await p.evaluate(()=>!!document.querySelector('#slnew')&&!!document.querySelector('#lgq')&&/Archive/.test(document.querySelector('#app').textContent)&&document.querySelector('#app').firstElementChild.classList.contains('subt')));
 await p.evaluate(async()=>{await save("A log line for the sub-tab test","GM");draw()});await sl(200);
 ok(T+"Admin/Log: new log lines show up there",await p.evaluate(()=>/A log line for the sub-tab test/.test(document.querySelector('#app').textContent)));
-ok(T+"Admin: no horizontal overflow on the four sub-tabs",await (async()=>{let r=await noOv();for(const t of ["acc","srv","log"]){await p.click(`[data-adm="${t}"]`);await sl(150);await p.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>d.open=true));r=r&&await noOv()}return r})());
+ok(T+"Admin: no horizontal overflow on its sub-tabs",await (async()=>{let r=await noOv();for(const t of ["acc","srv","cat","log"]){await p.click(`[data-adm="${t}"]`);await sl(150);await p.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>d.open=true));r=r&&await noOv()}return r})());
 await p.click('[data-adm="acc"]');await sl(150);
 // ---- Table: shard icon next to the lock
 await GMr("table");

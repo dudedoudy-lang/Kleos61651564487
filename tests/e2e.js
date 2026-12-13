@@ -110,7 +110,7 @@ await login(G,'tom','gmpassword1');
 ok(await G.evaluate(()=>S.role==='mj'),'GM logs in on a site with no sheets');
 ok(!/local test/i.test(await G.innerText('header'))&&!/local test/i.test(await G.title()),'header and title no longer say "local test"');
 const e0=errs;
-for(const t of ['table','quests','map','create','pks','acc']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
+for(const t of ['table','quests','map','create','acc']){await G.click('[data-t="'+t+'"]');await G.waitForTimeout(150)}
 ok(errs===e0,'every GM tab opens with zero sheets without errors');
 await G.click('[data-t="table"]');ok(/No player sheets yet/.test(await G.innerText('#app')),'Table tab explains there are no sheets yet');
 await G.click('[data-t="create"]');await G.fill('#cn','Test');await G.click('#cok');await G.waitForTimeout(200);
